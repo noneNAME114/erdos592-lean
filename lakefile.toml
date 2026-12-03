@@ -1,0 +1,17 @@
+name = "erdos592-lean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["Erdos592"]
+
+# Mathlib is pinned to an exact commit (the commit tagged v4.33.1 upstream),
+# the same pin as formal-conjectures @ 9097e2f and ns-mathlib-foundations.
+# The lock in lake-manifest.json records the same hash; do not float this.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+
+# Library modules live under Erdos592/ with a root module Erdos592.lean.
+[[lean_lib]]
+name = "Erdos592"
+globs = ["Erdos592", "Erdos592.Statement"]
