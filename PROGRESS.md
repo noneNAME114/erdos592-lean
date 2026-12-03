@@ -3,10 +3,10 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 凌晨）
+## 当前状态（2026-12-04 清晨）
 
 - **当前砖：砖 1（分拆关系基础 API）—— 进行中，部分完成。**
-- `lake build` 全绿；`Audit.lean` 六条声明全部审计为
+- `lake build` 全绿；`Audit.lean` 八条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
 
 ## 已完成清单
@@ -35,13 +35,33 @@
   `lift β`，无法与 `↥T` 比较）；`enum` 是 `RelIso`，严格单调性经
   `enum_lt_enum`＋`typein_lt_typein` 证。
 
+### 砖 1（续，正方向接口，2026-12-04 清晨）
+已证（`Erdos592/InfiniteRamsey.lean`，全部已编译＋已审计）：
+- `nat_ramsey`：`ℕ` 上的无限 Ramsey（对偶）：任一红蓝染色要么有无限红团，
+  要么有蓝三角形。Mathlib 本体无无限 Ramsey 定理，从零证。做法是经典贪心
+  论证：维护无限蓄水池 `S` 与当前点 `x`；`x` 在 `S` 中的红邻居或蓝邻居必
+  有一侧无限——红侧无限则在红邻居中继续，蓝侧无限则蓝邻居集本身已是无限
+  红团（其中任一蓝边都会与 `x` 构成蓝三角形）。形式化为状态机
+  `ramseyState`（`inl B`＝已找到无限红团，`inr (x, S)`＝当前点＋蓄水池），
+  经 `ramseyStep_inr_spec` 单步引理＋`ramseyState_spec` 不变量归纳。
+- `partitionRel_omega`（Chang 的正方向，`β = ω`）：`PartitionRel ω`。
+  经双射 `natToOmegaToType : ℕ → ω.ToType`（`Ordinal.enum` 枚举）把图拉回
+  `ℕ`，用 `nat_ramsey`，再把无限红团映回（`typeLT_eq_omega0_of_infinite`：
+  `ω.ToType` 的无限子集序型为 `ω`）。
+- 辅助：`typeLT_eq_omega0_of_infinite`、`natToOmegaToType_injective` /
+  `natToOmegaToType_surjective`、`isCompl_comap_of_injective`（沿单射拉回
+  保持互补性）、`ramseyNbrs_cover`。
+
 ## 下一步（砖 1 剩余）
 1. **与 FCForMathlib 三种编码的对位桥**（`OrdinalRamsey` /
    `OrdinalMultiColorRamsey` / `cardinalPartitionRel`）：需先决定是否把 FC
    列为依赖（目前未列）；若引入，注意不要跑 `lake update`（Mathlib 钉死
-   `0df444a3`，`.lake/packages/` 为指向 FC 克隆的符号链接）。
-2. **正方向接口**：Chang 的 `β = ω` 正关系（`ω → (ω, 3)²`，无限 Ramsey）
-   形式化——难度高于易案，排在单调性与对位桥之后。
+   `0df444a3`，`.lake/packages/` 为指向 FC 克隆的符号链接）。FC 的
+   `592.lean` 条目本身是 sorry 占位（`answer := sorry`），无可用陈述；
+   对位桥只需对齐 `FormalConjecturesForMathlib/SetTheory/Ordinal/
+   PartitionRelation.lean` 与 `SetTheory/Cardinal/SimpleGraph.lean` 的定义，
+   不碰 FC 的 sorry 文件。
+2. 砖 1 完成后进入砖 2（`W_α` 树系、Seq 集、诱导分拆）。
 
 ## 阻塞点
 - 无。砖 1 易案与弱单调性一次通过，无数学阻塞。
@@ -56,6 +76,19 @@
   已改名 `Set.notMem_empty`；`SimpleGraph.compl_adj` 在此 Mathlib 版本含
   `x ≠ y` 合取；`Std.Symm`/`Std.Irrefl` 字段须用 `⟨fun …⟩` 包一层；
   `obtain rfl : … :=` 在 term-mode `by` 块内会丢外层变量，改用 `have` + `subst`。
+- 技术备注（2026-12-04 清晨，InfiniteRamsey）：`IsCompl` 的字段是
+  `disjoint : Disjoint x y` 与 `codisjoint : Codisjoint x y`（非
+  `sup_eq_top`/`inf_eq_bot`，后者是定理）；`SimpleGraph.top_adj` /
+  `bot_adj` / `inf_adj` 带显式参数，`.mpr`/`.mp` 前须先给参数
+  （如 `(SimpleGraph.top_adj x y).mpr …`）；`if h : P then … else …`
+  在定义里需要 `Decidable P`，本文件靠文件顶 `open Classical` 激活
+  `Classical.propDecidable`（`open Classical in` 不能直接跟在 doc 注释后）；
+  `rw … at hfg (n + 1)` 非法（`hfg (n+1)` 不是假设名），须先
+  `have h2 := hfg (n + 1)` 再 `rw … at h2`；`ramseyStep_inr_spec` 的
+  `{x}` `{S}` 须用命名隐式参数显式传入，否则 `x` 成元变量；
+  `Set.Infinite.diff` 已弃用，改 `Set.Infinite.sdiff`；
+  `Set.mem_diff`/`Set.mem_setOf_eq` 已弃用，改 `Set.mem_sdiff`/
+  `Set.mem_ofPred_eq`；`push_neg` 已弃用，改 `push Not`。
 
 ## 红线遵守情况
 - 提交代码零 sorry、零 native_decide、零自造公理（Audit.lean 逐条核对）。
