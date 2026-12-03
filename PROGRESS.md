@@ -3,10 +3,10 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-03 深夜）
+## 当前状态（2026-12-04 凌晨）
 
 - **当前砖：砖 1（分拆关系基础 API）—— 进行中，部分完成。**
-- `lake build` 全绿；`Audit.lean` 五条声明全部审计为
+- `lake build` 全绿；`Audit.lean` 六条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
 
 ## 已完成清单
@@ -27,21 +27,29 @@
 - `not_partitionRel_of_natCast_two_le`：对一切有限 `n ≥ 2`，
   `¬ PartitionRel (n : Ordinal)`。反例：恰一对蓝边、其余全红。
   （论文引 Specker 的无限情形 `ω ^ β`（有限 `β ≥ 3`）失败；此处是其初等有限对应物。）
+- `partitionRel_weak_mono`（弱单调性，2026-12-04）：若 `PartitionRel α`
+  且 `β ≤ α`，则 `α` 上的任一染色都有序型 `β` 的红齐性集或蓝三角形。
+  做法：取红团 `S`（序型 `α`），以 `β.ToType` 经 `typein`＋`enum` 索引
+  `S` 的初始段（`typeLT` 为 `β`），该段仍是红团。技术点：索引类型必须用
+  `β.ToType`（`Type u`），不能用 `↥(Set.Iio β)`（`Type (u+1)`，序型是
+  `lift β`，无法与 `↥T` 比较）；`enum` 是 `RelIso`，严格单调性经
+  `enum_lt_enum`＋`typein_lt_typein` 证。
 
 ## 下一步（砖 1 剩余）
-1. **目标单调性（弱单调性）**：由 `PartitionRel α` 及 `β ≤ α`，对 `α` 上的任意染色，
-   得序型 `β` 的红齐性集或蓝三角形。做法：取红团 `S`（序型 `α`），用 `enum` 沿
-   `↥S` 截出 `β.ToType` 对应的初始段。注意 `enum` 的定义域在下一宇宙，
-   索引需经 `typein` 从 `β.ToType` 过去。
-2. **与 FCForMathlib 三种编码的对位桥**（`OrdinalRamsey` /
+1. **与 FCForMathlib 三种编码的对位桥**（`OrdinalRamsey` /
    `OrdinalMultiColorRamsey` / `cardinalPartitionRel`）：需先决定是否把 FC
    列为依赖（目前未列）；若引入，注意不要跑 `lake update`（Mathlib 钉死
    `0df444a3`，`.lake/packages/` 为指向 FC 克隆的符号链接）。
-3. **正方向接口**：Chang 的 `β = ω` 正关系（`ω → (ω, 3)²`，无限 Ramsey）
+2. **正方向接口**：Chang 的 `β = ω` 正关系（`ω → (ω, 3)²`，无限 Ramsey）
    形式化——难度高于易案，排在单调性与对位桥之后。
 
 ## 阻塞点
-- 无。砖 1 易案部分一次通过，无数学阻塞。
+- 无。砖 1 易案与弱单调性一次通过，无数学阻塞。
+- **数学澄清（非阻塞，记下来防后人走弯路）：`PartitionRel` 本身不单调。**
+  `PartitionRel β` 不能由 `PartitionRel α`（`β ≤ α`）推出：取 `α = ω`、
+  `β = 2`，`PartitionRel 2` 已证为假，而 `PartitionRel ω` 由无限 Ramsey
+  为真。已证的 `partitionRel_weak_mono` 是正确的弱版本——红集仍在 `α` 上，
+  只是把序型从 `α` 降到 `β`；不要再尝试证完全单调性。
 - 技术备注（供后人参考，不阻塞）：`type_eq` 要求两侧类型同宇宙，
   故 `Fin 0`/`Fin 1` 不能直接与 `↥{x} : Type u` 比较序型——0/1 情形改用
   `type_eq_zero_of_empty` / `type_eq_one_of_unique`；`Set.not_mem_empty`

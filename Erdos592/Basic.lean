@@ -141,4 +141,54 @@ theorem not_partitionRel_of_natCast_two_le {n : ℕ} (hn : 2 ≤ n) :
       · rw [hy1, hz2]
     exact hyz hyz_eq
 
+/-- Weak monotonicity of the partition relation: if `α → (α, 3)²` and
+`β ≤ α`, then every colouring of the pairs of `α` admits a red
+homogeneous set of order type `β` (or a blue triangle). The red set is
+the initial segment of order type `β` of the red `α`-set, indexed by
+`β.ToType` through `typein` and `enum`.
+
+This is *not* monotonicity of `PartitionRel` itself: `PartitionRel β`
+can fail while `PartitionRel α` holds — e.g. `β = 2 ≤ ω`, where
+`PartitionRel 2` fails (proved above) but `PartitionRel ω` holds by
+infinite Ramsey. The red set produced here lives on `α`, not on `β`. -/
+theorem partitionRel_weak_mono {α β : Ordinal.{u}} (h : PartitionRel α) (hβα : β ≤ α)
+    (red blue : SimpleGraph α.ToType) (hcompl : IsCompl red blue) :
+    (∃ s : Set α.ToType, red.IsClique s ∧ typeLT s = β) ∨
+      (∃ x y z : α.ToType, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧
+        blue.Adj x y ∧ blue.Adj x z ∧ blue.Adj y z) := by
+  rcases h red blue hcompl with ⟨S, hSclique, hStype⟩ | htri
+  · -- The initial segment of `S` of order type `β`, indexed by `β.ToType`.
+    have hβ : β ≤ typeLT ↥S := by rw [hStype]; exact hβα
+    let φ : β.ToType → ↥S := fun i =>
+      Ordinal.enum (· < · : ↥S → ↥S → Prop)
+        ⟨Ordinal.typein (· < · : β.ToType → β.ToType → Prop) i,
+          lt_of_lt_of_le (Ordinal.typein_lt_self i) hβ⟩
+    have hφ : StrictMono φ := by
+      intro i j hij
+      apply (Ordinal.enum_lt_enum (r := (· < · : ↥S → ↥S → Prop))).mpr
+      exact Subtype.mk_lt_mk.mpr
+        ((Ordinal.typein_lt_typein (· < · : β.ToType → β.ToType → Prop)).mpr hij)
+    let T : Set α.ToType := Set.range (fun i : β.ToType => (φ i : α.ToType))
+    refine Or.inl ⟨T, ?_, ?_⟩
+    · -- `T` is a red clique, as a subset of the clique `S`.
+      intro x hx y hy hne
+      obtain ⟨i, rfl⟩ := hx
+      obtain ⟨j, rfl⟩ := hy
+      exact hSclique (φ i).2 (φ j).2 hne
+    · -- `typeLT T = β`: `β.ToType ≃o ↥T` via `φ`.
+      let g : β.ToType → ↥T := fun i => ⟨(φ i : α.ToType), ⟨i, rfl⟩⟩
+      have hg : StrictMono g := by
+        intro i j hij
+        show (φ i : α.ToType) < (φ j : α.ToType)
+        exact hφ hij
+      have hsurj : Function.Surjective g := by
+        rintro ⟨x, hx⟩
+        obtain ⟨i, hi⟩ := hx
+        exact ⟨i, Subtype.ext hi⟩
+      have hT : β.ToType ≃o ↥T :=
+        OrderIso.ofSurjective (OrderEmbedding.ofStrictMono g hg) hsurj
+      rw [show typeLT ↥T = typeLT β.ToType from hT.symm.ordinalType_congr,
+        Ordinal.type_toType]
+  · exact Or.inr htri
+
 end Erdos592
