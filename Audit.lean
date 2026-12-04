@@ -5,6 +5,7 @@ import Erdos592.Bridge
 import Erdos592.WTree
 import Erdos592.WOrder
 import Erdos592.WOrderTotal
+import Erdos592.WOrderType
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -24,7 +25,12 @@ import Erdos592.WOrderTotal
 -- analysis of `WLT` at γ = 0, γ = ζ + 1 and limit γ, the strict total
 -- order on `W_0`, and the strict total order on general `W_γ`
 -- (irreflexivity, transitivity, totality by transfinite induction,
--- packaged as a `LinearOrder` on `{T // MemW fund γ T}`).
+-- packaged as a `LinearOrder` on `{T // MemW fund γ T}`); and the
+-- brick-2 order type: well-foundedness of `WLT` (by transfinite
+-- induction on `γ`, via length-first-then-lex on successor lists and
+-- `Sigma.Lex` at limits), the `IsWellOrder` instance, the order type
+-- `ot(W_γ)`, the order isomorphism `W_0 ≃o ULift ℕ`, and
+-- `ot(W_0) = ω`.
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
@@ -72,3 +78,15 @@ import Erdos592.WOrderTotal
 #print axioms Erdos592.wlt_trans
 #print axioms Erdos592.wlt_total
 #print axioms Erdos592.wltLinearOrder
+#print axioms Erdos592.listLex_cons_iff
+#print axioms Erdos592.listLex_head_iff
+#print axioms Erdos592.listLex_map
+#print axioms Erdos592.sigmaLex_wf
+#print axioms Erdos592.eqRec_list_fst
+#print axioms Erdos592.listLex_wf_fixed
+#print axioms Erdos592.listLengthLex_wf
+#print axioms Erdos592.wlt_wf
+#print axioms Erdos592.wlt_isWellOrder
+#print axioms Erdos592.otW
+#print axioms Erdos592.zeroOrderIso
+#print axioms Erdos592.otW_zero

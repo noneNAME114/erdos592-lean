@@ -5,10 +5,37 @@
 
 ## 当前状态（2026-12-04 下午）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第三块已完成。**
-- `lake build` 全绿；`Audit.lean` 四十六条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第四块已完成。**
+- `lake build` 全绿；`Audit.lean` 五十八条声明全部审计为
   `[propext, Classical.choice, Quot.sound]` 或零公理，无 sorryAx。
-- **砖 2 第三块（2026-12-04 傍晚）**：`Erdos592/WOrderTotal.lean` 新建——
+- **砖 2 第四块（2026-12-04 傍晚）**：`Erdos592/WOrderType.lean` 新建——
+  `WLT` 在一般 `γ` 的 `MemW` 树上是良基的：`wlt_wf`（对 `γ` 作超限
+  归纳；γ = 0 时经终值反像 `ℕ` 上的 `<`；γ = ζ + 1 时经后继列表的
+  长度优先字典序；极限 γ 时经 `Sigma.Lex`（后继标号，后继树）），
+  由此得 `IsWellOrder`（`wlt_isWellOrder`），并定义序型
+  `otW hfund γ : Ordinal.{u+1}`（`typeLT`），证得
+  `otW_zero : otW hfund 0 = ω`（`W_0 ≃o ULift ℕ`，`zeroOrderIso`）。
+  支撑引理：`listLex_cons_iff` / `listLex_head_iff`（`ListLex`
+  反演）、`listLex_map`（`ListLex` 与 `List.map` 交换需单射）、
+  `sigmaLex_wf`（`Sigma.Lex` 良基）、`eqRec_list_fst`（长度等式
+  的 transport 不改列表）、`listLex_wf_fixed`（定长列表字典序
+  良基）、`listLengthLex_wf`（长度优先字典序良基）。
+- 技术点：本版 `WellFounded` 是归纳类型（构造子 `WellFounded.intro`），
+  不能对 `WellFounded` 目标直接 `intro`/`show`；`Sigma.Lex` 需
+  `import Mathlib.Data.Sigma.Lex`，构造子带显式元素
+  （`Sigma.Lex.left _ _ h` / `Sigma.Lex.right _ _ h`），
+  `Sigma.lex_iff` 可避免对非变元索引的 subst；`ListLex` 与
+  `List.map` 交换须单射（无单射时反例：`f` 像相等而首元不等，
+  映后比较由尾部决定，映前卡住）；`variable {fund : Ordinal.{u} → …}`
+  必须钉在文件宇宙 `u` 上，否则自动绑定的 `fund` 带自有宇宙参数，
+  与显式 `WTree.{u}` 冲突（`MemW fund 0 T` 报 `WTree.{u}` vs
+  `WTree.{u_1}`）；文档注释 `/-- -/` 不能贴在 `variable` 命令前
+  （须用普通 `/- -/` 注释），也不能连续叠加两段 `/-- -/`；
+  `Ordinal.lift` 的宇宙参数勿显式写（`lift.{u+1}` 会把宇宙安到
+  错的参数上），改为在 `have` 的类型标注里让合一推导；
+  `ULift.up` 须加 `: ULift.{u+1} ℕ` 标注钉死 lift 宇宙；`simpa using h`
+  的 linter 建议 `simp using h` 在此版不合法，改用显式
+  `simp only [WTree.delta_node, Option.some.injEq] at h; exact h`。
   `WLT` 在一般 `γ` 的 `MemW` 树上是严格全序：`wlt_irrefl` /
   `wlt_trans` / `wlt_total`，均对 `γ` 作超限归纳
   （`WellFoundedLT.induction`；`Ordinal.induction` 在此版已弃用），
@@ -171,10 +198,10 @@
   `simp`（`Cardinal.toENat_ofNat`）闭合。
 
 ## 下一步（砖 2，续）
-1. 砖 2 续（`W_γ` 的序型）：用 `wltLinearOrder` 取
-   `{T // MemW fund γ T}` 的 `typeLT`（即 `ot(W_γ)`）；证
-   `ot(W_{α+1}) = [ot(W_α)]^ω` 与 `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、
-   后证，或先证 `W_3` 的特例 `ot(W_3) = ω ^ (ω ^ 3)`）；`W_γ(H)`
+1. 砖 2 续（`W_γ` 的序型）：`WLT` 良基、`ot(W_γ)` 定义与
+   `ot(W_0) = ω` 已完成；下一步证 `ot(W_{α+1}) = [ot(W_α)]^ω` 与
+   `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、后证，或先证 `W_3` 的特例
+   `ot(W_3) = ω ^ (ω ^ 3)`，需有限序列的序数运算）；`W_γ(H)`
    的序型不变性（`H` 无限时 `ot(W_γ(H)) = ot(W_γ)`，经 `H` 到 `ω`
    的唯一序同构延拓）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3 的 Δ
    标号演算，可在砖 2 续或砖 3 起步时接。
@@ -214,6 +241,16 @@
   `wlt_leaf_iff` / `wlt_succ_iff` / `wlt_lim_iff`。
 - `W_0` 上 `WLT` 是严格全序：`wlt_zero_irrefl` /
   `wlt_zero_trans` / `wlt_zero_total`。
+
+### 砖 2（进行中，第四块已完成，2026-12-04 傍晚）
+已证（`Erdos592/WOrderType.lean`，全部已编译＋已审计）：
+- `listLex_cons_iff` / `listLex_head_iff`、`listLex_map`（需单射）、
+  `sigmaLex_wf`、`eqRec_list_fst`、`listLex_wf_fixed`、
+  `listLengthLex_wf`（长度优先字典序良基）。
+- `wlt_wf`：`WLT` 在一般 `γ` 的 `MemW` 树上良基（超限归纳）。
+- `wlt_isWellOrder`：`{T // MemW fund γ T}` 是良序。
+- `otW`：序型 `ot(W_γ) : Ordinal.{u+1}`（`typeLT`）。
+- `zeroOrderIso`：`W_0 ≃o ULift ℕ`；`otW_zero`：`otW hfund 0 = ω`。
 
 ## 阻塞点
 - 无。砖 1 易案与弱单调性一次通过，无数学阻塞。
