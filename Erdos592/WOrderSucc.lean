@@ -453,4 +453,95 @@ theorem relabelTerminals_comp_of (f g : ℕ → ℕ) (hfund : IsFundSeq fund) :
 
 end Relabel
 
+section V
+
+/-- The maximum terminal value of a tree (0 if there are none). -/
+def maxTerm (T : WTree.{u}) : ℕ := T.terminals.foldr max 0
+
+theorem le_foldr_max {l : List ℕ} {n : ℕ} (hn : n ∈ l) : n ≤ l.foldr max 0 := by
+  induction l with
+  | nil => simp at hn
+  | cons a as ih =>
+    rw [List.foldr_cons]
+    rcases List.mem_cons.mp hn with rfl | hn
+    · exact le_max_left _ _
+    · exact le_trans (ih hn) (le_max_right _ _)
+
+/-- Every terminal value of a tree is at most its maximum. -/
+theorem le_maxTerm (T : WTree.{u}) {n : ℕ} (hn : n ∈ T.terminals) :
+    n ≤ maxTerm T :=
+  le_foldr_max hn
+
+/-- Every tree in `W_γ` has at least one terminal value. -/
+theorem terminals_nonempty {γ : Ordinal.{u}} {T : WTree.{u}}
+    (h : IsWTree fund γ T) : T.terminals ≠ [] := by
+  induction h with
+  | leaf => simp
+  | succ hne h ih =>
+    obtain ⟨c, cs', rfl⟩ := List.exists_cons_of_ne_nil hne
+    rw [WTree.terminals_node_cons]
+    intro h
+    rw [List.flatMap_eq_nil_iff] at h
+    exact ih c List.mem_cons_self (h c List.mem_cons_self)
+  | lim hγ hc ih =>
+    simpa [WTree.terminals_node_cons] using ih
+
+/-- Lexicographic comparison of lists with one element appended:
+compare the prefixes first; if they are equal, compare the appended
+elements. Irreflexivity of `r` is needed: with equal heads the
+comparison must fall through to the tails. -/
+theorem listLex_singleton {α : Type*} {r : α → α → Prop}
+    (hirr : ∀ a, ¬ r a a) {c d : α} :
+    ListLex r [c] [d] ↔ r c d := by
+  constructor
+  · intro h
+    cases h with
+    | head h => exact h
+    | cons h => cases h
+  · intro h
+    by_cases hcd : c = d
+    · subst hcd
+      exact absurd h (hirr _)
+    · exact ListLex.head h
+
+theorem listLex_append_singleton {α : Type*} {r : α → α → Prop}
+    (hirr : ∀ a, ¬ r a a) {cs ds : List α} {c d : α}
+    (hlen : cs.length = ds.length) :
+    ListLex r (cs ++ [c]) (ds ++ [d]) ↔ ListLex r cs ds ∨ (cs = ds ∧ r c d) := by
+  induction cs generalizing ds with
+  | nil =>
+    revert hlen
+    cases ds with
+    | nil =>
+      intro _
+      simp only [List.nil_append]
+      constructor
+      · intro h
+        exact Or.inr ⟨by simp, (listLex_singleton hirr).mp h⟩
+      · rintro (h | ⟨-, h⟩)
+        · cases h
+        · exact (listLex_singleton hirr).mpr h
+    | cons b bs =>
+      intro h
+      simp at h
+  | cons a as ih =>
+    revert hlen
+    cases ds with
+    | nil =>
+      intro h
+      simp at h
+    | cons b bs =>
+      intro hlen
+      simp only [List.length_cons] at hlen
+      have hlen' : as.length = bs.length := Nat.succ.inj hlen
+      simp only [List.cons_append]
+      by_cases hab : a = b
+      · subst hab
+        rw [listLex_cons_iff, listLex_cons_iff, ih hlen']
+        simp [hirr a]
+      · simp only [listLex_head_iff hab]
+        simp [hab]
+
+end V
+
 end Erdos592

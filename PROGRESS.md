@@ -5,9 +5,20 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第五块已完成。**
-- `lake build` 全绿；`Audit.lean` 七十三条声明全部审计为
-  `[propext, Classical.choice, Quot.sound]` 或零公理，无 sorryAx。
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第六块已完成。**
+- `lake build` 全绿；`Audit.lean` 七十九条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- **砖 2 第六块（2026-12-04 晚间）**：`Erdos592/WOrderSucc.lean` 新建 `V` 节——
+  `maxTerm`（终端表 `foldr max 0`）与 `le_foldr_max` / `le_maxTerm`
+  （终端值 ≤ 最大值）；`terminals_nonempty`（`IsWTree` 归纳：每棵
+  `W_γ` 树终端表非空）；`listLex_singleton` 与
+  `listLex_append_singleton`（等长列表末尾追加一元的字典序分解，
+  需 `r` 反自反）。这是 `V_n` 节的全部支撑引理。
+- 技术点：`rw` 在 `≠` 下看不到被否定的 `Eq`（`Ne` 非可约定义），
+  须先 `intro h` 再 `rw … at h`；`simp only [List.nil_append]` 会把
+  `[] = []` 化成 `True`（`⟨rfl, …⟩` 失效，改 `⟨by simp, …⟩`）；
+  `cases ds` 时长度等式 `hlen` 在上下文会使消去失败，须先
+  `revert hlen`；`List.exists_cons_of_ne_nil` 取非空列表的首元分解。
 - **砖 2 第五块（2026-12-04 晚间）**：`Erdos592/WOrderSucc.lean` 新建——
   relabel  machinery：终端值重标号 `relabelTerminals (f : ℕ → ℕ)`
   （叶 `some n ↦ some (f n)`，标签／形状不变）与配套引理：
@@ -219,21 +230,18 @@
 ## 下一步（砖 2，续）
 1. 砖 2 续（`W_γ` 的序型）：`WLT` 良基、`ot(W_γ)` 定义与
    `ot(W_0) = ω` 已完成；relabel 机器（`W_γ(H)` 尾集不变性）已完成；
-   下一步是 `V_n` 节（`Erdos592/WOrderSucc.lean` 续）：`maxTerm`
-   （foldr-max）与 `le_maxTerm`；`terminals_nonempty`（`MemW` 树的
-   终端表非空，经 `IsWTree` 归纳）；`listLex_append_singleton`
-   （等长且 `r` 反自反时
-   `ListLex r (cs ++ [c]) (ds ++ [d]) ↔ ListLex r cs ds ∨
-   (cs = ds ∧ r c d)`，对 `cs` 归纳，首元相等用 `listLex_cons_iff`、
-   不等用 `listLex_head_iff`）；`V n`（根恰 `n` 个后继的
-   `W_{α+1}` 树子型，`WLT` 限制为良序，经 `InvImage.wf`＋
-   `wlt_total`）与序同构 `V (n+1) ≃o V n × W_α`（前向：前 `n`
-   个后继成 `V_n` 树＋末后继 relabel `· - (M+1)`，`M` 为前缀终端
-   最大值；后向：追加 relabel `· + (M+1)` 的后继；序保持用
-   `relabelTerminals_wlt_of`（`P := (M < ·)`）与
-   `listLex_append_singleton`）；`otV (n+1) = otV n * otW α`
-   （`Ordinal.type_prod_lex`，注意 `type (Prod.Lex s r) = type r * type s`
-   的乘法次序）与 `otV 1 = otW α`，归纳得 `otV n = (otW α)^n`；
+   `maxTerm` / `le_maxTerm`、`terminals_nonempty`、
+   `listLex_append_singleton` 已完成（第六块）；下一步是 `V n` 子型
+   （根恰 `n` 个后继的 `W_{α+1}` 树子型，`WLT` 限制为良序，经
+   `InvImage.wf`＋`wlt_total`）与序同构 `V (n+1) ≃o V n × W_α`
+   （`n ≥ 1`；前向：前 `n` 个后继成 `V_n` 树＋末后继 relabel
+   `· - (M+1)`，`M` 为前缀终端最大值；后向：追加 relabel
+   `· + (M+1)` 的后继；序保持用 `relabelTerminals_wlt_of`
+   （`P := (M < ·)`）与 `listLex_append_singleton`）；
+   `otV (n+1) = otW α * otV n`（`Ordinal.type_prod_lex`，注意
+   `type (Prod.Lex s r) = type r * type s` 的乘法次序——自然字典序
+   `V n × W_α` 的型是 `otW α * otV n`，归纳仍得 `β^n`）与
+   `otV 1 = otW α`，归纳得 `otV n = (otW α)^n`；
    再证 `1 < otW hfund α`（两棵树＋`typein_lt_typein`，
    供后续 sup 计算只需 `1 < β`）。然后做 `otW_succ` 的 sup 组装：
    `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`（`Ordinal.type_sum_lex`、
@@ -279,6 +287,17 @@
   `wlt_leaf_iff` / `wlt_succ_iff` / `wlt_lim_iff`。
 - `W_0` 上 `WLT` 是严格全序：`wlt_zero_irrefl` /
   `wlt_zero_trans` / `wlt_zero_total`。
+
+### 砖 2（进行中，第六块已完成，2026-12-04 晚间）
+已证（`Erdos592/WOrderSucc.lean` 的 `V` 节，全部已编译＋已审计）：
+- `maxTerm`：终端最大值（`terminals.foldr max 0`）；`le_foldr_max` /
+  `le_maxTerm`：终端值 ≤ 最大值。
+- `terminals_nonempty`：每棵 `W_γ` 树的终端表非空（`IsWTree` 归纳）。
+- `listLex_singleton`：`ListLex r [c] [d] ↔ r c d`（需 `r` 反自反）。
+- `listLex_append_singleton`：等长列表末尾追加一元的字典序分解
+  `ListLex r (cs ++ [c]) (ds ++ [d]) ↔ ListLex r cs ds ∨ (cs = ds ∧ r c d)`。
+- 数学意义：`V_n` 节的支撑引理齐全；下一步是 `V n` 子型、
+  `V (n+1) ≃o V n × W_α` 序同构与 `otV n = (otW α)^n`。
 
 ### 砖 2（进行中，第五块已完成，2026-12-04 晚间）
 已证（`Erdos592/WOrderSucc.lean`，全部已编译＋已审计）：

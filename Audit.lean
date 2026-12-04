@@ -106,3 +106,9 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.relabelTerminals_wlt_of
 #print axioms Erdos592.list_map_id_of
 #print axioms Erdos592.relabelTerminals_comp_of
+#print axioms Erdos592.maxTerm
+#print axioms Erdos592.le_foldr_max
+#print axioms Erdos592.le_maxTerm
+#print axioms Erdos592.terminals_nonempty
+#print axioms Erdos592.listLex_singleton
+#print axioms Erdos592.listLex_append_singleton
