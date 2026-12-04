@@ -5,9 +5,41 @@
 
 ## 当前状态（2026-12-04 下午）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第二块已完成。**
-- `lake build` 全绿；`Audit.lean` 三十九条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第三块已完成。**
+- `lake build` 全绿；`Audit.lean` 四十六条声明全部审计为
   `[propext, Classical.choice, Quot.sound]` 或零公理，无 sorryAx。
+- **砖 2 第三块（2026-12-04 傍晚）**：`Erdos592/WOrderTotal.lean` 新建——
+  `WLT` 在一般 `γ` 的 `MemW` 树上是严格全序：`wlt_irrefl` /
+  `wlt_trans` / `wlt_total`，均对 `γ` 作超限归纳
+  （`WellFoundedLT.induction`；`Ordinal.induction` 在此版已弃用），
+  极限情形用 `IsFundSeq`（每级 ladder rung 在极限序数之下）把归纳
+  假设用到 `W_{fund γ k}`；后继情形用后继个数比较＋等长字典序，
+  需 `ListLex` 的成员制约版（`listLex_irrefl_mem` /
+  `listLex_trans_mem` / `listLex_trichotomy_mem`，其中反自反／传递
+  零公理）。三者打包为子类型上的 `LinearOrder`
+  （`wltLinearOrder`，`≤` 为 `WLT` 的自反闭包），即 `W_γ` 的序型
+  `ot(W_γ)` 的底座。
+- **定义修正（2026-12-04，本块工作发现）**：上一块的 `succ_lex`
+  漏了原文第四条的等长条件（"have the same number of successors,
+  say n, then we have two sequences of trees of length n"），导致
+  `WLT` 不传递——已用 Lean 内核验证反例（`W_1` 上
+  `T = [leaf 5]`、`R = [leaf 3, leaf 4]`、`S = [leaf 4]`：
+  `WLT T R` 依个数、`WLT R S` 依首元字典序，但 `¬ WLT T S`）。
+  已补 `hlen : cs.length = ds.length` 参数，并相应改
+  `wlt_cases` / `wlt_succ_iff`（现为
+  `cs.length < ds.length ∨ (cs.length = ds.length ∧ ListLex WLT cs ds)`）。
+  这是砖 2 进行中的定义修正（砖 0 陈述口径未动），有原文为据。
+- 技术点：`Order.succ_eq_add_one`（非已弃用的
+  `Ordinal.add_one_eq_succ`）把 `Order.succ ζ` 化为 `ζ + 1`；
+  `ζ < ζ + 1` 经 `Order.lt_succ`；三分用
+  `Ordinal.zero_or_succ_or_isSuccLimit`（需 import
+  `Mathlib.SetTheory.Ordinal.Arithmetic`）；`memW_child` 的成员
+  参数须先以 `have` 定型（否则 `by simp` 的目标含元变量）；
+  `listLex_trans_mem` 的传递性 lambda 须写成
+  `fun {a b c} ha hb hc hab hbc => …`（隐式 binder 不自动对位）；
+  本版 `LinearOrder` 的字段是 `toDecidableLE`（函数类型，直接给
+  `Classical.decRel _`）与 `lt_iff_le_not_ge`，`min`/`max`/`compare`
+  均有默认值，不必自写（自写 `max` 会与默认 `max_def` 的 `rfl` 冲突）。
 - **砖 2 第二块（2026-12-04 傍晚）**：`Erdos592/WOrder.lean` 新建——
   Schipperus 的 `W_γ` 序（原稿 "An order on W_γ is defined by
   recursion on γ" 的五条）形式化为归纳关系 `WLT`（按根标号分派，
@@ -139,16 +171,13 @@
   `simp`（`Cardinal.toENat_ofNat`）闭合。
 
 ## 下一步（砖 2，续）
-1. 砖 2 续（`W_γ` 序的全序性与序型）：`WLT` 在一般 `γ` 的
-   `MemW` 树上是严格全序（对 `γ` 作超限归纳：极限情形用子标号
-   的三歧＋对 `W_α` 的归纳假设，后继情形用后继个数的比较＋
-   `ListLex` 的三歧／传递性），从而 `W_γ` 成为线性序，取
-   `typeLT`；`W_γ(H)` 的序型不变性（`H` 无限时
-   `ot(W_γ(H)) = ot(W_γ)`，经 `H` 到 `ω` 的唯一序同构延拓）；
+1. 砖 2 续（`W_γ` 的序型）：用 `wltLinearOrder` 取
+   `{T // MemW fund γ T}` 的 `typeLT`（即 `ot(W_γ)`）；证
    `ot(W_{α+1}) = [ot(W_α)]^ω` 与 `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、
-   后证，或先证 `W_3` 的特例 `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆
-   （凸分拆、`Δ_x(D)`）属砖 3 的 Δ 标号演算，可在砖 2 续或砖 3
-   起步时接。
+   后证，或先证 `W_3` 的特例 `ot(W_3) = ω ^ (ω ^ 3)`）；`W_γ(H)`
+   的序型不变性（`H` 无限时 `ot(W_γ(H)) = ot(W_γ)`，经 `H` 到 `ω`
+   的唯一序同构延拓）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3 的 Δ
+   标号演算，可在砖 2 续或砖 3 起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 
@@ -161,6 +190,19 @@
 - `terminals_sublist_of_mem_children`、`memW_child`（`T_x ∈ W_{α_x}`）、
   `memW_zero` / `memW_zero_iff`、`seq_zero`、
   `seq_card_eq_terminals_length`、`memW_succ`、`mem_WSetH`。
+
+### 砖 2（进行中，第三块已完成，2026-12-04 傍晚）
+已证（`Erdos592/WOrderTotal.lean`，全部已编译＋已审计）：
+- `IsFundSeq`（ladder 可采纳：每级 rung 在极限序数之下）。
+- `listLex_irrefl_mem` / `listLex_trans_mem` /
+  `listLex_trichotomy_mem`（`ListLex` 的成员制约版；前两者零公理）。
+- `wlt_irrefl` / `wlt_trans` / `wlt_total`：`WLT` 在一般 `γ` 的
+  `MemW` 树上是严格全序（超限归纳；后继情形个数比较＋等长字典序，
+  极限情形子标号三歧＋对 `W_{fund γ k}` 的归纳假设）。
+- `wltLinearOrder`：`{T // MemW fund γ T}` 上的 `LinearOrder`。
+- 定义修正：`succ_lex` 补等长条件 `cs.length = ds.length`（原文
+  第四条本就要求等长；旧定义经内核验证的反例不传递，见上文）；
+  `wlt_cases` / `wlt_succ_iff` 同步更新。
 
 ### 砖 2（进行中，第二块已完成，2026-12-04 傍晚）
 已证（`Erdos592/WOrder.lean`，全部已编译＋已审计）：

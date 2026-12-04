@@ -4,6 +4,7 @@ import Erdos592.InfiniteRamsey
 import Erdos592.Bridge
 import Erdos592.WTree
 import Erdos592.WOrder
+import Erdos592.WOrderTotal
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592

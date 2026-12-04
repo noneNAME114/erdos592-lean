@@ -19,7 +19,18 @@ of successor lists factored out as the standalone relation `ListLex`.
 The three `*_iff` lemmas are the complete case analysis of `WLT`;
 the `W_0` case is proved outright (a strict total order, decided by
 the terminal values). Totality and transitivity at general `γ` need
-transfinite induction on `γ` and come in a later chunk.
+transfinite induction on `γ` and are proved in `WOrderTotal.lean`.
+
+Correction (2026-12-04): clause 4 of the original definition applies
+the lexicographic comparison only when the two roots have the same
+number of successors ("have the same number of successors, say n,
+then we have two sequences of trees of length n"). The first version
+of `succ_lex` omitted the equal-length condition, and the resulting
+relation is not transitive: in `W_1`, with `T = [leaf 5]`,
+`R = [leaf 3, leaf 4]`, `S = [leaf 4]`, one has `WLT T R` by count
+and `WLT R S` by a head-lexicographic step, but `¬ WLT T S`. The
+`hlen` argument of `succ_lex` restores the original definition, and
+with it `WLT` is a strict total order on `W_γ` (see `WOrderTotal.lean`).
 -/
 
 import Erdos592.WTree
@@ -126,7 +137,7 @@ inductive WLT : WTree.{u} → WTree.{u} → Prop where
       (h : cs.length < ds.length) :
       WLT (WTree.node (ζ + 1) none cs) (WTree.node (ζ + 1) none ds)
   | succ_lex {ζ : Ordinal.{u}} {cs ds : List WTree.{u}}
-      (h : ListLex WLT cs ds) :
+      (hlen : cs.length = ds.length) (h : ListLex WLT cs ds) :
       WLT (WTree.node (ζ + 1) none cs) (WTree.node (ζ + 1) none ds)
 
 /-- Compared trees always have the same root label (hence lie in the
@@ -149,7 +160,7 @@ theorem wlt_cases {T R : WTree.{u}} (h : WLT T R) :
       T = WTree.node γ none [c] ∧ R = WTree.node γ none [d]) ∨
     (∃ ζ cs ds, cs.length < ds.length ∧
       T = WTree.node (ζ + 1) none cs ∧ R = WTree.node (ζ + 1) none ds) ∨
-    (∃ ζ cs ds, ListLex WLT cs ds ∧
+    (∃ ζ cs ds, cs.length = ds.length ∧ ListLex WLT cs ds ∧
       T = WTree.node (ζ + 1) none cs ∧ R = WTree.node (ζ + 1) none ds) := by
   -- `WLT` is a nested inductive (`succ_lex` mentions `ListLex WLT`),
   -- so `induction` is unavailable; `cases` suffices here as no
@@ -161,8 +172,8 @@ theorem wlt_cases {T R : WTree.{u}} (h : WLT T R) :
     exact Or.inr (Or.inr (Or.inl ⟨_, _, _, hγ, h, h', rfl, rfl⟩))
   | succ_lt h =>
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, h, rfl, rfl⟩)))
-  | succ_lex h =>
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, _, h, rfl, rfl⟩)))
+  | succ_lex hlen h =>
+    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, _, hlen, h, rfl, rfl⟩)))
 
 /-- Case analysis of `WLT` at γ = 0: two leaves compare exactly by
 their terminal values. -/
@@ -172,7 +183,7 @@ theorem wlt_leaf_iff {n m : ℕ} :
   · intro h
     rcases wlt_cases h with ⟨n', m', hlt, hT, hR⟩ | ⟨γ, c, d, hγ, hlt, hT, hR⟩ |
       ⟨γ, c, d, hγ, heq, h', hT, hR⟩ | ⟨ζ, cs, ds, hlt, hT, hR⟩ |
-      ⟨ζ, cs, ds, hlex, hT, hR⟩
+      ⟨ζ, cs, ds, _hlen, hlex, hT, hR⟩
     · have hnn : n = n' := by
         have hd := congrArg WTree.delta hT
         simpa using hd
@@ -189,15 +200,16 @@ theorem wlt_leaf_iff {n m : ℕ} :
     exact WLT.leaf h
 
 /-- Case analysis of `WLT` at γ = ζ + 1: compare successor counts,
-then lexicographically. -/
+then lexicographically (the lexicographic step requires equal counts,
+per clause 4 of the original definition). -/
 theorem wlt_succ_iff {ζ : Ordinal.{u}} {cs ds : List WTree.{u}} :
     WLT (WTree.node (ζ + 1) none cs) (WTree.node (ζ + 1) none ds) ↔
-      cs.length < ds.length ∨ ListLex WLT cs ds := by
+      cs.length < ds.length ∨ (cs.length = ds.length ∧ ListLex WLT cs ds) := by
   constructor
   · intro h
     rcases wlt_cases h with ⟨n, m, hlt, hT, hR⟩ | ⟨γ, c, d, hγ, hlt, hT, hR⟩ |
       ⟨γ, c, d, hγ, heq, h', hT, hR⟩ | ⟨ζ', cs', ds', hlt, hT, hR⟩ |
-      ⟨ζ', cs', ds', hlex, hT, hR⟩
+      ⟨ζ', cs', ds', hlen, hlex, hT, hR⟩
     · simp at hT
     · have hγγ : ζ + 1 = γ := by
         have hl := congrArg WTree.label hT
@@ -224,10 +236,10 @@ theorem wlt_succ_iff {ζ : Ordinal.{u}} {cs ds : List WTree.{u}} :
         have hch := congrArg WTree.children hR
         simpa using hch
       rw [hcs, hds]
-      exact Or.inr hlex
-  · rintro (h | h)
+      exact Or.inr ⟨hlen, hlex⟩
+  · rintro (h | ⟨hlen, h⟩)
     · exact WLT.succ_lt h
-    · exact WLT.succ_lex h
+    · exact WLT.succ_lex hlen h
 
 /-- Case analysis of `WLT` at limit γ: compare the labels of the
 unique successors, then recurse. -/
@@ -239,7 +251,7 @@ theorem wlt_lim_iff {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ)
   · intro h
     rcases wlt_cases h with ⟨n, m, hlt, hT, hR⟩ | ⟨γ', c', d', hγ', hlt, hT, hR⟩ |
       ⟨γ', c', d', hγ', heq, h', hT, hR⟩ | ⟨ζ, cs, ds, hlt, hT, hR⟩ |
-      ⟨ζ, cs, ds, hlex, hT, hR⟩
+      ⟨ζ, cs, ds, _hlen, hlex, hT, hR⟩
     · simp at hT
     · have hc : c = c' := by
         have hch := congrArg WTree.children hT

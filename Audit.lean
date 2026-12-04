@@ -4,6 +4,7 @@ import Erdos592.InfiniteRamsey
 import Erdos592.Bridge
 import Erdos592.WTree
 import Erdos592.WOrder
+import Erdos592.WOrderTotal
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -19,8 +20,11 @@ import Erdos592.WOrder
 -- (`T_x ∈ W_{α_x}`), the `W_0` characterisation, `Seq` of a `W_0` tree,
 -- and the terminal-count lemma; and the brick-2 `W_γ` order: the
 -- lexicographic-list lemmas (`ListLex` irreflexivity, transitivity,
--- trichotomy), the case analysis of `WLT` at γ = 0, γ = ζ + 1 and
--- limit γ, and the strict total order on `W_0`.
+-- trichotomy) and their membership-restricted variants, the case
+-- analysis of `WLT` at γ = 0, γ = ζ + 1 and limit γ, the strict total
+-- order on `W_0`, and the strict total order on general `W_γ`
+-- (irreflexivity, transitivity, totality by transfinite induction,
+-- packaged as a `LinearOrder` on `{T // MemW fund γ T}`).
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
@@ -61,3 +65,10 @@ import Erdos592.WOrder
 #print axioms Erdos592.wlt_zero_irrefl
 #print axioms Erdos592.wlt_zero_trans
 #print axioms Erdos592.wlt_zero_total
+#print axioms Erdos592.listLex_irrefl_mem
+#print axioms Erdos592.listLex_trans_mem
+#print axioms Erdos592.listLex_trichotomy_mem
+#print axioms Erdos592.wlt_irrefl
+#print axioms Erdos592.wlt_trans
+#print axioms Erdos592.wlt_total
+#print axioms Erdos592.wltLinearOrder
