@@ -1635,4 +1635,407 @@ theorem otW_succ (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
 
 end WSuccType
 
+section WLimit
+
+/-! ## The limit formula: decomposition by ladder rung
+
+For a limit `γ`, a tree `T ∈ W_γ` is `node γ none [c]` with `c ∈ W_{fund γ k}`
+for a unique rung `k`. This section is the first part of the limit formula:
+the rung subtype `limV γ k` (the analogue of `V_n` for the successor case)
+is order-isomorphic to `W_{fund γ k}`, so `ot(limV γ k) = ot(W_{fund γ k})`.
+
+**Strengthened ladder hypothesis.** The bare `IsFundSeq` (every rung below
+its limit) does *not* suffice for a limit formula: if `fund γ k = 0` for all
+`k` (allowed by `IsFundSeq`), then `W_γ ≃ W_0`, so `ot(W_γ) = ω`, while
+`⨆ k, ot(W_{fund γ k + 1}) = ot(W_1) = ω ^ ω`. The limit formula therefore
+takes `StrictMono (fund γ)` as an extra hypothesis (Schipperus's ladders
+are strictly increasing cofinal sequences); cofinality enters only at the
+final assembly `ot(W_γ) = ω ^ (ω ^ γ)`. The rung decomposition below needs
+no monotonicity. -/
+
+/-- `limV γ k`: the trees in `W_γ` (γ limit) whose unique successor is
+labelled `fund γ k` — the k-th rung of the ladder. -/
+def limV (fund : Ordinal.{u} → ℕ → Ordinal.{u}) (γ : Ordinal.{u})
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) : Type (u + 1) :=
+  {T : WTree.{u} // MemW fund γ T ∧
+    ∃ c, T = WTree.node γ none [c] ∧ c.label = fund γ k}
+
+/-- The unique successor of a `limV γ k` tree lies in `W_{fund γ k}`. -/
+theorem limV_child {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ) {k : ℕ}
+    (T : limV fund γ hγ k) :
+    ∃ c : {T : WTree.{u} // MemW fund (fund γ k) T},
+      T.1 = WTree.node γ none [c.1] ∧ c.1.label = fund γ k := by
+  obtain ⟨c, hT, hlab⟩ := T.2.2
+  have hc : c ∈ T.1.children := by
+    rw [hT]
+    simp
+  have hmem := memW_child T.2.1 hc
+  rw [hlab] at hmem
+  exact ⟨⟨c, hmem⟩, hT, hlab⟩
+
+/-- A one-child node over a `W_{fund γ k}` tree is in `W_γ`. -/
+theorem memW_node_lim {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ) {k : ℕ}
+    (c : {T : WTree.{u} // MemW fund (fund γ k) T}) :
+    MemW fund γ (WTree.node γ none [c.1]) := by
+  refine ⟨IsWTree.lim hγ c.2.1, ?_⟩
+  have hterm : (WTree.node γ none [c.1]).terminals = c.1.terminals := by
+    rw [terminals_node]
+    simp
+  rw [hterm]
+  exact c.2.2
+
+/-- The unique successor of a `limV γ k` tree, as a `W_{fund γ k}` tree. -/
+noncomputable def limVChild {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ)
+    {k : ℕ} (T : limV fund γ hγ k) :
+    {T : WTree.{u} // MemW fund (fund γ k) T} :=
+  (limV_child hγ T).choose
+
+theorem limVChild_spec {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ) {k : ℕ}
+    (T : limV fund γ hγ k) :
+    T.1 = WTree.node γ none [(limVChild hγ T).1] ∧
+      (limVChild hγ T).1.label = fund γ k :=
+  (limV_child hγ T).choose_spec
+
+/-- A `W_{fund γ k}` tree, viewed as a `limV γ k` tree. -/
+noncomputable def limVMk {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ) {k : ℕ}
+    (c : {T : WTree.{u} // MemW fund (fund γ k) T}) : limV fund γ hγ k :=
+  ⟨WTree.node γ none [c.1], memW_node_lim hγ c, c.1, rfl,
+    isWTree_root_label c.2.1⟩
+
+/-- `WLT` is a well-order on `limV γ k`: transport along the inclusion
+into `W_γ`, as in `vIsWellOrder`. -/
+theorem limVIsWellOrder (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) :
+    IsWellOrder (limV fund γ hγ k) (fun a b => WLT a.1 b.1) := by
+  haveI := wlt_isWellOrder hfund γ
+  exact Function.Injective.isWellOrder
+    (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+    (f := fun a : limV fund γ hγ k =>
+      (⟨a.1, a.2.1⟩ : {T : WTree.{u} // MemW fund γ T}))
+    (fun a b hab => by
+      have h : a.1 = b.1 :=
+        congrArg (fun x : {T : WTree.{u} // MemW fund γ T} => (x : WTree.{u})) hab
+      exact Subtype.ext h)
+
+/-- `ot(limV γ k)`: the order type of the k-th rung of `W_γ`. -/
+noncomputable def otLimV (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) : Ordinal.{u+1} :=
+  @Ordinal.type (limV fund γ hγ k) (fun a b => WLT a.1 b.1)
+    (limVIsWellOrder hfund hγ k)
+
+/-- The rung subtype is order-isomorphic to `W_{fund γ k}`: send a tree
+to its unique successor. -/
+noncomputable def limV_relIso {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) :
+    (fun a b : limV fund γ hγ k => WLT a.1 b.1) ≃r
+      (fun a b : {T : WTree.{u} // MemW fund (fund γ k) T} => WLT a.1 b.1) :=
+  { toEquiv :=
+      { toFun := limVChild hγ
+        invFun := limVMk hγ
+        left_inv := by
+          intro T
+          apply Subtype.ext
+          exact (limVChild_spec hγ T).1.symm
+        right_inv := by
+          intro c
+          apply Subtype.ext
+          have hnode : (limVMk hγ c).1 = WTree.node γ none [c.1] := rfl
+          have hspec := (limVChild_spec hγ (limVMk hγ c)).1
+          rw [hnode] at hspec
+          have h2 := congrArg WTree.children hspec
+          exact (List.cons.inj h2).1.symm }
+    map_rel_iff' := by
+      intro T R
+      have hT := limVChild_spec hγ T
+      have hR := limVChild_spec hγ R
+      show WLT (limVChild hγ T).1 (limVChild hγ R).1 ↔ WLT T.1 R.1
+      rw [hT.1, hR.1, wlt_lim_iff hγ]
+      constructor
+      · intro h
+        exact Or.inr ⟨by rw [hT.2, hR.2], h⟩
+      · rintro (h | ⟨-, h⟩)
+        · rw [hT.2, hR.2] at h
+          exact absurd h (lt_irrefl _)
+        · exact h }
+
+/-- `ot(limV γ k) = ot(W_{fund γ k})` (Schipperus, Lemma `lemm-ordertype`,
+limit part, rung decomposition). -/
+theorem otLimV_eq (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) :
+    otLimV hfund hγ k = otW hfund (fund γ k) := by
+  haveI := limVIsWellOrder hfund hγ k
+  haveI := wlt_isWellOrder hfund (fund γ k)
+  exact RelIso.ordinalType_congr (limV_relIso hγ k)
+
+/-- A tree whose successor has a smaller label is smaller in `WLT`. -/
+theorem wlt_lim_of_label_lt {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ)
+    {T R : WTree.{u}} {c d : WTree.{u}}
+    (hT : T = WTree.node γ none [c]) (hR : R = WTree.node γ none [d])
+    (h : c.label < d.label) : WLT T R := by
+  rw [hT, hR, wlt_lim_iff hγ]
+  exact Or.inl h
+
+/-- A tree whose successor has a larger label is not smaller in `WLT`. -/
+theorem not_wlt_lim_of_label_lt {γ : Ordinal.{u}} (hγ : Order.IsSuccLimit γ)
+    {T R : WTree.{u}} {c d : WTree.{u}}
+    (hT : T = WTree.node γ none [c]) (hR : R = WTree.node γ none [d])
+    (h : d.label < c.label) : ¬ WLT T R := by
+  rw [hT, hR, wlt_lim_iff hγ]
+  rintro (h' | ⟨heq, -⟩)
+  · exact absurd (h'.trans h) (lt_irrefl _)
+  · rw [heq] at h
+    exact absurd h (lt_irrefl _)
+
+/-- `WlimLe γ k`: the trees in `W_γ` (γ limit) whose ladder rung is at
+most `k` — the finite initial segments of `W_γ` by rung. Under a
+strictly monotone ladder these are genuine initial segments. -/
+def WlimLe (fund : Ordinal.{u} → ℕ → Ordinal.{u}) (γ : Ordinal.{u})
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) : Type (u + 1) :=
+  {T : WTree.{u} // MemW fund γ T ∧
+    ∃ j ≤ k, ∃ c, T = WTree.node γ none [c] ∧ c.label = fund γ j}
+
+/-- `WLT` is a well-order on `WlimLe γ k`: transport along the
+inclusion into `W_γ`, as in `wleIsWellOrder`. -/
+theorem wlimLeIsWellOrder (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) :
+    IsWellOrder (WlimLe fund γ hγ k) (fun a b => WLT a.1 b.1) := by
+  haveI := wlt_isWellOrder hfund γ
+  exact Function.Injective.isWellOrder
+    (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+    (f := fun a : WlimLe fund γ hγ k =>
+      (⟨a.1, a.2.1⟩ : {T : WTree.{u} // MemW fund γ T}))
+    (fun a b hab => by
+      have h : a.1 = b.1 :=
+        congrArg (fun x : {T : WTree.{u} // MemW fund γ T} => (x : WTree.{u})) hab
+      exact Subtype.ext h)
+
+/-- The order type of the `W_γ` trees with rung at most `k`. -/
+noncomputable def otWlimLe (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) : Ordinal.{u+1} :=
+  @Ordinal.type (WlimLe fund γ hγ k) (fun a b => WLT a.1 b.1)
+    (wlimLeIsWellOrder hfund hγ k)
+
+/-- Adding the trees of rung `k + 1`: the order type grows by
+`ot(limV (k+1))`. (Needs the ladder strictly monotone, so that rung
+`k + 1` lies above every rung `≤ k`.) -/
+theorem otWlimLe_succ (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ)) (k : ℕ) :
+    otWlimLe hfund hγ (k + 1) = otWlimLe hfund hγ k + otLimV hfund hγ (k + 1) := by
+  haveI := wlimLeIsWellOrder hfund hγ (k + 1)
+  haveI := wlimLeIsWellOrder hfund hγ k
+  haveI := limVIsWellOrder hfund hγ (k + 1)
+  classical
+  have hrel : (fun a b : WlimLe fund γ hγ (k + 1) => WLT a.1 b.1) ≃r
+      Sum.Lex (fun a b : WlimLe fund γ hγ k => WLT a.1 b.1)
+        (fun a b : limV fund γ hγ (k + 1) => WLT a.1 b.1) :=
+    { toEquiv :=
+        { toFun := fun T =>
+            if h : ∃ j ≤ k, ∃ c, T.1 = WTree.node γ none [c] ∧
+                c.label = fund γ j then
+              Sum.inl ⟨T.1, T.2.1, h⟩
+            else
+              Sum.inr ⟨T.1, T.2.1, by
+                obtain ⟨j, hj, c, hT, hlab⟩ := T.2.2
+                have hjk : j = k + 1 := by
+                  by_contra hne
+                  exact h ⟨j, by omega, c, hT, hlab⟩
+                exact ⟨c, hT, by rw [hjk] at hlab; exact hlab⟩⟩
+          invFun := fun s => s.rec (motive := fun _ => WlimLe fund γ hγ (k + 1))
+            (fun a => ⟨a.1, a.2.1, by
+              obtain ⟨j, hj, c, hT, hlab⟩ := a.2.2
+              exact ⟨j, hj.trans (Nat.le_succ k), c, hT, hlab⟩⟩)
+            (fun b => ⟨b.1, b.2.1, by
+              obtain ⟨c, hT, hlab⟩ := b.2.2
+              exact ⟨k + 1, Nat.le_refl _, c, hT, hlab⟩⟩)
+          left_inv := by
+            intro T
+            by_cases h : ∃ j ≤ k, ∃ c, T.1 = WTree.node γ none [c] ∧
+              c.label = fund γ j
+            · apply Subtype.ext
+              simp only [dif_pos h]
+            · apply Subtype.ext
+              simp only [dif_neg h]
+          right_inv := by
+            intro s
+            cases s with
+            | inl a =>
+              obtain ⟨t, ht1, ht2⟩ := a
+              simp only [dif_pos ht2]
+            | inr b =>
+              obtain ⟨t, ht1, ht2⟩ := b
+              obtain ⟨c, htc, hclab⟩ := ht2
+              simp only [dif_neg (show ¬ ∃ j ≤ k, ∃ d,
+                  t = WTree.node γ none [d] ∧ d.label = fund γ j from
+                fun ⟨j, hj, d, htd, hdlab⟩ => by
+                  have hcd : c = d := by
+                    have h2 : [c] = [d] := by
+                      have hch := congrArg WTree.children (htc.symm.trans htd)
+                      simpa using hch
+                    exact (List.cons.inj h2).1
+                  have hfeq : fund γ j = fund γ (k + 1) := by
+                    rw [← hdlab, ← hclab, hcd]
+                  have hjk : j = k + 1 := hmono.injective hfeq
+                  omega)] }
+      map_rel_iff' := by
+        intro T R
+        have hTle := T.2.2
+        have hRle := R.2.2
+        by_cases hT : ∃ j ≤ k, ∃ c, T.1 = WTree.node γ none [c] ∧
+            c.label = fund γ j <;>
+          by_cases hR : ∃ j ≤ k, ∃ c, R.1 = WTree.node γ none [c] ∧
+            c.label = fund γ j
+        · simp only [Equiv.coe_fn_mk, dif_pos hT, dif_pos hR]
+          exact sumLex_inl_iff
+        · simp only [Equiv.coe_fn_mk, dif_pos hT, dif_neg hR]
+          constructor
+          · intro _
+            obtain ⟨j, hj, cT, hTnode, hTlab⟩ := hT
+            obtain ⟨j', hj', cR, hRnode, hRlab⟩ := hRle
+            have hj'eq : j' = k + 1 := by
+              by_contra hne
+              exact hR ⟨j', by omega, cR, hRnode, hRlab⟩
+            have hlt : cT.label < cR.label := by
+              rw [hTlab, hRlab, hj'eq]
+              exact hmono (by omega : j < k + 1)
+            exact wlt_lim_of_label_lt hγ hTnode hRnode hlt
+          · intro _
+            exact Sum.Lex.sep _ _
+        · simp only [Equiv.coe_fn_mk, dif_neg hT, dif_pos hR]
+          constructor
+          · intro h
+            cases h
+          · intro h
+            obtain ⟨j, hj, cT, hTnode, hTlab⟩ := hTle
+            obtain ⟨j', hj', cR, hRnode, hRlab⟩ := hR
+            have hjk : j = k + 1 := by
+              by_contra hne
+              exact hT ⟨j, by omega, cT, hTnode, hTlab⟩
+            have hlt : cR.label < cT.label := by
+              rw [hRlab, hTlab, hjk]
+              exact hmono (by omega : j' < k + 1)
+            exact absurd h (not_wlt_lim_of_label_lt hγ hTnode hRnode hlt)
+        · simp only [Equiv.coe_fn_mk, dif_neg hT, dif_neg hR]
+          exact sumLex_inr_iff }
+  calc otWlimLe hfund hγ (k + 1)
+      = Ordinal.type (fun a b : WlimLe fund γ hγ (k + 1) => WLT a.1 b.1) := rfl
+    _ = Ordinal.type (Sum.Lex (fun a b : WlimLe fund γ hγ k => WLT a.1 b.1)
+          (fun a b : limV fund γ hγ (k + 1) => WLT a.1 b.1)) :=
+        RelIso.ordinalType_congr hrel
+    _ = otWlimLe hfund hγ k + otLimV hfund hγ (k + 1) := Ordinal.type_sum_lex _ _
+
+/-- `otWlimLe` is monotone in the rung bound. -/
+theorem otWlimLe_mono (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ)) {j k : ℕ}
+    (h : j ≤ k) : otWlimLe hfund hγ j ≤ otWlimLe hfund hγ k := by
+  induction k, h using Nat.le_induction with
+  | base => exact le_rfl
+  | succ k hk ih =>
+    exact ih.trans (by
+      rw [otWlimLe_succ hfund hγ hmono]
+      exact le_add_of_nonneg_right zero_le)
+
+/-- `otWlimLe` is strictly increasing: each step adds a nonempty rung. -/
+theorem otWlimLe_lt_succ (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ)) (k : ℕ) :
+    otWlimLe hfund hγ k < otWlimLe hfund hγ (k + 1) := by
+  rw [otWlimLe_succ hfund hγ hmono]
+  have hpos : 0 < otLimV hfund hγ (k + 1) := by
+    rw [otLimV_eq hfund hγ]
+    exact zero_lt_one.trans (one_lt_otW hfund _)
+  exact lt_add_of_pos_right _ hpos
+
+/-- The initial segment below a `W_γ` tree of rung `k` sits inside the
+trees of rung at most `k` (the rung can only drop along `WLT`, by
+strict monotonicity of the ladder). -/
+theorem typein_le_otWlimLe (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ)) {k : ℕ}
+    (T : {T : WTree.{u} // MemW fund γ T})
+    (hT : ∃ c, T.1 = WTree.node γ none [c] ∧ c.label = fund γ k) :
+    @Ordinal.typein _ (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+        (wlt_isWellOrder hfund γ) T
+      ≤ otWlimLe hfund hγ k := by
+  haveI := wlt_isWellOrder hfund γ
+  haveI := wlimLeIsWellOrder hfund hγ k
+  obtain ⟨cT, hTnode, hTlab⟩ := hT
+  have hle : ∀ R : {T : WTree.{u} // MemW fund γ T},
+      WLT R.1 T.1 → ∃ j ≤ k, ∃ c, R.1 = WTree.node γ none [c] ∧
+        c.label = fund γ j := by
+    intro R hR
+    obtain ⟨i, cR, hRnode, hcRI⟩ := isWTree_lim hγ R.2.1
+    have hclab : cR.label = fund γ i := isWTree_root_label hcRI
+    rw [hRnode, hTnode, wlt_lim_iff hγ] at hR
+    rcases hR with hlt | ⟨heq, -⟩
+    · have hi : i < k := hmono.lt_iff_lt.mp (by
+        rw [← hclab, ← hTlab]
+        exact hlt)
+      exact ⟨i, hi.le, cR, hRnode, hclab⟩
+    · have hi : i = k := hmono.injective (by
+        rw [← hclab, ← hTlab]
+        exact heq)
+      exact ⟨i, hi.le, cR, hRnode, hclab⟩
+  have hemb : (Subrel (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+        (fun x => WLT x.1 T.1)) ↪r
+      (fun a b : WlimLe fund γ hγ k => WLT a.1 b.1) :=
+    { toFun := fun R => ⟨R.1.1, R.1.2, hle R.1 R.2⟩
+      inj' := by
+        intro R S h
+        dsimp only at h
+        have h' : (⟨R.1.1, R.1.2, hle R.1 R.2⟩ : WlimLe fund γ hγ k)
+            = ⟨S.1.1, S.1.2, hle S.1 S.2⟩ := h
+        rw [Subtype.mk.injEq] at h'
+        exact Subtype.ext (Subtype.ext h')
+      map_rel_iff' := by
+        intro R S
+        exact Iff.rfl }
+  rw [← Ordinal.type_subrel]
+  exact RelEmbedding.ordinal_type_le hemb
+
+/-- Each finite rung initial segment sits inside `W_γ`. -/
+theorem otWlimLe_le_otW (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (k : ℕ) :
+    otWlimLe hfund hγ k ≤ otW hfund γ := by
+  haveI := wlt_isWellOrder hfund γ
+  haveI := wlimLeIsWellOrder hfund hγ k
+  have hemb : (fun a b : WlimLe fund γ hγ k => WLT a.1 b.1) ↪r
+      (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1) :=
+    { toFun := fun T => ⟨T.1, T.2.1⟩
+      inj' := by
+        intro T R h
+        dsimp only at h
+        have h' : (⟨T.1, T.2.1⟩ : {T : WTree.{u} // MemW fund γ T})
+            = ⟨R.1, R.2.1⟩ := h
+        rw [Subtype.mk.injEq] at h'
+        exact Subtype.ext h'
+      map_rel_iff' := by
+        intro T R
+        exact Iff.rfl }
+  exact RelEmbedding.ordinal_type_le hemb
+
+/-- The limit formula (Schipperus, Lemma `lemm-ordertype`, limit part):
+`ot(W_γ)` is the supremum of the finite rung initial segments, for a
+strictly monotone ladder. -/
+theorem otW_eq_iSup_otWlimLe (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ)) :
+    otW hfund γ = ⨆ k : ℕ, otWlimLe hfund hγ k := by
+  apply le_antisymm
+  · apply le_of_forall_lt
+    intro c hc
+    haveI := wlt_isWellOrder hfund γ
+    obtain ⟨T, hT⟩ := Ordinal.typein_surj
+      (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+      (show c < Ordinal.type (fun a b : {T : WTree.{u} // MemW fund γ T} => WLT a.1 b.1)
+        from hc)
+    rw [← hT]
+    obtain ⟨k, c, hTnode, hcI⟩ := isWTree_lim hγ T.2.1
+    have hTk : ∃ d, T.1 = WTree.node γ none [d] ∧ d.label = fund γ k :=
+      ⟨c, hTnode, isWTree_root_label hcI⟩
+    exact lt_of_le_of_lt (typein_le_otWlimLe hfund hγ hmono T hTk)
+      (lt_of_lt_of_le (otWlimLe_lt_succ hfund hγ hmono k)
+        (Ordinal.le_iSup (fun n => otWlimLe hfund hγ n) _))
+  · apply Ordinal.iSup_le
+    intro k
+    exact otWlimLe_le_otW hfund hγ k
+
+end WLimit
+
 end Erdos592

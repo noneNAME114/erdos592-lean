@@ -5,10 +5,39 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第八块已完成，
-  `ot(W_{α+1}) = (ot W_α)^ω` 已证完。**
-- `lake build` 全绿；`Audit.lean` 一百一十二条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第九块已完成，
+  极限公式 `ot(W_γ) = ⨆ k, otWlimLe k`（严格单调 ladder）已证完。**
+- `lake build` 全绿；`Audit.lean` 一百三十三条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- **砖 2 第九块（已完成，2026-12-04 深夜）**：极限公式——
+  `limV γ k`（根后继标号为 `fund γ k` 的 `W_γ` 树，`V_n` 的极限类比）、
+  `limV_child` / `limVChild` / `limVMk`（取唯一后继／拼回）、
+  `limVIsWellOrder` / `otLimV`、`limV_relIso` 与 `otLimV_eq`
+  （`ot(limV γ k) = ot(W_{fund γ k})`，经 `wlt_lim_iff` 的标号比较）；
+  `WlimLe γ k`（rung ≤ `k` 的有限初段）、`wlimLeIsWellOrder` /
+  `otWlimLe`、`otWlimLe_succ`（`otWlimLe (k+1) = otWlimLe k +
+  otLimV (k+1)`，经 `Sum.Lex` 的 `RelIso`）、`otWlimLe_mono`、
+  `otWlimLe_lt_succ`、`typein_le_otWlimLe`（`WLT` 下降时 rung 只降不升，
+  经 `StrictMono.lt_iff_lt` / `.injective`）、`otWlimLe_le_otW`、
+  `otW_eq_iSup_otWlimLe`（`ot(W_γ) = ⨆ k, otWlimLe k`，经
+  `le_of_forall_lt`、`typein_surj` 与 `typein_le_otWlimLe`）。
+  下一步：组装 `ot(W_γ) = ω ^ (ω ^ γ)`（超限归纳：零情形 `otW_zero`、
+  后继情形 `otW_succ`、极限情形经本块的 iSup 公式＋`ω ^ ·` 的连续性；
+  仍需 `otW` 的单调性与 `ω ^ (ω ^ ·)` 的吸收事实），或先证 `W_3` 特例
+  `ot(W_3) = ω ^ (ω ^ 3)`。
+- **数学澄清（本次运行发现，非阻塞）：仅 `IsFundSeq`（每级 rung `< γ`）
+  不足以支撑极限公式。**反例：`fund γ k = 0` 对一切 `k`（满足
+  `IsFundSeq`），则 `W_γ ≃ W_0`，`ot(W_γ) = ω`，而
+  `⨆ k, ot(W_{fund γ k + 1}) = ot(W_1) = ω ^ ω`。故极限公式取
+  `StrictMono (fund γ)` 为额外假设（Schipperus 的 ladder 本就是严格递增
+  共尾序列）；共尾性（`⨆ k, fund γ k = γ`）只在最终组装
+  `ot(W_γ) = ω ^ (ω ^ γ)` 时进场。不要再尝试在裸 `IsFundSeq` 下证极限公式。
+- 技术点：`invFun` 的 `s.rec` 在分支含 tactic 块（`by obtain …`）时，
+  动机元变量推迟合一、构建失败——须显式给
+  `(motive := fun _ => WlimLe fund γ hγ (k + 1))`；`StrictMono` 的
+  `lt_iff_lt`（`f a < f b ↔ a < b`）与 `.injective` 是 rung 比较的入口；
+  `List.cons.inj` 从 `[c] = [d]` 抽 `c = d`；`Nat.le_induction` 的用法
+  同 `otV_pow`（`induction k, h using Nat.le_induction`）。
 - **砖 2 第七块（已完成，2026-12-04 晚间）**：`V_n` 序型计算——
   往返引理 `splitLast_joinLast` / `joinLast_splitLast`；
   `wlt_iff_splitLast`（`V_{n+1}` 上的 `WLT` 等价于 `splitLast` 像的
@@ -23,8 +52,9 @@
   经 `typein` 严格单调）。第八块（2026-12-04 晚间）已完成：
   后继公式 `otW_succ`（`ot(W_{α+1}) = (ot W_α)^ω`），经
   `Wle` 有限初段、`otW_eq_iSup_otWle` 与 `iSup_otWle_eq_opow` 的
-  sup 组装。下一步：极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`，
-  再组装 `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
+  sup 组装。第九块（2026-12-04 深夜）已完成极限公式
+  `ot(W_γ) = ⨆ k, otWlimLe k`；下一步是组装
+  `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
 - **砖 2 第七块前半（2026-12-04 晚间）**：`V n` 子型
   （`{T // MemW fund (α+1) T ∧ T.children.length = n}`，`fund` 显式参数）、
   `vLinearOrder`（`WLT` 限制为线性序）、`vIsWellOrder`
@@ -268,10 +298,13 @@
    = ⨆ n, otWle n`，经 `le_of_forall_lt`、`typein_surj` 与
    `typein_le_otWle`）、`iSup_otWle_eq_opow`（`⨆ n, otWle n = β^ω`，
    经 `Ordinal.opow_limit` 与 `Ordinal.opow_lt_opow_iff_right`）。
-   下一步做极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`（经 `V_n`＝根后继
-   标号为 `γ(n)` 的树，`T ↦ T_y` 为到 `W_{γ(n)}` 的序同构），
-   再组装 `ot(W_γ) = ω ^ (ω ^ γ)`（或先证 `W_3` 特例
-   `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
+   极限公式已完成（第九块，2026-12-04 深夜）：`limV γ k` 序同构
+   `ot(limV γ k) = ot(W_{fund γ k})`，`WlimLe` 初段与
+   `ot(W_γ) = ⨆ k, otWlimLe k`（严格单调 ladder 下；裸 `IsFundSeq`
+   不足以支撑极限公式，见上文数学澄清）。下一步组装
+   `ot(W_γ) = ω ^ (ω ^ γ)`（超限归纳；仍需 `otW` 单调性与
+   `ω ^ (ω ^ ·)` 的吸收事实），或先证 `W_3` 特例
+   `ot(W_3) = ω ^ (ω ^ 3)`。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
    的 Δ 标号演算，可在砖 2 续或砖 3 起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
@@ -369,9 +402,26 @@
   的 `inj'` 里会被预期类型误导（合一取 `R.1` 而非目标子型元素），
   须先以显式类型注解锁定等式两端再 `Subtype.mk.injEq` 拆解；
   `Ordinal.typein` 在定理陈述里须显式传实例；`zero_le` 无显式参数。
-- 数学意义：后继公式已证；下一步是极限公式
-  `ot(W_γ) = lim ot(W_{γ(n)+1})`，再组装 `ot(W_γ) = ω ^ (ω ^ γ)`
-  （或先 `W_3`）。
+- 数学意义：后继公式已证；极限公式已在第九块完成
+  （`ot(W_γ) = ⨆ k, otWlimLe k`），下一步是组装
+  `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
+
+### 砖 2（进行中，第九块已完成，2026-12-04 深夜）
+已证（`Erdos592/WOrderSucc.lean` 的 `WLimit` 节，全部已编译＋已审计）：
+- `limV γ k`：根后继标号为 `fund γ k` 的 `W_γ` 树（`V_n` 的极限类比）；
+  `limV_child` / `limVChild` / `limVMk`（取唯一后继／拼回）；
+  `limVIsWellOrder` / `otLimV`；`limV_relIso` 与 `otLimV_eq`
+  （`ot(limV γ k) = ot(W_{fund γ k})`，经 `wlt_lim_iff`）。
+- `wlt_lim_of_label_lt` / `not_wlt_lim_of_label_lt`：后继标号比较决定
+  `WLT`（极限情形的 `wlt_succ_iff'` 对应物）。
+- `WlimLe γ k`：rung ≤ `k` 的有限初段；`wlimLeIsWellOrder` /
+  `otWlimLe`；`otWlimLe_succ`（`otWlimLe (k+1) = otWlimLe k +
+  otLimV (k+1)`，`Sum.Lex` 的 `RelIso`）；`otWlimLe_mono`、
+  `otWlimLe_lt_succ`；`typein_le_otWlimLe`（`WLT` 下降时 rung 只降不升）；
+  `otWlimLe_le_otW`；`otW_eq_iSup_otWlimLe`（`ot(W_γ) =
+  ⨆ k, otWlimLe k`，严格单调 ladder 下）。
+- 数学意义：极限公式已证（iSup 初段形式）；`ot(W_{γ(n)+1})` 的逐项
+  极限形式仍需 `otW` 单调性与 `ω ^ (ω ^ ·)` 的吸收事实，留待组装时处理。
 
 ### 砖 2（进行中，第六块已完成，2026-12-04 晚间）
 已证（`Erdos592/WOrderSucc.lean` 的 `V` 节，全部已编译＋已审计）：
