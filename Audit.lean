@@ -6,6 +6,7 @@ import Erdos592.WTree
 import Erdos592.WOrder
 import Erdos592.WOrderTotal
 import Erdos592.WOrderType
+import Erdos592.WOrderSucc
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -90,3 +91,18 @@ import Erdos592.WOrderType
 #print axioms Erdos592.otW
 #print axioms Erdos592.zeroOrderIso
 #print axioms Erdos592.otW_zero
+#print axioms Erdos592.wtree_induction
+#print axioms Erdos592.relabelTerminals
+#print axioms Erdos592.relabelTerminals_label
+#print axioms Erdos592.relabelTerminals_delta
+#print axioms Erdos592.relabelTerminals_children
+#print axioms Erdos592.relabelTerminals_terminals
+#print axioms Erdos592.relabelTerminals_isWTree
+#print axioms Erdos592.pairwise_map_of
+#print axioms Erdos592.relabelTerminals_memW_of
+#print axioms Erdos592.list_map_eq_of_injOn
+#print axioms Erdos592.listLex_map_iff_of
+#print axioms Erdos592.relabelTerminals_inj_of
+#print axioms Erdos592.relabelTerminals_wlt_of
+#print axioms Erdos592.list_map_id_of
+#print axioms Erdos592.relabelTerminals_comp_of

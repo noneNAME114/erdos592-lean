@@ -3,23 +3,42 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 下午）
+## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第四块已完成。**
-- `lake build` 全绿；`Audit.lean` 五十八条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第五块已完成。**
+- `lake build` 全绿；`Audit.lean` 七十三条声明全部审计为
   `[propext, Classical.choice, Quot.sound]` 或零公理，无 sorryAx。
-- **砖 2 第四块（2026-12-04 傍晚）**：`Erdos592/WOrderType.lean` 新建——
-  `WLT` 在一般 `γ` 的 `MemW` 树上是良基的：`wlt_wf`（对 `γ` 作超限
-  归纳；γ = 0 时经终值反像 `ℕ` 上的 `<`；γ = ζ + 1 时经后继列表的
-  长度优先字典序；极限 γ 时经 `Sigma.Lex`（后继标号，后继树）），
-  由此得 `IsWellOrder`（`wlt_isWellOrder`），并定义序型
-  `otW hfund γ : Ordinal.{u+1}`（`typeLT`），证得
-  `otW_zero : otW hfund 0 = ω`（`W_0 ≃o ULift ℕ`，`zeroOrderIso`）。
-  支撑引理：`listLex_cons_iff` / `listLex_head_iff`（`ListLex`
-  反演）、`listLex_map`（`ListLex` 与 `List.map` 交换需单射）、
-  `sigmaLex_wf`（`Sigma.Lex` 良基）、`eqRec_list_fst`（长度等式
-  的 transport 不改列表）、`listLex_wf_fixed`（定长列表字典序
-  良基）、`listLengthLex_wf`（长度优先字典序良基）。
+- **砖 2 第五块（2026-12-04 晚间）**：`Erdos592/WOrderSucc.lean` 新建——
+  relabel  machinery：终端值重标号 `relabelTerminals (f : ℕ → ℕ)`
+  （叶 `some n ↦ some (f n)`，标签／形状不变）与配套引理：
+  `wtree_induction`（`WTree` 的结构归纳原则，`WTree.rec` 需双 motive）、
+  `relabelTerminals_terminals`（终端表逐点映 `f`）、
+  `relabelTerminals_isWTree`、`relabelTerminals_memW_of`（`f` 在出现
+  终端上严格单调时保持 `MemW`，谓词 `P` 形式）、
+  `relabelTerminals_inj_of` / `relabelTerminals_wlt_of`（`f` 在 `P` 上
+  单射时 relabel 在 `W_γ` 树上单射、且 `WLT` 双向保持；均对 `γ` 作
+  超限归纳，极限情形用 `IsFundSeq` 钉 ladder rung）、
+  `relabelTerminals_comp_of`（`f (g n) = n` 时 relabel 互逆）。
+  支撑引理：`pairwise_map_of`、`list_map_eq_of_injOn`、
+  `listLex_map_iff_of`（`ListLex` 在逐点映下双向保持，需单射＋逐点
+  关系等价）、`list_map_id_of`。这是原文 Lemma `lemm-ordertype` 的
+  `W_γ(H)` 不变性在尾集情形的全部原料：平移 `n ↦ n + (M + 1)` 与
+  平移回 `n ↦ n - (M + 1)` 均由此覆盖（后者只在 `> M` 的值上严格
+  单调，故引理取 `P` 形式）。
+- 技术点：`relabelTerminals` 经 `brecOn` 编译，方程不由 `rfl` 展开——
+  用 `simp only [relabelTerminals]` / `simp [relabelTerminals]` 展开，
+  `show` 的 defeq 形式可用（`Option.map f (some n) ≡ some (f n)`、
+  `Option.map f none ≡ none`）；`WTree.terminals` 的方程引理 `eq_2`
+  带边条件 `(∀ n, a_1 = some n → cs = [] → False)`，
+  `simp only [WTree.terminals]` 卸不掉，须用完整 `simp [WTree.terminals]`
+  或 API 引理 `WTree.terminals_node_cons`；本版无
+  `Option.map_some'` / `Option.map_none'` 与 `List.map_congr`
+  （`List.map_congr` 的替代是自写 `list_map_id_of`）；
+  `List.length_map` 须在 `rw [wlt_succ_iff, …]` 暴露长度后才用
+  （先用触发 linter 警告）；`apply` 在蕴涵上会留假设为第二目标，
+  改用 `refine … ?_ heq` 或 `simp only […, WTree.node.injEq] at heq`
+  后 `obtain`；`rw` 后的自动 `rfl` 只用可约透明度，
+  `Option.map f (Option.map g none) = none` 须另加 `show` 或显式 `rfl`。
 - 技术点：本版 `WellFounded` 是归纳类型（构造子 `WellFounded.intro`），
   不能对 `WellFounded` 目标直接 `intro`/`show`；`Sigma.Lex` 需
   `import Mathlib.Data.Sigma.Lex`，构造子带显式元素
@@ -199,12 +218,31 @@
 
 ## 下一步（砖 2，续）
 1. 砖 2 续（`W_γ` 的序型）：`WLT` 良基、`ot(W_γ)` 定义与
-   `ot(W_0) = ω` 已完成；下一步证 `ot(W_{α+1}) = [ot(W_α)]^ω` 与
-   `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、后证，或先证 `W_3` 的特例
-   `ot(W_3) = ω ^ (ω ^ 3)`，需有限序列的序数运算）；`W_γ(H)`
-   的序型不变性（`H` 无限时 `ot(W_γ(H)) = ot(W_γ)`，经 `H` 到 `ω`
-   的唯一序同构延拓）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3 的 Δ
-   标号演算，可在砖 2 续或砖 3 起步时接。
+   `ot(W_0) = ω` 已完成；relabel 机器（`W_γ(H)` 尾集不变性）已完成；
+   下一步是 `V_n` 节（`Erdos592/WOrderSucc.lean` 续）：`maxTerm`
+   （foldr-max）与 `le_maxTerm`；`terminals_nonempty`（`MemW` 树的
+   终端表非空，经 `IsWTree` 归纳）；`listLex_append_singleton`
+   （等长且 `r` 反自反时
+   `ListLex r (cs ++ [c]) (ds ++ [d]) ↔ ListLex r cs ds ∨
+   (cs = ds ∧ r c d)`，对 `cs` 归纳，首元相等用 `listLex_cons_iff`、
+   不等用 `listLex_head_iff`）；`V n`（根恰 `n` 个后继的
+   `W_{α+1}` 树子型，`WLT` 限制为良序，经 `InvImage.wf`＋
+   `wlt_total`）与序同构 `V (n+1) ≃o V n × W_α`（前向：前 `n`
+   个后继成 `V_n` 树＋末后继 relabel `· - (M+1)`，`M` 为前缀终端
+   最大值；后向：追加 relabel `· + (M+1)` 的后继；序保持用
+   `relabelTerminals_wlt_of`（`P := (M < ·)`）与
+   `listLex_append_singleton`）；`otV (n+1) = otV n * otW α`
+   （`Ordinal.type_prod_lex`，注意 `type (Prod.Lex s r) = type r * type s`
+   的乘法次序）与 `otV 1 = otW α`，归纳得 `otV n = (otW α)^n`；
+   再证 `1 < otW hfund α`（两棵树＋`typein_lt_typein`，
+   供后续 sup 计算只需 `1 < β`）。然后做 `otW_succ` 的 sup 组装：
+   `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`（`Ordinal.type_sum_lex`、
+   `Ordinal.opow_limit`、`Ordinal.opow_lt_opow_iff_right`）。
+   之后是极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`（经 `V_n`＝根后继
+   标号为 `γ(n)` 的树，`T ↦ T_y` 为到 `W_{γ(n)}` 的序同构），
+   再组装 `ot(W_γ) = ω ^ (ω ^ γ)`（或先证 `W_3` 特例
+   `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
+   的 Δ 标号演算，可在砖 2 续或砖 3 起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 
@@ -241,6 +279,25 @@
   `wlt_leaf_iff` / `wlt_succ_iff` / `wlt_lim_iff`。
 - `W_0` 上 `WLT` 是严格全序：`wlt_zero_irrefl` /
   `wlt_zero_trans` / `wlt_zero_total`。
+
+### 砖 2（进行中，第五块已完成，2026-12-04 晚间）
+已证（`Erdos592/WOrderSucc.lean`，全部已编译＋已审计）：
+- `wtree_induction`：`WTree` 的结构归纳原则（`WTree.rec` 需双 motive）。
+- `relabelTerminals`：终端值重标号（叶 `some n ↦ some (f n)`），及
+  `relabelTerminals_label` / `relabelTerminals_delta` /
+  `relabelTerminals_children` / `relabelTerminals_terminals`。
+- `relabelTerminals_isWTree`、`relabelTerminals_memW_of`：
+  relabel 保持 `IsWTree` 与 `MemW`（后者要求 `f` 在 `P` 内的值上
+  严格单调，`P` 为终端值谓词）。
+- `relabelTerminals_inj_of` / `relabelTerminals_wlt_of`：
+  `f` 在 `P` 上单射时 relabel 在 `W_γ` 树上单射、且 `WLT` 双向保持
+  （对 `γ` 超限归纳；极限情形用 `IsFundSeq` 钉 rung，`wlt_of`
+  需显式 `(hfund : IsFundSeq fund)` 参数）。
+- `relabelTerminals_comp_of`：`f (g n) = n` 时两次 relabel 互逆。
+- 支撑引理：`pairwise_map_of`、`list_map_eq_of_injOn`、
+  `listLex_map_iff_of`、`list_map_id_of`。
+- 数学意义：原文 Lemma `lemm-ordertype` 的 `W_γ(H)` 不变性在尾集
+  情形的全部原料已就绪；`V_n` 节与 `ot(V_n) = β^n` 是下一步。
 
 ### 砖 2（进行中，第四块已完成，2026-12-04 傍晚）
 已证（`Erdos592/WOrderType.lean`，全部已编译＋已审计）：

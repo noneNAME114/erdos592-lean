@@ -6,6 +6,7 @@ import Erdos592.WTree
 import Erdos592.WOrder
 import Erdos592.WOrderTotal
 import Erdos592.WOrderType
+import Erdos592.WOrderSucc
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -16,5 +17,8 @@ and `Erdos592/Bridge.lean` (bridge to the formal-conjectures encodings).
 Brick 2: Schipperus's `W_γ` trees. See `Erdos592/WTree.lean` and
 `Erdos592/WOrder.lean` (the order on `W_γ`), `Erdos592/WOrderTotal.lean`
 (the strict total order) and `Erdos592/WOrderType.lean` (well-foundedness
-of the order and the order type `ot(W_γ)`, with `ot(W_0) = ω`).
+of the order and the order type `ot(W_γ)`, with `ot(W_0) = ω`), and
+`Erdos592/WOrderSucc.lean` (relabelling of terminal values, the
+`W_γ(H)`-invariance for tail sets, and the order type of the trees
+with a given number of successors).
 -/
