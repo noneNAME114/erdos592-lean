@@ -78,6 +78,27 @@ extension for given focus data.
   from an incomplete partial play satisfying (S1)–(S3) — additionally
   needs the focus-position designation (S4) and the strong invariant
   (S3); those arrive with brick 6.
+
+Brick 4 (part 3): the focus-position designation (S4) and the strong
+invariant's state components. Positions are paths from the root (lists
+of child indices); the building order on positions is `PosLt`
+(`List.Lex` on the child-index order), proved a strict total order
+(`posLt_irrefl` / `posLt_trans` / `posLt_trichotomy`, with the
+strict-prefix and common-prefix comparison lemmas). A built region of
+one tree is a `BuildState` (finite created-position set + remaining
+quota per node); its pending positions are the next uncreated successor
+slots of positive-quota nodes (`nextSlot`, the least missing slot);
+the (S4) designation is the lex-first pending position
+(`BuildState.IsDesignated`, exists + unique). The two process branches
+are proved (preservation note §3.4): if the last created node still has
+quota, its next slot is designated (`designated_of_last_pos`); if not,
+the next slot of the deepest positive-quota ancestor is
+(`designated_of_deepest`, with `exists_deepest_posAncestor`). The
+proofs use the chain invariant (CH) (positive-quota nodes form an
+ancestor chain of the last created node), prefix-closedness, and the
+per-parent initial-segment invariant. The (E)/(Q) state components of
+(S3) (§5 of the paper) are the next block.
+
 * A partial simultaneous play (`PartialPlay`) is the state skeleton for
   (S1)/(S2): finitely many focalized nodes, each carrying its
   simultaneous label ((C1′) by construction), and the three
@@ -731,5 +752,412 @@ theorem PartialPlay.commonMax_eq (P : PartialPlay) {n : WTree.{u}} {L : SimLabel
     (_h : (n, L) ∈ P.nodes) : L.Δi.max' L.hi = L.Δj.max' L.hj := L.hmax
 
 end FocusState
+
+section FocusDesignation
+
+/-- The lexicographic order on positions: positions are paths from the
+root (lists of child indices); a position precedes another when it is a
+strict prefix of it (ancestor first) or when, at the first index where
+the two paths differ, its index is smaller. This is `List.Lex` on the
+child-index order, i.e. the building order of the paper (S4). -/
+abbrev PosLt (p q : List ℕ) : Prop := List.Lex (· < ·) p q
+
+theorem posLt_ne {p q : List ℕ} (h : PosLt p q) : p ≠ q := by
+  induction h with
+  | nil => simp
+  | cons _ ih =>
+    intro hcon
+    simp only [List.cons.injEq] at hcon
+    exact ih hcon.2
+  | rel h =>
+    intro hcon
+    simp only [List.cons.injEq] at hcon
+    exact Nat.ne_of_lt h hcon.1
+
+theorem posLt_irrefl (p : List ℕ) : ¬ PosLt p p :=
+  fun h => posLt_ne h rfl
+
+theorem posLt_trans {l₁ l₂ l₃ : List ℕ} (h₁ : PosLt l₁ l₂) (h₂ : PosLt l₂ l₃) :
+    PosLt l₁ l₃ := by
+  induction h₁ generalizing l₃ with
+  | nil =>
+    cases h₂ with
+    | cons h₂' => exact List.Lex.nil
+    | rel h => exact List.Lex.nil
+  | cons h₁' ih =>
+    cases h₂ with
+    | cons h₂' => exact List.Lex.cons (ih h₂')
+    | rel h => exact List.Lex.rel h
+  | rel h =>
+    cases h₂ with
+    | cons h₂' => exact List.Lex.rel h
+    | rel h' => exact List.Lex.rel (Nat.lt_trans h h')
+
+theorem posLt_trichotomy : ∀ l₁ l₂ : List ℕ,
+    PosLt l₁ l₂ ∨ l₁ = l₂ ∨ PosLt l₂ l₁ := by
+  intro l₁
+  induction l₁ with
+  | nil =>
+    intro l₂
+    cases l₂ with
+    | nil => exact Or.inr (Or.inl rfl)
+    | cons b l₂' => exact Or.inl List.Lex.nil
+  | cons a l₁' ih =>
+    intro l₂
+    cases l₂ with
+    | nil => exact Or.inr (Or.inr List.Lex.nil)
+    | cons b l₂' =>
+      rcases lt_trichotomy a b with h | h | h
+      · exact Or.inl (List.Lex.rel h)
+      · subst h
+        rcases ih l₂' with h' | h' | h'
+        · exact Or.inl (List.Lex.cons h')
+        · exact Or.inr (Or.inl (by rw [h']))
+        · exact Or.inr (Or.inr (List.Lex.cons h'))
+      · exact Or.inr (Or.inr (List.Lex.rel h))
+
+/-- A strict prefix precedes its extension in the building order
+(ancestor before descendant). -/
+theorem posLt_of_strictPrefix {l₁ l₂ : List ℕ} (h : l₁ <+: l₂) (hne : l₁ ≠ l₂) :
+    PosLt l₁ l₂ := by
+  induction l₁ generalizing l₂ with
+  | nil =>
+    obtain ⟨t, ht⟩ := h
+    have hne2 : l₂ ≠ [] := fun hc => hne hc.symm
+    cases l₂ with
+    | nil => exact absurd rfl hne2
+    | cons b t' => exact List.Lex.nil
+  | cons a l₁' ih =>
+    obtain ⟨t, ht⟩ := h
+    have ht' : l₂ = a :: (l₁' ++ t) := ht.symm
+    have hne' : l₁' ≠ l₁' ++ t := by
+      intro hc
+      exact hne (by rw [ht']; exact congrArg (a :: ·) hc)
+    have hpre : l₁' <+: l₁' ++ t := ⟨t, rfl⟩
+    rw [ht']
+    exact List.Lex.cons (ih hpre hne')
+
+/-- Comparison at a common prefix: the first differing child index
+decides the order. -/
+theorem posLt_append_cons_of_lt {c : List ℕ} {a b : ℕ} (h : a < b)
+    (r₁ r₂ : List ℕ) : PosLt (c ++ (a :: r₁)) (c ++ (b :: r₂)) := by
+  induction c with
+  | nil => exact List.Lex.rel h
+  | cons x c' ih => exact List.Lex.cons ih
+
+/-- A nonempty finite set of positions has a lex-least element, for any
+relation with trichotomy and transitivity. -/
+theorem exists_min_of_trichotomy {r : List ℕ → List ℕ → Prop}
+    (htri : ∀ a b, r a b ∨ a = b ∨ r b a)
+    (htrans : ∀ {a b c}, r a b → r b c → r a c)
+    {s : Finset (List ℕ)} (hne : s.Nonempty) :
+    ∃ m ∈ s, ∀ x ∈ s, m = x ∨ r m x := by
+  revert hne
+  induction s using Finset.induction with
+  | empty =>
+    intro hne
+    exact absurd hne (by simp)
+  | insert a s ha ih =>
+    intro hne
+    by_cases hs : s.Nonempty
+    · obtain ⟨m, hm, hmin⟩ := ih hs
+      rcases htri a m with h | h | h
+      · refine ⟨a, Finset.mem_insert_self a s, fun x hx => ?_⟩
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · exact Or.inl rfl
+        · refine Or.inr ?_
+          rcases hmin x hx with h' | h'
+          · rw [← h']; exact h
+          · exact htrans h h'
+      · refine ⟨a, Finset.mem_insert_self a s, fun x hx => ?_⟩
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · exact Or.inl rfl
+        · rcases hmin x hx with h' | h'
+          · exact Or.inl (h.trans h')
+          · exact Or.inr (h.symm ▸ h')
+      · refine ⟨m, Finset.mem_insert_of_mem hm, fun x hx => ?_⟩
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · exact Or.inr h
+        · exact hmin x hx
+    · have hse : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
+      subst hse
+      refine ⟨a, Finset.mem_insert_self a ∅, fun x hx => ?_⟩
+      rw [Finset.mem_insert] at hx
+      rcases hx with rfl | hx
+      · exact Or.inl rfl
+      · exact absurd hx (Finset.notMem_empty x)
+
+theorem exists_lexMin {s : Finset (List ℕ)} (hne : s.Nonempty) :
+    ∃ m ∈ s, ∀ x ∈ s, m = x ∨ PosLt m x :=
+  exists_min_of_trichotomy posLt_trichotomy (fun h₁ h₂ => posLt_trans h₁ h₂) hne
+
+theorem exists_lexMax {s : Finset (List ℕ)} (hne : s.Nonempty) :
+    ∃ m ∈ s, ∀ x ∈ s, x = m ∨ PosLt x m := by
+  obtain ⟨m, hm, hmin⟩ := exists_min_of_trichotomy (r := fun a b => PosLt b a)
+    (htri := fun a b => by
+      rcases posLt_trichotomy a b with h | h | h
+      · exact Or.inr (Or.inr h)
+      · exact Or.inr (Or.inl h)
+      · exact Or.inl h)
+    (htrans := fun h₁ h₂ => posLt_trans h₂ h₁) hne
+  exact ⟨m, hm, fun x hx => by
+    rcases hmin x hx with h' | h'
+    · exact Or.inl h'.symm
+    · exact Or.inr h'⟩
+
+/-- Prefixes of one fixed list are comparable. -/
+theorem isPrefix_total_of_isPrefix {p d z : List ℕ} (hp : p <+: z) (hd : d <+: z) :
+    p <+: d ∨ d <+: p := by
+  induction z generalizing p d with
+  | nil =>
+    obtain ⟨tp, htp⟩ := hp
+    obtain ⟨td, htd⟩ := hd
+    have hp0 : p = [] := by
+      cases p with
+      | nil => rfl
+      | cons a p' => simp at htp
+    have hd0 : d = [] := by
+      cases d with
+      | nil => rfl
+      | cons a d' => simp at htd
+    subst hp0; subst hd0
+    exact Or.inl ⟨[], by simp⟩
+  | cons x z' ih =>
+    cases p with
+    | nil => exact Or.inl ⟨d, by simp⟩
+    | cons y p' =>
+      cases d with
+      | nil => exact Or.inr ⟨y :: p', by simp⟩
+      | cons w d' =>
+        obtain ⟨tp, htp⟩ := hp
+        obtain ⟨td, htd⟩ := hd
+        have htp' : y :: (p' ++ tp) = x :: z' := htp
+        have htd' : w :: (d' ++ td) = x :: z' := htd
+        have hyx : y = x := (List.cons.inj htp').1
+        have hwx : w = x := (List.cons.inj htd').1
+        subst hyx; subst hwx
+        have htp'' : p' ++ tp = z' := (List.cons.inj htp').2
+        have htd'' : d' ++ td = z' := (List.cons.inj htd').2
+        rcases ih ⟨tp, htp''⟩ ⟨td, htd''⟩ with h | h
+        · obtain ⟨t, ht⟩ := h
+          exact Or.inl ⟨t, by simp [ht]⟩
+        · obtain ⟨t, ht⟩ := h
+          exact Or.inr ⟨t, by simp [ht]⟩
+
+/-- A built region of one tree, for the (S4) designation: the finite set
+of created positions (paths from the root) and the remaining quota of
+each created node (the number of successor positions it may still
+create). -/
+structure BuildState where
+  created : Finset (List ℕ)
+  quota : List ℕ → ℕ
+
+/-- (LEX)(i): the created set is prefix-closed. -/
+def BuildState.PrefixClosed (S : BuildState) : Prop :=
+  ∀ p ∈ S.created, ∀ q, q <+: p → q ∈ S.created
+
+/-- Per-parent initial segment: children of a node are created in order;
+a created child `p ++ [k]` forces all earlier slots created. -/
+def BuildState.ChildrenInitial (S : BuildState) : Prop :=
+  ∀ p k, p ++ [k] ∈ S.created → ∀ j, j < k → p ++ [j] ∈ S.created
+
+/-- (CH) of the (S4) preservation note: the positive-quota created nodes
+form an ancestor chain of the last created node `z`: each is `z` itself
+or a strict prefix of `z`. -/
+def BuildState.ChainInv (S : BuildState) (z : List ℕ) : Prop :=
+  ∀ p ∈ S.created, 0 < S.quota p → p = z ∨ ∃ a t, z = p ++ (a :: t)
+
+theorem exists_missing_slot (S : BuildState) (p : List ℕ) :
+    ∃ k, p ++ [k] ∉ S.created := by
+  by_contra h
+  have hall : ∀ k, p ++ [k] ∈ S.created := by
+    intro k
+    by_contra hc
+    exact h ⟨k, hc⟩
+  have hinj : Function.Injective (fun k => p ++ [k]) := by
+    intro a b hab
+    have h2 := List.append_cancel_left hab
+    simp only [List.cons.injEq] at h2
+    exact h2.1
+  have himg : (Finset.image (fun k => p ++ [k])
+      (Finset.range (S.created.card + 1))).card = S.created.card + 1 := by
+    rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
+  have hsub : Finset.image (fun k => p ++ [k])
+      (Finset.range (S.created.card + 1)) ⊆ S.created := by
+    intro x hx
+    rw [Finset.mem_image] at hx
+    obtain ⟨k, -, rfl⟩ := hx
+    exact hall k
+  have hle := Finset.card_le_card hsub
+  rw [himg] at hle
+  omega
+
+/-- The next successor slot of `p`: the least `k` with `p ++ [k]` not
+created — the "first uncreated successor position" of (S4). -/
+noncomputable def BuildState.nextSlot (S : BuildState) (p : List ℕ) : ℕ :=
+  Nat.find (exists_missing_slot S p)
+
+theorem BuildState.nextSlot_not_mem (S : BuildState) (p : List ℕ) :
+    p ++ [S.nextSlot p] ∉ S.created :=
+  Nat.find_spec (exists_missing_slot S p)
+
+theorem BuildState.nextSlot_mem_of_lt (S : BuildState) (p : List ℕ) {k : ℕ}
+    (hk : k < S.nextSlot p) : p ++ [k] ∈ S.created := by
+  by_contra hc
+  exact Nat.find_min (exists_missing_slot S p) hk hc
+
+/-- A created child index is below the next slot (under the per-parent
+initial-segment invariant). -/
+theorem BuildState.lt_nextSlot_of_mem {S : BuildState} (hchild : S.ChildrenInitial)
+    {p : List ℕ} {k : ℕ} (hk : p ++ [k] ∈ S.created) : k < S.nextSlot p := by
+  by_contra hlt
+  have hle : S.nextSlot p ≤ k := Nat.le_of_not_lt hlt
+  have hmem : p ++ [S.nextSlot p] ∈ S.created := by
+    by_cases heq : S.nextSlot p = k
+    · rw [heq]; exact hk
+    · exact hchild p k hk _ (Nat.lt_of_le_of_ne hle heq)
+  exact S.nextSlot_not_mem p hmem
+
+/-- The pending positions of a built region: the next successor slot of
+each created node with positive remaining quota. -/
+noncomputable def BuildState.pending (S : BuildState) : Finset (List ℕ) :=
+  (S.created.filter (fun p => 0 < S.quota p)).image (fun p => p ++ [S.nextSlot p])
+
+theorem BuildState.mem_pending {S : BuildState} {q : List ℕ} :
+    q ∈ S.pending ↔ ∃ p ∈ S.created, 0 < S.quota p ∧ q = p ++ [S.nextSlot p] := by
+  constructor
+  · intro h
+    unfold BuildState.pending at h
+    rw [Finset.mem_image] at h
+    obtain ⟨p, hp, hqp⟩ := h
+    rw [Finset.mem_filter] at hp
+    exact ⟨p, hp.1, hp.2, hqp.symm⟩
+  · rintro ⟨p, hp, hq, rfl⟩
+    unfold BuildState.pending
+    rw [Finset.mem_image]
+    exact ⟨p, Finset.mem_filter.mpr ⟨hp, hq⟩, rfl⟩
+
+/-- The (S4) designation: a pending position that is lex-first among all
+pending positions. -/
+def BuildState.IsDesignated (S : BuildState) (q : List ℕ) : Prop :=
+  q ∈ S.pending ∧ ∀ r ∈ S.pending, q = r ∨ PosLt q r
+
+theorem BuildState.exists_designated (S : BuildState) (hne : S.pending.Nonempty) :
+    ∃ q, S.IsDesignated q := by
+  obtain ⟨m, hm, hmin⟩ := exists_lexMin hne
+  exact ⟨m, hm, hmin⟩
+
+theorem BuildState.designated_unique {S : BuildState} {q₁ q₂ : List ℕ}
+    (h₁ : S.IsDesignated q₁) (h₂ : S.IsDesignated q₂) : q₁ = q₂ := by
+  obtain ⟨h₁mem, h₁min⟩ := h₁
+  obtain ⟨h₂mem, h₂min⟩ := h₂
+  rcases h₁min q₂ h₂mem with h | h
+  · exact h
+  · rcases h₂min q₁ h₁mem with h' | h'
+    · exact h'.symm
+    · exact absurd (posLt_trans h h') (posLt_irrefl q₁)
+
+/-- The positive-quota strict ancestors of `z` in the built region. -/
+noncomputable def BuildState.posAncestors (S : BuildState) (z : List ℕ) : Finset (List ℕ) :=
+  S.created.filter (fun p => 0 < S.quota p ∧ ∃ a t, z = p ++ (a :: t))
+
+theorem BuildState.mem_posAncestors {S : BuildState} {z p : List ℕ} :
+    p ∈ S.posAncestors z ↔
+      p ∈ S.created ∧ 0 < S.quota p ∧ ∃ a t, z = p ++ (a :: t) := by
+  simp only [BuildState.posAncestors, Finset.mem_filter]
+
+/-- The deepest positive-quota ancestor of `z` exists whenever there is
+any positive-quota ancestor: it is the lex-greatest one, and every other
+positive-quota ancestor is a strict prefix of it. -/
+theorem BuildState.exists_deepest_posAncestor {S : BuildState} {z : List ℕ}
+    (hne : (S.posAncestors z).Nonempty) :
+    ∃ d, d ∈ S.posAncestors z ∧
+      ∀ p ∈ S.posAncestors z, p ≠ d → ∃ a t, d = p ++ (a :: t) := by
+  obtain ⟨d, hd, hmax⟩ := exists_lexMax hne
+  refine ⟨d, hd, fun p hp hpd => ?_⟩
+  obtain ⟨-, -, a, t, hzt⟩ := BuildState.mem_posAncestors.mp hd
+  obtain ⟨-, -, a', t', hzt'⟩ := BuildState.mem_posAncestors.mp hp
+  have hpz : p <+: z := ⟨a' :: t', hzt'.symm⟩
+  have hdz : d <+: z := ⟨a :: t, hzt.symm⟩
+  rcases isPrefix_total_of_isPrefix hpz hdz with hpre | hpre
+  · obtain ⟨u, hu⟩ := hpre
+    cases u with
+    | nil =>
+      have hpe : p = d := by simpa using hu
+      exact absurd hpe hpd
+    | cons a'' u' =>
+      exact ⟨a'', u', hu.symm⟩
+  · obtain ⟨u, hu⟩ := hpre
+    have hne : d ≠ p := fun h => hpd h.symm
+    have hlt : PosLt d p := posLt_of_strictPrefix ⟨u, hu⟩ hne
+    rcases hmax p hp with hmax' | hmax'
+    · exact absurd hmax' hpd
+    · exact absurd (posLt_trans hmax' hlt) (posLt_irrefl p)
+
+/-- Descend branch of (S4) (preservation note §3.4): if the last created
+node `z` still has positive quota, its next slot is the designated
+position — the lex-first pending position. -/
+theorem BuildState.designated_of_last_pos {S : BuildState} {z : List ℕ}
+    (hpre : S.PrefixClosed) (hchild : S.ChildrenInitial)
+    (hchain : S.ChainInv z) (hq : 0 < S.quota z) (hz : z ∈ S.created) :
+    S.IsDesignated (z ++ [S.nextSlot z]) := by
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨z, hz, hq, rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqp, rfl⟩ := hr
+    by_cases hpz : p = z
+    · subst hpz
+      exact Or.inl rfl
+    · obtain ⟨a, t, hzt⟩ := (hchain p hp hqp).resolve_left hpz
+      have hpa : p ++ [a] ∈ S.created := by
+        apply hpre z hz
+        exact ⟨t, by rw [hzt]; simp [List.append_assoc]⟩
+      have hlt : a < S.nextSlot p := S.lt_nextSlot_of_mem hchild hpa
+      refine Or.inr ?_
+      have heq : z ++ [S.nextSlot z] = p ++ (a :: (t ++ [S.nextSlot z])) := by
+        rw [hzt]; simp [List.append_assoc]
+      rw [heq]
+      exact posLt_append_cons_of_lt hlt _ _
+
+/-- Backtrack branch of (S4) (preservation note §3.4): if the last
+created node `z` has no quota left, the next slot of the deepest
+positive-quota ancestor `d` of `z` is the designated position. -/
+theorem BuildState.designated_of_deepest {S : BuildState} {z d : List ℕ}
+    (hpre : S.PrefixClosed) (hchild : S.ChildrenInitial)
+    (hchain : S.ChainInv z) (hz : z ∈ S.created)
+    (hqz : S.quota z = 0)
+    (hd : d ∈ S.created) (hqd : 0 < S.quota d)
+    (hdpre : ∃ a t, z = d ++ (a :: t))
+    (hdeep : ∀ p ∈ S.created, 0 < S.quota p → p ≠ z → p ≠ d →
+      ∃ a t, d = p ++ (a :: t)) :
+    S.IsDesignated (d ++ [S.nextSlot d]) := by
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨d, hd, hqd, rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqp, rfl⟩ := hr
+    by_cases hpd : p = d
+    · subst hpd
+      exact Or.inl rfl
+    · have hpz : p ≠ z := by
+        intro h
+        subst h
+        rw [hqz] at hqp
+        exact Nat.lt_irrefl 0 hqp
+      obtain ⟨a, t, hdt⟩ := hdeep p hp hqp hpz hpd
+      have hpa : p ++ [a] ∈ S.created := by
+        apply hpre d hd
+        exact ⟨t, by rw [hdt]; simp [List.append_assoc]⟩
+      have hlt : a < S.nextSlot p := S.lt_nextSlot_of_mem hchild hpa
+      refine Or.inr ?_
+      have heq : d ++ [S.nextSlot d] = p ++ (a :: (t ++ [S.nextSlot d])) := by
+        rw [hdt]; simp [List.append_assoc]
+      rw [heq]
+      exact posLt_append_cons_of_lt hlt _ _
+
+end FocusDesignation
 
 end Erdos592

@@ -6,10 +6,50 @@
 ## 当前状态（2026-12-05 凌晨）
 
 - **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
-  第一块、第二块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
-  下一步是砖 4 第三块：焦点位置的指派规则（S4，建造序中的首个未建后继
-  位置）与强不变式（S3，§5 的 (E)/(Q) 两个状态分量），以便把
-  `exists_legal_focusStep` 提升为完整的 (EXT)（`thm:ext`）。
+  第一块、第二块、第三块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
+  第三块完成了 (S4) 焦点位置指派规则（建造序＝lex 序、指派存在唯一、
+  下行／回溯两支）。下一步是砖 4 第四块：强不变式（S3，§5 的 (E)/(Q)
+  两个状态分量）——处方结算的账目层（(Q) 需求／容量）与已履行精确性
+  (E)，以便把 `exists_legal_focusStep` 提升为完整的 (EXT)（`thm:ext`）。
+- **砖 4 第三块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
+  新增 `FocusDesignation` 节——(S4) 焦点位置指派规则。位置取从根出发
+  的子下标路径（`List ℕ`），建造序为 `PosLt`（`List.Lex (· < ·)`），
+  证为严格全序（`posLt_irrefl`／`posLt_trans`／`posLt_trichotomy`，
+  另加严格前缀引理 `posLt_of_strictPrefix` 与公共前缀比较
+  `posLt_append_cons_of_lt`，及同树前缀可比性
+  `isPrefix_total_of_isPrefix`）；`exists_min_of_trichotomy`（一般
+  有限集 lex-极值存在性，经 `Finset.induction`）与
+  `exists_lexMin`／`exists_lexMax`；单树已建区域 `BuildState`
+  （已建位置有限集 `created`＋每节点剩余配额 `quota`）与三条不变式
+  定义（`PrefixClosed` 初始段性、 `ChildrenInitial` 逐父初始段、
+  `ChainInv` (CH) 正配额节点构成最后创建节点的祖先链）；`nextSlot`
+  （首个未建后继位，经 `Nat.find`，`exists_missing_slot` 由基数论证
+  供存在性）与 `nextSlot_not_mem`／`nextSlot_mem_of_lt`／
+  `lt_nextSlot_of_mem`；待建位置集 `pending` 与 `mem_pending`；
+  指派谓词 `IsDesignated`（lex-最先待建位置）与存在性
+  `exists_designated` 及唯一性 `designated_unique`；最深正配额祖先
+  存在性 `exists_deepest_posAncestor`（经 `posAncestors` 与
+  lex-极大）；两支指派定理——下行支 `designated_of_last_pos`（最后
+  创建节点仍有配额时其下一槽位即指派位置）与回溯支
+  `designated_of_deepest`（配额耗尽时最深正配额祖先的下一槽位即指派
+  位置），均按保持性说明 §3.4 的链上比较证明。本块新增 30 条声明。
+- `lake build` 全绿（1095 jobs）；`Audit.lean` 现共 297 条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx
+  （本次运行前文件实有 267 条，旧日志所记 255 为笔误）。
+- 技术点（砖 4 第三块，本次运行）：`induction … generalizing …` 会自动
+  把依赖下标的假设重引回上下文——分支内不要再 `intro` 它们（会报无
+  binder 可引）；`induction` 产生的 IH 里 `generalizing` 的变元是隐式
+  参数，调用时直接给显式参数（`ih h₂'`，不要写 `ih _ h₂'`）；本版无
+  `Finset.mem_empty`／`Finset.not_mem_empty`（改 `Finset.notMem_empty`）
+  与 `List.append_eq_nil`（`p ++ t = [] → p = []` 改 `cases p`＋`simp`）；
+  `rw [← h]` 改写等式右端时会把目标里所有匹配项都换掉（含 `Finset.range`
+  的参数），基数论证改走子集路线（`Finset.card_le_card`＋`himg` 改写）；
+  `subst` 会消去等式两侧之一的变元、其后名字以存活者为准（`congrArg`
+  里的头元素名因此失效，改 `by simp [ht]`）；`push_neg` 已弃用，
+  `¬ a < b → b ≤ a` 直接用 `Nat.le_of_not_lt`；依赖 `Nat.find` 或
+  Classical 可判定实例的 `def` 须标 `noncomputable`（`pending`／
+  `posAncestors`）；`#print axioms` 在 `open Classical` 的文件里把
+  `Classical.choice` 印成 `choice`，公理集本身不变。
 - **砖 4 第二块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
   新增 `FocusState` 节——`FocusPosition`（焦点位置：节点＋后继槽下标，
   (S4) 的载体；指派规则本身是过程性质，随砖 6 形式化）、`FocusData`
