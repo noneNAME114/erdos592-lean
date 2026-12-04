@@ -5,17 +5,20 @@
 
 ## 当前状态（2026-12-05 凌晨）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第十一块已完成，
-  `W_3` 特例 `otW hfund 3 = ω ^ (ω ^ 3)` 已证完**（主定理 `otW_eq_opow_opow`
-  在 `γ = 3` 的直接推论，经 `Ordinal.lift_natCast`；这是
-  `Erdos592GammaThree = PartitionRel (ω ^ (ω ^ 3))` 所需的序型层事实）。
-  砖 2 的核心至此齐备：`W_γ` 定义＋序＋良序＋序型公式
-  `ot(W_γ) = ω ^ (ω ^ γ)` 及其 `γ = 3` 特例，`Seq` 集与 `W_γ(H)`（`WSetH`）
-  已定义。下一步：进入**砖 3**（Δ/δ 标号演算＋`good` 树）：
-  `Seq T` 的凸分拆 `D`、节点标号 `Δ_x(D)`（零／后继／极限三情形，
-  原稿 countable.tex §587–654）、`δ_x(D)`、`Full_D(T)`，以及 `good`
-  分拆的定义（条件 i–iii，§691–708）与由标号重构 `D`。
-- `lake build` 全绿；`Audit.lean` 一百四十一条声明全部审计为
+- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第一块已完成**：
+  新文件 `Erdos592/WDelta.lean`（451 行）：凸分拆 `IsConvexPartition`
+  （非空类、覆盖、两两不交、凸性）与类唯一性、`Xvals`（非末类的类极大值，
+  即 `X(T,D)` 的终值版）、子树关系 `IsSubtreeOf`（自反／传递／`Seq`
+  单调）与严格子树 `IsStrictSubtree`（经节点计数 `WTree.nnodes`）、
+  `Gmem`（`Seq ∩ Xvals` 非空，即 `G(T,D)` 的向上闭包）与叶／节点刻画、
+  分裂节点 `IsSplitting`（`∈ G` 且多于一个后继在 `G` 中；`MemW` 树上
+  必为后继节点）、后继 `Δ` 标号 `succDelta`（`G`-后继下标 ∪ 末下标；
+  最大元即末下标）与双向刻画、统一 `Δ` 标号 `deltaLabel`（叶取终值单点、
+  后继取 `succDelta`、极限取 `δ_x(D) ∪ {m}`，按标号三歧分派）与
+  `Full_D(T)`（`FullSet`，全部节点的 `Δ` 之并）。**砖 3 剩余**：`<_lex`
+  （节点先序）、`good` 分拆定义（条件 i–iii）、`δ_x` 在严格单调共尾
+  ladder 下的有限性、以及重构命题（`Δ` 定 `G`、`G` 定 `D`）。
+- `lake build` 全绿；`Audit.lean` 一百八十八条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
 - **砖 2 第十一块（已完成，2026-12-05 凌晨）**：`W_3` 特例
   `otW_three`（`otW hfund 3 = ω ^ (ω ^ (3 : Ordinal.{u+1}))`，
@@ -42,6 +45,65 @@
   经 `Ordinal.lift_natCast`，无需额外的 ladder 可采纳性——`3` 是
   后继序数，走主定理的后继分支）；再下一步是进入砖 3 的 Δ 标号演算
   （诱导分拆、凸分拆、`Δ_x(D)`）。
+- **砖 3 第一块（已完成，2026-12-05 凌晨）**：`Erdos592/WDelta.lean` 新建——
+  `IsConvexPartition`（结构：`nonempty`／`cover`／`disjoint`／`convex`）
+  与 `subset`／`exists_class`／`exists_unique_class`（每点属于唯一类，
+  经 `PairwiseDisjoint`）；`isClassMax` 与 `Xvals`（`Seq` 的 filter：
+  类极大值且非 `Seq` 最大元）及 `mem_Xvals_iff`／`Xvals_subset`／
+  `max'_not_mem_Xvals`（`Seq` 最大元不在 `Xvals` 中）；`IsSubtreeOf`
+  （归纳关系：自反／经子节点）与 `trans`／`seq_subset`（经
+  `terminals_sublist_of_mem_children`）、`IsStrictSubtree` 与
+  `isStrictSubtree_of_mem_children_of_isSubtreeOf`（经 `WTree.nnodes`
+  严格递减）；`Gmem`（`(S.Seq ∩ X).Nonempty`）与 `gmem_iff`／
+  `Gmem_of_mem_children`／`exists_Gmem_child_of_Gmem`／`Gmem_leaf_iff`／
+  `Gmem_node_iff`；`IsSplitting`（`Gmem` 且 `G`-后继数 `> 1`）与
+  `two_le_children_length`／`isSplitting_label_succ`（`MemW` 树上分裂节点
+  必为后继节点，经 `isWTree_cases`）；`succDelta`（`Fin` 下标集的像
+  ∪ `{length - 1}`）与 `mem_succDelta_iff`／`last_mem_succDelta`／
+  `succDelta_max`（最大元即末下标）／`mem_succDelta_of_Gmem_child`／
+  `Gmem_child_of_mem_succDelta`（非末下标双向刻画）；`deltaSet`（`δ_x(D)`
+  的 `Set ℕ` 版）与 `mem_deltaSet_iff`；统一 `deltaLabel`（`if` 按标号
+  三歧分派）与三情形展开引理 `deltaLabel_of_label_zero`／`_succ`／
+  `_lim`／`deltaLabel_leaf`；`FullSet` 与 `mem_FullSet_iff`／
+  `deltaLabel_subset_FullSet`。全部已编译＋已审计（审计见下）。
+  形式化决断（记下来）：`δ_x` 的 `n = 0` 情形取区间 `[0, α_x(0)]`
+  （原稿只写 `(α_x(n-1), α_x(n)]`，未明言 `n = 0`；此读法使 `δ_x`
+  记录全部严格下方的分裂节点）；`δ_x` 定义为 `Set ℕ` 而非 `Finset`
+  （无 ladder 假设时可 genuinely 无限——ladder 不单调时一个分裂节点
+  可满足多个 `n` 的区间条件；有限性待严格单调共尾 ladder 下证）。
+  下一步（砖 3 第二块）：`<_lex`（节点先序：祖先在前、同层按子节点次序，
+  即 DFS 先序；终端节点上等价于终值递增）、`good` 分拆定义（条件
+  i–iii）、`δ_x` 在严格单调共尾 ladder 下的有限性、重构命题。
+- 技术点（砖 3 第一块，本次运行）：归纳族（`IsSubtreeOf`）的 `induction`／
+  `cases` 分支模式只命名显式字段＋归纳假设，下标变元（如分支内的 `T`、`c`）
+  不可访问——不要在分支内 `cases T`，改抽独立引理
+  （`seq_subset_of_mem_children`）；`refl` 分支不取名字（`| refl =>`，
+  它的参数就是下标本身）；`<+` 记号不在作用域内，写 `List.Sublist`；
+  `List.toFinset_subset` 不存在（Dedup.lean 里那个是 Multiset 的），
+  `Finset.mem_toFinset` 不存在——是 `List.mem_toFinset`；
+  `Subset.trans` 在此版无此名，用 `fun _ hn => …` 直接应用 `⊆` 的
+  Pi 形；`List.filter_sublist` 无显式参数；`Finset.le_max'`／`max'_le`
+  的 `s`（及 `max'_le` 的 `H`）是显式首参——`Finset.le_max' s _ h`、
+  `refine Finset.max'_le s H x ?_`，`apply Finset.max'_le` 会把
+  `Preorder` 实例卡住；`Ordinal.succ_ne_zero` 已弃用，改
+  `add_pos_of_right`（`δ + 1 ≠ 0` 经 `ne_of_gt (add_pos_of_right … δ)`）；
+  点记法 `c.nnodes` 要求 `nnodes` 在 `WTree` 命名空间内（定义在
+  `Erdos592` 下解析不到）；文档注释 `/-- -/` 不能贴在 `namespace` 命令前；
+  `deltaSet`／`deltaLabel`／`FullSet` 的 `fund` 必须显式传参——陈述里
+  不提 `fund` 时 section `variable {fund}` 不会自动填入（报
+  "don't know how to synthesize implicit argument"）；`if` 在 Prop 条件
+  下是 `ite` 而非 `dite`，simp 里用 `if_pos`／`if_neg`，不是
+  `dif_pos`／`dif_neg`；`Set.mem_setOf_eq` 已弃用，改
+  `Set.mem_ofPred_eq`；`rcases … with rfl` 在 `c = c'` 上会消去一侧变元
+  （此后 `c'` 不存在，改用 `c`）；经 `List.map` 递归的定义（如 `nnodes`）
+  其方程只在命题层成立、`have` 的 defeq 检验通不过，改用
+  `simp only [WTree.nnodes]` 改写；`omega` 不展开定义，`IsSplitting`
+  假设的 `1 < …` 须先 `have h2 := h.2` 抽出；`le_rfl` 要求定义相等，
+  命题相等改用 `hlast.le`。
+- 环境备注（本次运行）：VM 中途重启两次，YM 线的 Lean 构建并行占 CPU；
+  单文件 `lake env lean` 墙钟最长约 13 分钟、全量 `lake build` 约 11.5 分钟，
+  主要是 I/O 与 CPU 争用（`user` CPU 仅数秒）——慢不是卡死，先查 `ps` 的
+  CPU 累计时再判断；重启后 `/tmp` 会清空，构建日志放仓库内持久路径。
 - **数学澄清（本次运行发现，非阻塞）：仅 `IsFundSeq`（每级 rung `< γ`）
   不足以支撑极限公式。**反例：`fund γ k = 0` 对一切 `k`（满足
   `IsFundSeq`），则 `W_γ ≃ W_0`，`ot(W_γ) = ω`，而
@@ -324,8 +386,10 @@
    `Ordinal.{u+1}` 而 `γ : Ordinal.{u}`，陈述用 `Ordinal.lift`）。
    `W_3` 特例已完成（第十一块，2026-12-05 凌晨）：`otW_three`
    （`otW hfund 3 = ω ^ (ω ^ 3)`，经 `Ordinal.lift_natCast`）。
-   下一步：进入砖 3 的 Δ 标号演算（凸分拆、`Δ_x(D)`、`δ_x(D)`、
-   `Full_D(T)`、`good` 分拆定义与由标号重构 `D`，原稿 §587–711）。
+   砖 3 第一块已完成（2026-12-05 凌晨，见上文）：凸分拆、`Xvals`、
+   `Gmem`、分裂节点、后继 `Δ`、`deltaLabel`、`FullSet` 齐全。下一步是
+   砖 3 第二块（`<_lex`、`good` 分拆定义、`δ_x` 有限性、重构命题，
+   原稿 §587–711）。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 

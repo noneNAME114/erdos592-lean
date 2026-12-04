@@ -7,6 +7,7 @@ import Erdos592.WOrder
 import Erdos592.WOrderTotal
 import Erdos592.WOrderType
 import Erdos592.WOrderSucc
+import Erdos592.WDelta
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -182,3 +183,55 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.iSup_lift_of_cofinal
 #print axioms Erdos592.otW_eq_opow_opow
 #print axioms Erdos592.otW_three
+
+-- Brick 3, part 1: convex partitions of `Seq T`, the `X`-values, the
+-- subtree relation and `G`-membership, splitting nodes, the successor
+-- `Δ`-labels, and the uniform `Δ`-label / `Full` definitions.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+#print axioms Erdos592.IsConvexPartition
+#print axioms Erdos592.IsConvexPartition.subset
+#print axioms Erdos592.IsConvexPartition.exists_class
+#print axioms Erdos592.IsConvexPartition.exists_unique_class
+#print axioms Erdos592.isClassMax
+#print axioms Erdos592.Xvals
+#print axioms Erdos592.mem_Xvals_iff
+#print axioms Erdos592.Xvals_subset
+#print axioms Erdos592.max'_not_mem_Xvals
+#print axioms Erdos592.IsSubtreeOf
+#print axioms Erdos592.IsSubtreeOf.child_mem
+#print axioms Erdos592.IsSubtreeOf.trans
+#print axioms Erdos592.seq_subset_of_mem_children
+#print axioms Erdos592.IsSubtreeOf.seq_subset
+#print axioms Erdos592.IsStrictSubtree
+#print axioms Erdos592.IsStrictSubtree.isSubtreeOf
+#print axioms Erdos592.WTree.nnodes
+#print axioms Erdos592.nnodes_lt_of_mem_children
+#print axioms Erdos592.nnodes_le_of_isSubtreeOf
+#print axioms Erdos592.isStrictSubtree_of_mem_children_of_isSubtreeOf
+#print axioms Erdos592.Gmem
+#print axioms Erdos592.gmem_iff
+#print axioms Erdos592.Gmem_of_mem_children
+#print axioms Erdos592.exists_Gmem_child_of_Gmem
+#print axioms Erdos592.Gmem_leaf_iff
+#print axioms Erdos592.Gmem_node_iff
+#print axioms Erdos592.IsSplitting
+#print axioms Erdos592.isSplitting_iff
+#print axioms Erdos592.IsSplitting.gmem
+#print axioms Erdos592.IsSplitting.two_le_children_length
+#print axioms Erdos592.isSplitting_label_succ
+#print axioms Erdos592.succDelta
+#print axioms Erdos592.mem_succDelta_iff
+#print axioms Erdos592.last_mem_succDelta
+#print axioms Erdos592.succDelta_max
+#print axioms Erdos592.mem_succDelta_of_Gmem_child
+#print axioms Erdos592.Gmem_child_of_mem_succDelta
+#print axioms Erdos592.deltaSet
+#print axioms Erdos592.mem_deltaSet_iff
+#print axioms Erdos592.deltaLabel
+#print axioms Erdos592.deltaLabel_of_label_zero
+#print axioms Erdos592.deltaLabel_of_label_succ
+#print axioms Erdos592.deltaLabel_of_label_lim
+#print axioms Erdos592.deltaLabel_leaf
+#print axioms Erdos592.FullSet
+#print axioms Erdos592.mem_FullSet_iff
+#print axioms Erdos592.deltaLabel_subset_FullSet
