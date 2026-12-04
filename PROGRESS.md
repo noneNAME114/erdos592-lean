@@ -5,9 +5,28 @@
 
 ## 当前状态（2026-12-04 下午）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第一块已完成。**
-- `lake build` 全绿；`Audit.lean` 二十八条声明全部审计为
-  `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第二块已完成。**
+- `lake build` 全绿；`Audit.lean` 三十九条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]` 或零公理，无 sorryAx。
+- **砖 2 第二块（2026-12-04 傍晚）**：`Erdos592/WOrder.lean` 新建——
+  Schipperus 的 `W_γ` 序（原稿 "An order on W_γ is defined by
+  recursion on γ" 的五条）形式化为归纳关系 `WLT`（按根标号分派，
+  与 `isWTree_root_label` 的根标号 = γ 一致）；后继序列的字典序抽
+  成独立关系 `ListLex`。已证：`ListLex` 的反自反／传递／等长三歧
+  （`listLex_irrefl` / `listLex_trans` 构造性、零公理，
+  `listLex_trichotomy`）；`WLT` 的根标号引理与完整情形分析
+  `wlt_cases` 及三条 `*_iff`（`wlt_leaf_iff`：叶按终值；
+  `wlt_succ_iff`：后继个数再字典序；`wlt_lim_iff`：后继标号再递归）；
+  `W_0` 上 `WLT` 是严格全序（`wlt_zero_irrefl` / `wlt_zero_trans` /
+  `wlt_zero_total`，由终值决定）。
+- 技术点：`cases` 在 `WLT` 的具体索引上失败——`ζ + 1 = 0` 无法由
+  合一求解（序数加法经商定义），故反演一律经索引为变元的
+  `wlt_cases` 迂回（`IsWTree` 处已有同样教训）；`WLT` 是嵌套归纳
+  类型（`succ_lex` 引用 `ListLex WLT`），`induction` 不可用，
+  `wlt_cases` 用 `cases` 证（无需归纳假设）；`ListLex` 的反自反性
+  须带等式假设的辅助形式（两索引重合时 `induction` 拒消）；
+  `induction … generalizing l₂` 后 `l₂` 与长度等式已在分支上下文
+  中，IH 里的 `l₂` 是隐式参数（`ih hlen'`，不是 `ih bs hlen'`）。
 - **砖 2 第一块（2026-12-04 下午）**：`Erdos592/WTree.lean` 新建——
   有限标号树型 `WTree`（节点带序数标号＋可选终值＋有序后继列表）、
   `terminals`（深度优先终值表，即 Schipperus 的字典序）、`Seq`
@@ -120,13 +139,16 @@
   `simp`（`Cardinal.toENat_ofNat`）闭合。
 
 ## 下一步（砖 2，续）
-1. 砖 2 续（`W_α` 上的序与诱导分拆）：Schipperus 的 `W_γ` 序定义
-   （按 `γ` 递归：极限看后继标号、后继看后继个数再字典序、`γ = 0`
-   看终值）及其基本性质；`W_γ(H)` 的序型不变性（`H` 无限时
-   `ot(W_γ(H)) = ot(W_γ)`）；`ot(W_{α+1}) = [ot(W_α)]^ω` 与
-   `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、后证，或先证 `W_3` 的特例
-   `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
-   的 Δ 标号演算，可在砖 2 续或砖 3 起步时接。
+1. 砖 2 续（`W_γ` 序的全序性与序型）：`WLT` 在一般 `γ` 的
+   `MemW` 树上是严格全序（对 `γ` 作超限归纳：极限情形用子标号
+   的三歧＋对 `W_α` 的归纳假设，后继情形用后继个数的比较＋
+   `ListLex` 的三歧／传递性），从而 `W_γ` 成为线性序，取
+   `typeLT`；`W_γ(H)` 的序型不变性（`H` 无限时
+   `ot(W_γ(H)) = ot(W_γ)`，经 `H` 到 `ω` 的唯一序同构延拓）；
+   `ot(W_{α+1}) = [ot(W_α)]^ω` 与 `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、
+   后证，或先证 `W_3` 的特例 `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆
+   （凸分拆、`Δ_x(D)`）属砖 3 的 Δ 标号演算，可在砖 2 续或砖 3
+   起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 
@@ -139,6 +161,17 @@
 - `terminals_sublist_of_mem_children`、`memW_child`（`T_x ∈ W_{α_x}`）、
   `memW_zero` / `memW_zero_iff`、`seq_zero`、
   `seq_card_eq_terminals_length`、`memW_succ`、`mem_WSetH`。
+
+### 砖 2（进行中，第二块已完成，2026-12-04 傍晚）
+已证（`Erdos592/WOrder.lean`，全部已编译＋已审计）：
+- `WLT`（Schipperus 的 `W_γ` 序，五条构造子）与 `ListLex`
+  （后继序列的字典序）。
+- `listLex_irrefl` / `listLex_trans`（构造性，零公理）与
+  `listLex_trichotomy`（等长列表的三歧）。
+- `wlt_root_label`、`wlt_cases` 与三情形反演
+  `wlt_leaf_iff` / `wlt_succ_iff` / `wlt_lim_iff`。
+- `W_0` 上 `WLT` 是严格全序：`wlt_zero_irrefl` /
+  `wlt_zero_trans` / `wlt_zero_total`。
 
 ## 阻塞点
 - 无。砖 1 易案与弱单调性一次通过，无数学阻塞。

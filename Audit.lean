@@ -3,6 +3,7 @@ import Erdos592.Basic
 import Erdos592.InfiniteRamsey
 import Erdos592.Bridge
 import Erdos592.WTree
+import Erdos592.WOrder
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -16,7 +17,10 @@ import Erdos592.WTree
 -- brick-2 `W_γ` tree API: the case analysis on `IsWTree`, the three
 -- inversion lemmas (`W_0`, `W_{γ+1}`, limit `W_γ`), the subtree lemma
 -- (`T_x ∈ W_{α_x}`), the `W_0` characterisation, `Seq` of a `W_0` tree,
--- and the terminal-count lemma.
+-- and the terminal-count lemma; and the brick-2 `W_γ` order: the
+-- lexicographic-list lemmas (`ListLex` irreflexivity, transitivity,
+-- trichotomy), the case analysis of `WLT` at γ = 0, γ = ζ + 1 and
+-- limit γ, and the strict total order on `W_0`.
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
@@ -46,3 +50,14 @@ import Erdos592.WTree
 #print axioms Erdos592.seq_card_eq_terminals_length
 #print axioms Erdos592.memW_succ
 #print axioms Erdos592.mem_WSetH
+#print axioms Erdos592.listLex_irrefl
+#print axioms Erdos592.listLex_trans
+#print axioms Erdos592.listLex_trichotomy
+#print axioms Erdos592.wlt_root_label
+#print axioms Erdos592.wlt_cases
+#print axioms Erdos592.wlt_leaf_iff
+#print axioms Erdos592.wlt_succ_iff
+#print axioms Erdos592.wlt_lim_iff
+#print axioms Erdos592.wlt_zero_irrefl
+#print axioms Erdos592.wlt_zero_trans
+#print axioms Erdos592.wlt_zero_total
