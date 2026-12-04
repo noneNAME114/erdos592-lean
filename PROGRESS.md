@@ -5,23 +5,28 @@
 
 ## 当前状态（2026-12-05 凌晨）
 
-- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第三块前半已完成**：
-  新一节 `DeltaFinite`（`Erdos592/WLex.lean` 末，新增 import
-  `Erdos592.WOrderSucc` 与 `Mathlib.Data.Set.Finite.Lattice`）：
-  `gap_unique`（严格单调 ladder 的 gap 两两不交：`[0, f 0]` 与
-  `(f m, f (m+1)]` 无交，经 `StrictMono.monotone`＋三歧）、
-  `finite_isSubtreeOf`（有限树的子树集有限，经 `wtree_induction`：
-  子树集 ⊆ 单点 ∪ 子树沿子节点的 biUnion）、`deltaSet_finite`
-  （`δ_x(D)` 有限：每个分裂节点至多贡献一个 gap 位置，分裂节点
-  只有有限多个，经 `Set.Finite.biUnion`＋纤维的
-  `Set.Subsingleton.finite`）。**数学注记**：有限性只需严格单调，
-  不需共尾性——共尾性只在"每个低于 `x.label` 的标号都有 gap"时
-  进场，此处未用。**砖 3 剩余**：重构命题的后半（`G` 定 `D`，即
-  `X(T,D)` 与类极大值决定凸分拆）。
-- `lake build` 全绿（1092 jobs）；`Audit.lean` 二百零九条声明全部审计为
+- **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
+  未开始**。砖 3 已全部完成（见下）。
+- **砖 3 已完成（2026-12-05 凌晨，第三块两半同日落地）**：
+  - 前半（`DeltaFinite` 节）：`gap_unique`（严格单调 ladder 的 gap
+    两两不交）、`finite_isSubtreeOf`（有限树的子树集有限，经
+    `wtree_induction`）、`deltaSet_finite`（`δ_x(D)` 有限；只需严格
+    单调，不需共尾性）。
+  - 后半（`ReconG` 节）：`no_classMax_between`（类极大值不在类内点
+    与类极大值之间——凸性＋不交）、`isClassMax_iff`（类极大值集恰为
+    `X`-值 ∪ {`S` 的最大元}）、`class_subset_of_shared_max`（共享极
+    大值的类单向包含，证明分三歧：`m'' < m` 时经共享 `X`-值回到
+    `no_classMax_between`，`m < m''` 时经凸性与不交）、主定理
+    `convexPartition_eq_of_Xvals_eq`（`G` 定 `D`：`X`-值相同的两个
+    凸分拆相等；类由其极大值决定）。技术点：`no_classMax_between`
+    与 `class_subset_of_shared_max` 的陈述都不需要"另一侧的极大值
+    界"假设（`hmax`／`hmaxC'` 均未被证明使用，已从陈述中去掉）；
+    `Finset.le_max'` 的目标极大值由证明无关性自动合一。
+- `lake build` 全绿（1092 jobs）；`Audit.lean` 二百一十三条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
-  本块新增 3 条声明（`gap_unique`／`finite_isSubtreeOf`／
-  `deltaSet_finite`）。
+  本块新增 7 条声明（`gap_unique`／`finite_isSubtreeOf`／
+  `deltaSet_finite`／`no_classMax_between`／`isClassMax_iff`／
+  `class_subset_of_shared_max`／`convexPartition_eq_of_Xvals_eq`）。
   新文件 `Erdos592/WLex.lean`（333 行）：`<_lex` 归纳关系 `LexLt`
   （`T` 作指标以便归纳下沉到子节点；根在前、子节点内提升、早子节点
   在前；`split` 的下标 `i j` 须为显式参数，否则归纳分支里取不到），

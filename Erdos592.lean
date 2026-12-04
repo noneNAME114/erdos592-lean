@@ -30,5 +30,9 @@ partitions, and the reconstruction propositions ("`Δ` determines `G`").
 See `Erdos592/WLex.lean`.
 Brick 3 (part 3, first half): finiteness of `δ_x(D)` under a strictly
 monotone ladder. See the `DeltaFinite` section of `Erdos592/WLex.lean`.
+Brick 3 (part 3, second half, done): `G` determines `D` — two convex
+partitions with the same `X`-values are equal. See the `ReconG`
+section of `Erdos592/WLex.lean`.
+Brick 3 complete. Brick 4 (next): simultaneous games and strategies.
 -/
 

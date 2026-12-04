@@ -412,4 +412,162 @@ theorem deltaSet_finite {X : Finset ℕ} {x : WTree.{u}}
 
 end DeltaFinite
 
+section ReconG
+
+/-- No class maximum lies strictly between a point of a class and the
+maximum of that class: a class maximum in `[n, m)` would lie in the
+class by convexity, contradicting disjointness. -/
+theorem no_classMax_between {S : Finset ℕ} {D : Finset (Finset ℕ)}
+    (hD : IsConvexPartition S D) {C : Finset ℕ} (hC : C ∈ D)
+    {n m : ℕ} (hn : n ∈ C) (hm : m ∈ C)
+    {m' : ℕ} (hm' : isClassMax D m')
+    (hle : n ≤ m') (hlt : m' < m) : False := by
+  obtain ⟨C', hC', hm'C', hmax'⟩ := hm'
+  have hm'S : m' ∈ S := hD.subset hC' hm'C'
+  have hm'C : m' ∈ C :=
+    hD.convex C hC n m hn hm m' hm'S hle hlt.le
+  have hne : C' ≠ C := by
+    intro heq
+    have hmC' : m ∈ C' := by
+      rw [heq]
+      exact hm
+    exact (lt_irrefl m) (lt_of_le_of_lt (hmax' m hmC') hlt)
+  have hdis : Disjoint C' C := hD.disjoint hC' hC hne
+  exact (Finset.disjoint_left.mp hdis) hm'C' hm'C
+
+/-- The class maxima of a convex partition are exactly the `X`-values
+together with the largest element of `S`. -/
+theorem isClassMax_iff {S : Finset ℕ} {D : Finset (Finset ℕ)}
+    (hD : IsConvexPartition S D) (hS : S.Nonempty) {m : ℕ} :
+    isClassMax D m ↔ m ∈ Xvals S D ∨ m = S.max' hS := by
+  constructor
+  · rintro ⟨C, hC, hmC, hmax⟩
+    have hmS : m ∈ S := hD.subset hC hmC
+    have hle : m ≤ S.max' hS := Finset.le_max' S m hmS
+    rcases lt_or_eq_of_le hle with hlt | heq
+    · left
+      rw [mem_Xvals_iff]
+      exact ⟨hmS, ⟨C, hC, hmC, hmax⟩, S.max' hS, Finset.max'_mem S hS, hlt⟩
+    · right
+      exact heq
+  · rintro (hmX | rfl)
+    · rw [mem_Xvals_iff] at hmX
+      exact hmX.2.1
+    · obtain ⟨C, hC, hmC⟩ := hD.exists_class (Finset.max'_mem S hS)
+      refine ⟨C, hC, hmC, ?_⟩
+      intro k hk
+      exact Finset.le_max' S k (hD.subset hC hk)
+
+/-- If two classes of two convex partitions with the same `X`-values
+share a maximum `m`, the first is contained in the second. -/
+theorem class_subset_of_shared_max {S : Finset ℕ} (hS : S.Nonempty)
+    {D D' : Finset (Finset ℕ)} (hD : IsConvexPartition S D)
+    (hD' : IsConvexPartition S D') (hX : Xvals S D = Xvals S D')
+    {C C' : Finset ℕ} (hC : C ∈ D) (hC' : C' ∈ D') {m : ℕ}
+    (hmC : m ∈ C) (hmaxC : ∀ k ∈ C, k ≤ m)
+    (hmC' : m ∈ C') : C ⊆ C' := by
+  intro n hnC
+  by_contra hnC'
+  have hnS : n ∈ S := hD.subset hC hnC
+  obtain ⟨C'', hC'', hnC''⟩ := hD'.exists_class hnS
+  have hne : C'' ≠ C' := by
+    intro heq
+    rw [heq] at hnC''
+    exact hnC' hnC''
+  obtain ⟨m'', hm''C'', hmax''⟩ : ∃ m'', m'' ∈ C'' ∧ ∀ k ∈ C'', k ≤ m'' :=
+    ⟨C''.max' (hD'.nonempty C'' hC''), Finset.max'_mem C'' (hD'.nonempty C'' hC''),
+     fun k hk => Finset.le_max' C'' k hk⟩
+  have hm''ne : m'' ≠ m := by
+    intro heq
+    have hmC'' : m ∈ C'' := by
+      rw [← heq]
+      exact hm''C''
+    have hmS' : m ∈ S := hD.subset hC hmC
+    obtain ⟨C₀, ⟨hC₀, hmC₀⟩, huniq'⟩ := hD'.exists_unique_class hmS'
+    have e1 : C'' = C₀ := huniq' C'' ⟨hC'', hmC''⟩
+    have e2 : C' = C₀ := huniq' C' ⟨hC', hmC'⟩
+    exact hne (e1.trans e2.symm)
+  rcases lt_trichotomy m'' m with hlt | heq | hgt
+  · -- `m'' < m`: `m''` is a class maximum of `D'` below `m`, hence in
+    -- the shared `X`-values, hence a class maximum of `D` — but no
+    -- class maximum lies between `n` and `m`.
+    have hmle : m ≤ S.max' hS := Finset.le_max' S m (hD.subset hC hmC)
+    have hm''max : isClassMax D' m'' := ⟨C'', hC'', hm''C'', hmax''⟩
+    have hm''X : m'' ∈ Xvals S D' := by
+      rcases (isClassMax_iff hD' hS).mp hm''max with h | h
+      · exact h
+      · subst h
+        exact absurd (lt_of_lt_of_le hlt hmle) (lt_irrefl _)
+    have hm''XD : m'' ∈ Xvals S D := by
+      rw [hX]
+      exact hm''X
+    have hm''D : isClassMax D m'' := (mem_Xvals_iff.mp hm''XD).2.1
+    exact no_classMax_between hD hC hnC hmC hm''D
+      (hmax'' n hnC'') hlt
+  · exact absurd heq hm''ne
+  · -- `m < m''`: `m` lies in `C''` by convexity, contradicting
+    -- disjointness with `C'`.
+    have hmS' : m ∈ S := hD.subset hC hmC
+    have hmC'' : m ∈ C'' :=
+      hD'.convex C'' hC'' n m'' hnC'' hm''C'' m hmS' (hmaxC n hnC) hgt.le
+    have hdis : Disjoint C'' C' := hD'.disjoint hC'' hC' hne
+    exact (Finset.disjoint_left.mp hdis) hmC'' hmC'
+
+/-- `G` determines `D`: two convex partitions of the same finite set
+with the same `X`-values are equal. The classes are determined by
+their maxima: a class maximum of one partition is a class maximum of
+the other (via `isClassMax_iff` and the shared `X`-values), and
+classes sharing a maximum coincide (`class_subset_of_shared_max`,
+applied both ways). -/
+theorem convexPartition_eq_of_Xvals_eq {S : Finset ℕ} (hS : S.Nonempty)
+    {D D' : Finset (Finset ℕ)} (hD : IsConvexPartition S D)
+    (hD' : IsConvexPartition S D') (hX : Xvals S D = Xvals S D') :
+    D = D' := by
+  ext C
+  constructor
+  · intro hC
+    have hCne : C.Nonempty := hD.nonempty C hC
+    obtain ⟨m, hmC, hmaxC⟩ : ∃ m, m ∈ C ∧ ∀ k ∈ C, k ≤ m :=
+      ⟨C.max' hCne, Finset.max'_mem C hCne,
+       fun k hk => Finset.le_max' C k hk⟩
+    have hmD : isClassMax D m := ⟨C, hC, hmC, hmaxC⟩
+    have hmD' : isClassMax D' m := by
+      rcases (isClassMax_iff hD hS).mp hmD with h | h
+      · have hXD' : m ∈ Xvals S D' := by
+          rw [← hX]
+          exact h
+        exact (mem_Xvals_iff.mp hXD').2.1
+      · rw [h]
+        exact (isClassMax_iff hD' hS).mpr (Or.inr rfl)
+    obtain ⟨C', hC', hmC', hmaxC'⟩ := hmD'
+    have hsub1 : C ⊆ C' :=
+      class_subset_of_shared_max hS hD hD' hX hC hC' hmC hmaxC hmC'
+    have hsub2 : C' ⊆ C :=
+      class_subset_of_shared_max hS hD' hD hX.symm hC' hC hmC' hmaxC' hmC
+    rw [Finset.Subset.antisymm hsub1 hsub2]
+    exact hC'
+  · intro hC'
+    have hCne : C.Nonempty := hD'.nonempty C hC'
+    obtain ⟨m, hmC, hmaxC⟩ : ∃ m, m ∈ C ∧ ∀ k ∈ C, k ≤ m :=
+      ⟨C.max' hCne, Finset.max'_mem C hCne,
+       fun k hk => Finset.le_max' C k hk⟩
+    have hmD' : isClassMax D' m := ⟨C, hC', hmC, hmaxC⟩
+    have hmD : isClassMax D m := by
+      rcases (isClassMax_iff hD' hS).mp hmD' with h | h
+      · have hXD : m ∈ Xvals S D := by
+          rw [hX]
+          exact h
+        exact (mem_Xvals_iff.mp hXD).2.1
+      · rw [h]
+        exact (isClassMax_iff hD hS).mpr (Or.inr rfl)
+    obtain ⟨D0, hD0, hmD0, hmaxD0⟩ := hmD
+    have hsub1 : C ⊆ D0 :=
+      class_subset_of_shared_max hS hD' hD hX.symm hC' hD0 hmC hmaxC hmD0
+    have hsub2 : D0 ⊆ C :=
+      class_subset_of_shared_max hS hD hD' hX hD0 hC' hmD0 hmaxD0 hmC
+    rw [Finset.Subset.antisymm hsub1 hsub2]
+    exact hD0
+
+end ReconG
+
 end Erdos592

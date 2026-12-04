@@ -273,3 +273,17 @@ import Erdos592.WLex
 #print axioms Erdos592.gap_unique
 #print axioms Erdos592.finite_isSubtreeOf
 #print axioms Erdos592.deltaSet_finite
+
+-- Brick 3, part 3 (second half): `G` determines `D` — two convex
+-- partitions of the same finite set with the same `X`-values are
+-- equal. The classes are determined by their maxima
+-- (`isClassMax_iff`: class maxima are exactly `X`-values plus the
+-- largest element of `S`; `no_classMax_between`: no class maximum
+-- lies strictly between a point of a class and its maximum;
+-- `class_subset_of_shared_max`: classes sharing a maximum coincide
+-- one way, applied both ways in `convexPartition_eq_of_Xvals_eq`).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+#print axioms Erdos592.no_classMax_between
+#print axioms Erdos592.isClassMax_iff
+#print axioms Erdos592.class_subset_of_shared_max
+#print axioms Erdos592.convexPartition_eq_of_Xvals_eq
