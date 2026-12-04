@@ -8,6 +8,7 @@ import Erdos592.WOrderTotal
 import Erdos592.WOrderType
 import Erdos592.WOrderSucc
 import Erdos592.WDelta
+import Erdos592.WLex
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -24,5 +25,8 @@ of the order and the order type `ot(W_γ)`, with `ot(W_0) = ω`), and
 with a given number of successors).
 Brick 3 (part 1): convex partitions of `Seq T`, the sets `X(T,D)` and
 `G(T,D)`, splitting nodes, and the `Δ`-labels. See `Erdos592/WDelta.lean`.
+Brick 3 (part 2): the lexicographic order `<_lex` on nodes, the `good`
+partitions, and the reconstruction propositions ("`Δ` determines `G`").
+See `Erdos592/WLex.lean`.
 -/
 

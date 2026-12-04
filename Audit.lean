@@ -8,6 +8,7 @@ import Erdos592.WOrderTotal
 import Erdos592.WOrderType
 import Erdos592.WOrderSucc
 import Erdos592.WDelta
+import Erdos592.WLex
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -235,3 +236,30 @@ import Erdos592.WDelta
 #print axioms Erdos592.FullSet
 #print axioms Erdos592.mem_FullSet_iff
 #print axioms Erdos592.deltaLabel_subset_FullSet
+
+-- Brick 3, part 2: the lexicographic order `<_lex` on the nodes of a
+-- tree (ancestor-first, child order across subtrees; on terminal nodes
+-- the order of the terminal values), the `good` partitions (conditions
+-- i–iii), and the reconstruction propositions: at a successor node the
+-- `G`-successors are the `Δ`-indices other than the terminal index, and
+-- at a limit node `δ_x` is `Δ_x` minus the ladder positions of the
+-- unique successor.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+#print axioms Erdos592.LexLt
+#print axioms Erdos592.lexLt_isSubtreeOf_left
+#print axioms Erdos592.lexLt_isSubtreeOf_right
+#print axioms Erdos592.lexLt_of_isStrictSubtree
+#print axioms Erdos592.lexLt_child
+#print axioms Erdos592.lexLt_split
+#print axioms Erdos592.isSubtreeOf_leaf
+#print axioms Erdos592.mem_terminals_of_isSubtreeOf_leaf
+#print axioms Erdos592.pairwise_terminals_of_mem_children
+#print axioms Erdos592.terminals_lt_of_child_index
+#print axioms Erdos592.terminals_lt_of_child_index'
+#print axioms Erdos592.lexLt_leaf_terminal_lt
+#print axioms Erdos592.IsGood
+#print axioms Erdos592.IsGoodPartition
+#print axioms Erdos592.isGoodPartition_iff
+#print axioms Erdos592.good_succ_Gmem_iff
+#print axioms Erdos592.good_lim_deltaSet_eq
+#print axioms Erdos592.good_lim_deltaSet_eq_of_strictMono

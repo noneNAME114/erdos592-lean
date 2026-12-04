@@ -5,21 +5,28 @@
 
 ## 当前状态（2026-12-05 凌晨）
 
-- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第一块已完成**：
-  新文件 `Erdos592/WDelta.lean`（451 行）：凸分拆 `IsConvexPartition`
-  （非空类、覆盖、两两不交、凸性）与类唯一性、`Xvals`（非末类的类极大值，
-  即 `X(T,D)` 的终值版）、子树关系 `IsSubtreeOf`（自反／传递／`Seq`
-  单调）与严格子树 `IsStrictSubtree`（经节点计数 `WTree.nnodes`）、
-  `Gmem`（`Seq ∩ Xvals` 非空，即 `G(T,D)` 的向上闭包）与叶／节点刻画、
-  分裂节点 `IsSplitting`（`∈ G` 且多于一个后继在 `G` 中；`MemW` 树上
-  必为后继节点）、后继 `Δ` 标号 `succDelta`（`G`-后继下标 ∪ 末下标；
-  最大元即末下标）与双向刻画、统一 `Δ` 标号 `deltaLabel`（叶取终值单点、
-  后继取 `succDelta`、极限取 `δ_x(D) ∪ {m}`，按标号三歧分派）与
-  `Full_D(T)`（`FullSet`，全部节点的 `Δ` 之并）。**砖 3 剩余**：`<_lex`
-  （节点先序）、`good` 分拆定义（条件 i–iii）、`δ_x` 在严格单调共尾
-  ladder 下的有限性、以及重构命题（`Δ` 定 `G`、`G` 定 `D`）。
-- `lake build` 全绿；`Audit.lean` 一百八十八条声明全部审计为
+- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第二块已完成**：
+  新文件 `Erdos592/WLex.lean`（333 行）：`<_lex` 归纳关系 `LexLt`
+  （`T` 作指标以便归纳下沉到子节点；根在前、子节点内提升、早子节点
+  在前；`split` 的下标 `i j` 须为显式参数，否则归纳分支里取不到），
+  祖先在前（`lexLt_of_isStrictSubtree`，经 `IsSubtreeOf` 归纳）、子节点
+  内提升与跨子节点比较、终端节点上 `<_lex` 等价于终值递增
+  （`lexLt_leaf_terminal_lt`：只需终值表两两递增，不需 `MemW`；
+  关键引理 `terminals_lt_of_child_index`，经 take/drop 分块＋
+  `List.pairwise_append` 跨块比较）、`good` 分拆定义 `IsGood`
+  （条件 i 元素式表述、条件 ii 表述为 `δ_x` 元皆 `<` 后继的 ladder
+  位置——与原文 `max Δ_x ∉ δ_x` 在有限时等价、条件 iii 为末子节点
+  不在 `G` 中）与 `IsGoodPartition`（`X := Xvals T.Seq D`），以及
+  重构命题：后继节点处 `G`-后继恰为 `Δ_y` 中除末下标外的下标
+  （`good_succ_Gmem_iff`，用条件 iii 排除末子节点）、极限节点处
+  `δ_x = Δ_x ∖ {后继的 ladder 位置}`（`good_lim_deltaSet_eq`，无需
+  有限性假设）、严格单调 ladder 下 `δ_x = Δ_x ∖ {m}`
+  （`good_lim_deltaSet_eq_of_strictMono`）。**砖 3 剩余**：`δ_x` 在
+  严格单调共尾 ladder 下的有限性、以及重构命题的后半（`G` 定 `D`，
+  即 `X(T,D)` 与类极大值决定凸分拆）。
+- `lake build` 全绿（1092 jobs）；`Audit.lean` 二百零六条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+  本块新增 18 条声明（`LexLt` 及 17 条引理／定义）。
 - **砖 2 第十一块（已完成，2026-12-05 凌晨）**：`W_3` 特例
   `otW_three`（`otW hfund 3 = ω ^ (ω ^ (3 : Ordinal.{u+1}))`，
   `Erdos592/WOrderSucc.lean`，`WOrderTypeFormula` 节末）。
@@ -71,9 +78,8 @@
   记录全部严格下方的分裂节点）；`δ_x` 定义为 `Set ℕ` 而非 `Finset`
   （无 ladder 假设时可 genuinely 无限——ladder 不单调时一个分裂节点
   可满足多个 `n` 的区间条件；有限性待严格单调共尾 ladder 下证）。
-  下一步（砖 3 第二块）：`<_lex`（节点先序：祖先在前、同层按子节点次序，
-  即 DFS 先序；终端节点上等价于终值递增）、`good` 分拆定义（条件
-  i–iii）、`δ_x` 在严格单调共尾 ladder 下的有限性、重构命题。
+  下一步（砖 3 第三块）：`δ_x` 在严格单调共尾 ladder 下的有限性、重构
+  命题的后半（`G` 定 `D`）。
 - 技术点（砖 3 第一块，本次运行）：归纳族（`IsSubtreeOf`）的 `induction`／
   `cases` 分支模式只命名显式字段＋归纳假设，下标变元（如分支内的 `T`、`c`）
   不可访问——不要在分支内 `cases T`，改抽独立引理
@@ -100,6 +106,23 @@
   `simp only [WTree.nnodes]` 改写；`omega` 不展开定义，`IsSplitting`
   假设的 `1 < …` 须先 `have h2 := h.2` 抽出；`le_rfl` 要求定义相等，
   命题相等改用 `hlast.le`。
+- 技术点（砖 3 第二块，本次运行）：归纳关系若以树为参数则 `induction`
+  无法下沉到子节点——`LexLt` 的 `T` 必须是指标；归纳分支的隐式下标
+  （`split` 的 `i j`）在 `induction … with` 里取不到名字，须改为显式
+  参数；`induction` 会把依赖于指标的假设（如 `hxn : x = 叶`、`hP`）
+  撤回进 motive——归纳假设以它们为参数（`ih hxn hym …`），而分支内
+  它们又作为假设重现；在归纳分支内不要 `cases T`（会清掉下标变元、
+  假设仍挂在旧 `T✝` 上），要 destruct 的工作抽成独立引理
+  （`terminals_lt_of_child_index'`、`pairwise_terminals_of_mem_children`，
+  在普通上下文里 `cases T` 正常）；`List.get_take`／`List.get_drop`
+  不存在，用 `List.getElem_take`／`List.getElem_drop`，先经
+  `List.get_eq_getElem` 把 `.get ⟨i, _⟩` 化成 `getElem` 形
+  （`Fin.val ⟨i, _⟩` 须 `show` 或 `congr` 化简，直接 `rw` 索引算式会
+  报 motive 不 type correct）；`List.length_pos`／`List.length_eq_zero`
+  不存在，`0 < l.length` 用 `cases l` 证；`Set.mem_diff` 已弃用且
+  `Set.mem_sdiff.mpr` 解析不到——`∈ \ ` 直接按定义式 `∧` 用匿名构造子
+  与 `.1`／`.2`；`Fin.ext heq` 证 `⟨i, hi⟩ = ⟨length - 1, _⟩`；
+  `List.getLast_eq_getElem` 取末子节点。
 - 环境备注（本次运行）：VM 中途重启两次，YM 线的 Lean 构建并行占 CPU；
   单文件 `lake env lean` 墙钟最长约 13 分钟、全量 `lake build` 约 11.5 分钟，
   主要是 I/O 与 CPU 争用（`user` CPU 仅数秒）——慢不是卡死，先查 `ps` 的
