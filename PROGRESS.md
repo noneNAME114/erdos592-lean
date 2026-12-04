@@ -3,11 +3,29 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 中午）
+## 当前状态（2026-12-04 下午）
 
-- **当前砖：砖 1（分拆关系基础 API）—— 已完成。**
-- `lake build` 全绿；`Audit.lean` 十五条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第一块已完成。**
+- `lake build` 全绿；`Audit.lean` 二十八条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
+- **砖 2 第一块（2026-12-04 下午）**：`Erdos592/WTree.lean` 新建——
+  有限标号树型 `WTree`（节点带序数标号＋可选终值＋有序后继列表）、
+  `terminals`（深度优先终值表，即 Schipperus 的字典序）、`Seq`
+  （终值有限集）、结构谓词 `IsWTree`（叶／后继／极限三构造子，
+  极限情形取 ladder 参数 `fund γ k`）与 `MemW`（`IsWTree` ＋ 终值
+  严格递增）、`WSet` / `WSetH`。已证：根标号引理、三情形反演
+  （`isWTree_zero` / `isWTree_succ` / `isWTree_lim`，经
+  `isWTree_cases`）、子孙子树引理 `memW_child`（即原文命题 (ii)：
+  `T_x ∈ W_{α_x}`）、`W_0` 刻画、`Seq` 单点集、终值计数
+  `Seq.card = terminals.length`。
+- 技术点：`cases` 在 `IsWTree` 下标为 `0` 或 `γ + 1` 时无法消去
+  （序数加法经商定义，下标等式解不出）——反演引理须经下标为变元
+  的 `isWTree_cases` 迂回；`terminals` 经 `List.flatMap` 递归，
+  其方程不能用 `rfl`，须用 `simp [terminals]`；`List.Sorted`
+  在此版已无此名，用 `List.Pairwise (· < ·)`；极限序数谓词是
+  `Order.IsSuccLimit`（`Ordinal.IsLimit` 不存在）；`<+` 记号不在
+  作用域内，写 `List.Sublist`；`WTree` 的宇宙参数须与 `universe u`
+  错名（用了 `.{v}`）。
 - **砖 1 收尾（2026-12-04 中午）**：第三种编码的对位桥
   `partitionRel_iff_ordinalRamsey`（`OrdinalRamsey α α 3`）已证。
   关键引理是有限集的序型–基数互换：`typeLT_eq_of_card_eq` /
@@ -32,7 +50,7 @@
   `Erdos592At`、`Erdos592GammaThree`、`Erdos592ThreeSummandFamily`（均为 `def : Prop`）。
 - 砖 0 的陈述口径已锁定，非新证据证明有误不得改动。
 
-### 砖 1（进行中）
+### 砖 1（已完成）
 已证（`Erdos592/Basic.lean`，全部已编译＋已审计）：
 - `partitionRel_zero`：`PartitionRel 0`（空集为红团）。
 - `partitionRel_one`：`PartitionRel 1`（单点集为红团）。
@@ -101,13 +119,26 @@
   须 `import Mathlib.Tactic.NormNum`；`(3 : Cardinal).toENat = 3` 由
   `simp`（`Cardinal.toENat_ofNat`）闭合。
 
-## 下一步（砖 2）
-1. 砖 2（`W_α` 树系、Seq 集、诱导分拆）：定义＋基本引理。Mathlib 托底
-   零–部分，难度高——是 Schipperus 机器的第一件大定义工作，先从
-   `W_α` 的定义与最基本的结构引理起步（论文一与 Schipperus 原稿
-   countable.tex 对照）。
+## 下一步（砖 2，续）
+1. 砖 2 续（`W_α` 上的序与诱导分拆）：Schipperus 的 `W_γ` 序定义
+   （按 `γ` 递归：极限看后继标号、后继看后继个数再字典序、`γ = 0`
+   看终值）及其基本性质；`W_γ(H)` 的序型不变性（`H` 无限时
+   `ot(W_γ(H)) = ot(W_γ)`）；`ot(W_{α+1}) = [ot(W_α)]^ω` 与
+   `ot(W_γ) = ω ^ (ω ^ γ)`（先陈述、后证，或先证 `W_3` 的特例
+   `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
+   的 Δ 标号演算，可在砖 2 续或砖 3 起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
+
+### 砖 2（进行中，第一块已完成，2026-12-04 下午）
+已证（`Erdos592/WTree.lean`，全部已编译＋已审计）：
+- `WTree` 树型与 `label` / `delta` / `children` / `terminals` /
+  `Seq`；`IsWTree`（叶／后继／极限）与 `MemW`、`WSet`、`WSetH`。
+- `isWTree_root_label`、`isWTree_cases` 与三情形反演
+  `isWTree_zero` / `isWTree_succ` / `isWTree_lim`。
+- `terminals_sublist_of_mem_children`、`memW_child`（`T_x ∈ W_{α_x}`）、
+  `memW_zero` / `memW_zero_iff`、`seq_zero`、
+  `seq_card_eq_terminals_length`、`memW_succ`、`mem_WSetH`。
 
 ## 阻塞点
 - 无。砖 1 易案与弱单调性一次通过，无数学阻塞。

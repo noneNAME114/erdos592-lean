@@ -2,6 +2,7 @@ import Erdos592.Statement
 import Erdos592.Basic
 import Erdos592.InfiniteRamsey
 import Erdos592.Bridge
+import Erdos592.WTree
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -11,7 +12,11 @@ import Erdos592.Bridge
 -- infinite Ramsey on `ℕ`, Chang's positive case `PartitionRel ω`,
 -- and the bridge to the formal-conjectures encodings
 -- (`OrdinalCardinalRamsey α α 3`,
--- `OrdinalMultiColorRamsey α α 3 1`, and `OrdinalRamsey α α 3`).
+-- `OrdinalMultiColorRamsey α α 3 1`, and `OrdinalRamsey α α 3`), and the
+-- brick-2 `W_γ` tree API: the case analysis on `IsWTree`, the three
+-- inversion lemmas (`W_0`, `W_{γ+1}`, limit `W_γ`), the subtree lemma
+-- (`T_x ∈ W_{α_x}`), the `W_0` characterisation, `Seq` of a `W_0` tree,
+-- and the terminal-count lemma.
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
@@ -28,3 +33,16 @@ import Erdos592.Bridge
 #print axioms Erdos592.typeLT_three_of_card_three
 #print axioms Erdos592.card_three_of_typeLT_three
 #print axioms Erdos592.partitionRel_iff_ordinalRamsey
+#print axioms Erdos592.isWTree_root_label
+#print axioms Erdos592.isWTree_cases
+#print axioms Erdos592.isWTree_zero
+#print axioms Erdos592.isWTree_succ
+#print axioms Erdos592.isWTree_lim
+#print axioms Erdos592.terminals_sublist_of_mem_children
+#print axioms Erdos592.memW_child
+#print axioms Erdos592.memW_zero
+#print axioms Erdos592.memW_zero_iff
+#print axioms Erdos592.seq_zero
+#print axioms Erdos592.seq_card_eq_terminals_length
+#print axioms Erdos592.memW_succ
+#print axioms Erdos592.mem_WSetH
