@@ -116,3 +116,12 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.vLinearOrder
 #print axioms Erdos592.vIsWellOrder
 #print axioms Erdos592.otV
+#print axioms Erdos592.splitLast_joinLast
+#print axioms Erdos592.joinLast_splitLast
+#print axioms Erdos592.wlt_iff_splitLast
+#print axioms Erdos592.vSuccOrderIso
+#print axioms Erdos592.otV_one
+#print axioms Erdos592.otV_succ
+#print axioms Erdos592.otV_pow
+#print axioms Erdos592.exists_wlt_pair
+#print axioms Erdos592.one_lt_otW

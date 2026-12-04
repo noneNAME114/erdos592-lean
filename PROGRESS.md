@@ -5,16 +5,29 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第六块已完成，
-  `V_n` 子型与序型定义已就绪。**
-- `lake build` 全绿；`Audit.lean` 八十三条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第七块已完成，
+  `ot(V_n) = (ot W_α)^n`（`n ≥ 1`）与 `1 < ot(W_α)` 均已证完。**
+- `lake build` 全绿；`Audit.lean` 九十二条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
-- **砖 2 第七块（进行中，2026-12-04 晚间）**：`V n` 子型
+- **砖 2 第七块（已完成，2026-12-04 晚间）**：`V_n` 序型计算——
+  往返引理 `splitLast_joinLast` / `joinLast_splitLast`；
+  `wlt_iff_splitLast`（`V_{n+1}` 上的 `WLT` 等价于 `splitLast` 像的
+  字典序积）；序同构 `vSuccOrderIso : V (n+1) ≃o V n × W_α`；
+  `otV_one`（`ot(V_1) = ot(W_α)`，经 `V_1 ≃ W_α` 的 `RelIso`）、
+  `otV_succ`（`ot(V_{n+1}) = ot(W_α) * ot(V_n)`，经
+  `RelIso.ordinalType_congr` 与 `Ordinal.type_prod_lex`——乘法次序为
+  `otW α * otV n`，因 `Prod.Lex` 首坐标占优）、
+  `otV_pow`（`ot(V_n) = (ot W_α)^n`，`n ≥ 1`，`Nat.le_induction`）；
+  `exists_wlt_pair`（每层 `W_α` 含一对 `WLT` 可比树，`Ordinal.limitRecOn`
+  三分支：叶、单子后继、`lim` 节点）与 `one_lt_otW`（`1 < ot(W_α)`，
+  经 `typein` 严格单调）。下一步：`ot(W_{α+1})` 的 sup 组装
+  `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`，再极限情形与
+  `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
+- **砖 2 第七块前半（2026-12-04 晚间）**：`V n` 子型
   （`{T // MemW fund (α+1) T ∧ T.children.length = n}`，`fund` 显式参数）、
   `vLinearOrder`（`WLT` 限制为线性序）、`vIsWellOrder`
   （经 `Function.Injective.isWellOrder` 沿单射
   `V n → {T // MemW fund (α+1) T}` 传输）、`otV`（`V_n` 的序型）。
-  下一步：`V (n+1) ≃o V n × W_α`（`n ≥ 1`）的序同构。
 - **砖 2 第六块（2026-12-04 晚间）**：`Erdos592/WOrderSucc.lean` 新建 `V` 节——
   `maxTerm`（终端表 `foldr max 0`）与 `le_foldr_max` / `le_maxTerm`
   （终端值 ≤ 最大值）；`terminals_nonempty`（`IsWTree` 归纳：每棵
@@ -238,19 +251,13 @@
 1. 砖 2 续（`W_γ` 的序型）：`WLT` 良基、`ot(W_γ)` 定义与
    `ot(W_0) = ω` 已完成；relabel 机器（`W_γ(H)` 尾集不变性）已完成；
    `maxTerm` / `le_maxTerm`、`terminals_nonempty`、
-   `listLex_append_singleton` 已完成（第六块）；下一步是 `V n` 子型
-   （根恰 `n` 个后继的 `W_{α+1}` 树子型，`WLT` 限制为良序，经
-   `InvImage.wf`＋`wlt_total`）与序同构 `V (n+1) ≃o V n × W_α`
-   （`n ≥ 1`；前向：前 `n` 个后继成 `V_n` 树＋末后继 relabel
-   `· - (M+1)`，`M` 为前缀终端最大值；后向：追加 relabel
-   `· + (M+1)` 的后继；序保持用 `relabelTerminals_wlt_of`
-   （`P := (M < ·)`）与 `listLex_append_singleton`）；
-   `otV (n+1) = otW α * otV n`（`Ordinal.type_prod_lex`，注意
-   `type (Prod.Lex s r) = type r * type s` 的乘法次序——自然字典序
-   `V n × W_α` 的型是 `otW α * otV n`，归纳仍得 `β^n`）与
-   `otV 1 = otW α`，归纳得 `otV n = (otW α)^n`；
-   再证 `1 < otW hfund α`（两棵树＋`typein_lt_typein`，
-   供后续 sup 计算只需 `1 < β`）。然后做 `otW_succ` 的 sup 组装：
+   `listLex_append_singleton` 已完成（第六块）；`V n` 子型、
+   `vLinearOrder` / `vIsWellOrder` / `otV` 已完成（第七块前半）；
+   `splitLast` / `joinLast` 往返、`wlt_iff_splitLast`、
+   `vSuccOrderIso : V (n+1) ≃o V n × W_α`、`otV_one`、`otV_succ`、
+   `otV_pow`（`ot(V_n) = (ot W_α)^n`）、`exists_wlt_pair` 与
+   `one_lt_otW`（`1 < ot(W_α)`）已完成（第七块，2026-12-04 晚间）。
+   下一步做 `otW_succ` 的 sup 组装：
    `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`（`Ordinal.type_sum_lex`、
    `Ordinal.opow_limit`、`Ordinal.opow_lt_opow_iff_right`）。
    之后是极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`（经 `V_n`＝根后继
@@ -294,6 +301,32 @@
   `wlt_leaf_iff` / `wlt_succ_iff` / `wlt_lim_iff`。
 - `W_0` 上 `WLT` 是严格全序：`wlt_zero_irrefl` /
   `wlt_zero_trans` / `wlt_zero_total`。
+
+### 砖 2（进行中，第七块已完成，2026-12-04 晚间）
+已证（`Erdos592/WOrderSucc.lean` 的 `V` 节，全部已编译＋已审计）：
+- `splitLast_joinLast` / `joinLast_splitLast`：拆分与拼合互逆。
+- `wlt_iff_splitLast`：`V_{n+1}` 上的 `WLT` 等价于 `splitLast` 像的
+  字典序积（前缀字典序，或前缀相等且末后继可比；`M` 在前缀相等时
+  相同，故两边的 relabel 平移可对齐）。
+- `vSuccOrderIso`：`V (n+1) ≃o V n × W_α`（`n ≥ 1`）。
+- `otV_one`：`ot(V_1) = ot(W_α)`（`V_1 ≃ W_α` 的 `RelIso`）。
+- `otV_succ`：`ot(V_{n+1}) = ot(W_α) * ot(V_n)`。
+- `otV_pow`：`ot(V_n) = (ot W_α)^n`（`n ≥ 1`）。
+- `exists_wlt_pair` / `one_lt_otW`：每层 `W_α` 含一对 `WLT` 可比树，
+  故 `1 < ot(W_α)`（供 sup 组装用 `β ≥ 2`）。
+- 技术点：`RelIso.map_rel_iff'` 的方向是目标关系在前
+  （`s (f a) (f b) ↔ r a b`）；`OrderIso.ordinalType_congr` 走的是
+  `typeLT`（需 `LinearOrder`＋`WellFoundedLT`），不合用，序型等式改
+  走 `RelIso.ordinalType_congr`（实例须 `haveI` 注入：`vIsWellOrder` /
+  `wlt_isWellOrder` 只是定理，不是 instance）；`Equiv.left_inv` 针对
+  源类型、`right_inv` 针对目标类型；`rw [hnode T]` 会同时改写目标中
+  `getLast` 参数里的 `T.1`（含依赖证明的 motive 陷阱），改 `conv_rhs`；
+  `relabelTerminals_wlt_of` 的 `hf` 须把界的类型显式写出，否则 `omega`
+  面对元变量；`List.length_eq_zero.mp` 不存在，用
+  `List.eq_nil_of_length_eq_zero`；序数引理在根命名空间：
+  `Order.add_one_le_of_lt`、`add_le_add`，`Ordinal.zero_le` 不存在。
+- 数学意义：`ot(V_n) = β^n` 与 `β > 1` 齐全；下一步是 `ot(W_{α+1})`
+  的 sup 组装 `⨆ n, ∑_{k≤n} β^k = β^ω`。
 
 ### 砖 2（进行中，第六块已完成，2026-12-04 晚间）
 已证（`Erdos592/WOrderSucc.lean` 的 `V` 节，全部已编译＋已审计）：
