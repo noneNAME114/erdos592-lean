@@ -2205,6 +2205,17 @@ theorem otW_eq_opow_opow (hfund : IsFundSeq fund)
       iSup_omega_opow_of_strictMono hmono',
       iSup_lift_of_cofinal hmonoγ hcofγ]
 
+/-- The `γ = 3` case of the order-type formula: `ot(W_3) = ω ^ (ω ^ 3)`.
+This is the order type at the level the Erdős 592 three-summand case
+needs: `Erdos592GammaThree` is `PartitionRel (ω ^ (ω ^ 3))`. -/
+theorem otW_three (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ) :
+    otW hfund 3 = ω ^ (ω ^ (3 : Ordinal.{u+1})) := by
+  have h3 : Ordinal.lift.{u+1, u} (3 : Ordinal.{u}) = (3 : Ordinal.{u+1}) :=
+    Ordinal.lift_natCast 3
+  rw [otW_eq_opow_opow hfund hmono hcof, h3]
+
 end WOrderTypeFormula
 
 end Erdos592

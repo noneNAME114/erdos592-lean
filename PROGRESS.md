@@ -3,13 +3,27 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 晚间）
+## 当前状态（2026-12-05 凌晨）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第十块已完成，
-  序型公式 `ot(W_γ) = ω ^ (ω ^ γ)`（严格单调共尾 ladder 下，超限归纳组装）
-  已证完。**
-- `lake build` 全绿；`Audit.lean` 一百四十条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第十一块已完成，
+  `W_3` 特例 `otW hfund 3 = ω ^ (ω ^ 3)` 已证完**（主定理 `otW_eq_opow_opow`
+  在 `γ = 3` 的直接推论，经 `Ordinal.lift_natCast`；这是
+  `Erdos592GammaThree = PartitionRel (ω ^ (ω ^ 3))` 所需的序型层事实）。
+  砖 2 的核心至此齐备：`W_γ` 定义＋序＋良序＋序型公式
+  `ot(W_γ) = ω ^ (ω ^ γ)` 及其 `γ = 3` 特例，`Seq` 集与 `W_γ(H)`（`WSetH`）
+  已定义。下一步：进入**砖 3**（Δ/δ 标号演算＋`good` 树）：
+  `Seq T` 的凸分拆 `D`、节点标号 `Δ_x(D)`（零／后继／极限三情形，
+  原稿 countable.tex §587–654）、`δ_x(D)`、`Full_D(T)`，以及 `good`
+  分拆的定义（条件 i–iii，§691–708）与由标号重构 `D`。
+- `lake build` 全绿；`Audit.lean` 一百四十一条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- **砖 2 第十一块（已完成，2026-12-05 凌晨）**：`W_3` 特例
+  `otW_three`（`otW hfund 3 = ω ^ (ω ^ (3 : Ordinal.{u+1}))`，
+  `Erdos592/WOrderSucc.lean`，`WOrderTypeFormula` 节末）。
+  证明即主定理在 `γ = 3` 的实例化＋`Ordinal.lift_natCast 3`；
+  已补进 `Audit.lean`（`#print axioms Erdos592.otW_three`），审计恰为
+  三条标准公理。技术点：`Ordinal` 的数字字面量经 `Nat.cast`，故
+  `lift_natCast` 可直接用于 `(3 : Ordinal)`。
 - **砖 2 第十块（已完成，2026-12-04 深夜）**：序型公式组装——
   `add_opow_omega_eq_of_lt`（吸收律 `ω ^ a + ω ^ b = ω ^ b`，`a < b`，
   经 `ω ^ b = ω ^ a * (ω * ω ^ d)` 与 `1 + ω * ω ^ d = ω * ω ^ d`）、
@@ -23,8 +37,10 @@
   （`otW hfund γ = ω ^ (ω ^ lift γ)`，`Ordinal.limitRecOn` 三分支：
   零情形 `otW_zero`、后继情形 `otW_succ`＋`opow_mul`／`opow_succ`、
   极限情形经本块的伸缩＋两次连续性＋lift 共尾性）。
-  下一步：`W_3` 特例 `ot(W_3) = ω ^ (ω ^ 3)`（主定理在 `γ = 3` 的
-  直接推论，需 `3` 的 ladder 可采纳性），或进入砖 3 的 Δ 标号演算
+  下一步（已完成，2026-12-05 凌晨，见第十一块）：`W_3` 特例
+  `ot(W_3) = ω ^ (ω ^ 3)` 已证完（主定理在 `γ = 3` 的直接推论，
+  经 `Ordinal.lift_natCast`，无需额外的 ladder 可采纳性——`3` 是
+  后继序数，走主定理的后继分支）；再下一步是进入砖 3 的 Δ 标号演算
   （诱导分拆、凸分拆、`Δ_x(D)`）。
 - **数学澄清（本次运行发现，非阻塞）：仅 `IsFundSeq`（每级 rung `< γ`）
   不足以支撑极限公式。**反例：`fund γ k = 0` 对一切 `k`（满足
@@ -306,10 +322,10 @@
    2026-12-04 深夜）：`ot(W_γ) = ω ^ (ω ^ γ)`（`otW_eq_opow_opow`，
    严格单调共尾 ladder 下，`Ordinal.limitRecOn` 组装；序型在
    `Ordinal.{u+1}` 而 `γ : Ordinal.{u}`，陈述用 `Ordinal.lift`）。
-   下一步：`W_3` 特例 `ot(W_3) = ω ^ (ω ^ 3)`（主定理在 `γ = 3`
-   的直接推论，需 `3` 的 ladder 可采纳性），或进入砖 3 的 Δ 标号演算。
-   诱导分拆（凸分拆、`Δ_x(D)`）属砖 3 的 Δ 标号演算，可在砖 2 续或
-   砖 3 起步时接。
+   `W_3` 特例已完成（第十一块，2026-12-05 凌晨）：`otW_three`
+   （`otW hfund 3 = ω ^ (ω ^ 3)`，经 `Ordinal.lift_natCast`）。
+   下一步：进入砖 3 的 Δ 标号演算（凸分拆、`Δ_x(D)`、`δ_x(D)`、
+   `Full_D(T)`、`good` 分拆定义与由标号重构 `D`，原稿 §587–711）。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 

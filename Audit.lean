@@ -181,3 +181,4 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.otWlimLe_eq_otW_of_forall
 #print axioms Erdos592.iSup_lift_of_cofinal
 #print axioms Erdos592.otW_eq_opow_opow
+#print axioms Erdos592.otW_three
