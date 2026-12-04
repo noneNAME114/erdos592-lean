@@ -43,7 +43,17 @@ positions, focus data with the demand trichotomy and the legality bound,
 the reservation inequality, the one-step construction with forced sets,
 and the one-step extension for given focus data. See
 `Erdos592/WGame.lean`.
-Brick 4 (next): the focus-position designation (S4) and the strong
-invariant (S3), toward the full (EXT).
+Brick 4 (part 3, done): the focus-position designation (S4) — building
+order, the pending-position set, designation existence and uniqueness,
+and the descend/backtrack branches. See the `FocusDesignation` section of
+`Erdos592/WGame.lean`.
+Brick 4 (part 4, done): the strong invariant (S3) in its checkable form —
+the (Q) prescription ledger (demand/capacity, settling, slack) and the
+(E) step exactness, the strong state with (E)/(Q), its preservation under
+a legal step, and the (EXT) lifting for given focus data. See the
+`StrongInvariant` section of `Erdos592/WGame.lean`.
+Brick 4 (next): brick 5 (the Φ termination measure) and brick 6 (the
+preservation lemmas with the (S5) data attachment and the recovery
+bridge), toward the full (EXT) and the γ=3 assembly.
 -/
 

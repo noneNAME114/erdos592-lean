@@ -6,11 +6,49 @@
 ## 当前状态（2026-12-05 凌晨）
 
 - **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
-  第一块、第二块、第三块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
-  第三块完成了 (S4) 焦点位置指派规则（建造序＝lex 序、指派存在唯一、
-  下行／回溯两支）。下一步是砖 4 第四块：强不变式（S3，§5 的 (E)/(Q)
-  两个状态分量）——处方结算的账目层（(Q) 需求／容量）与已履行精确性
-  (E)，以便把 `exists_legal_focusStep` 提升为完整的 (EXT)（`thm:ext`）。
+  第一块、第二块、第三块、第四块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
+  第四块完成了强不变式（S3）§5 的 (E)/(Q) 两个状态分量在可核查形态下的
+  全部账目层：(Q) 处方账本（需求／容量、结算、松弛）与 (E) 步精确性
+  （强制实现＋新鲜性），以及强状态与合法步下的保持性，和给定焦点数据
+  的 (EXT) 提升（`strongPlay_step`）。下一步是砖 5（Φ 终止度量），
+  而完整 (EXT) 的剩余缺口——从强状态＋指派位置抽取焦点数据（(S5)
+  挂接）与恢复桥（已写标签＝诱导数据恢复的标签）——是砖 6 的工作。
+- **砖 4 第四块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
+  新增 `StrongInvariant` 节——(Q) 处方账本：`Prescription`（需求集
+  `demands`／已寻址分裂位置集 `slots`／寻址映射 `addr`＋成员性与单射
+  性），`QFeasible`（`dem ≤ cap`）与 `qfeasible`（寻址单射即得可行性）；
+  `settle`（结算一槽位：槽位出集、被寻址的需求单位出集）与
+  `settle_slots_card`（容量恰减一）、
+  `filter_demands_eq_erase_of_hit`／`settle_demands_card_of_hit`（被命
+  中时需求恰减一，单射保证无第二单位同址）、
+  `demands_lt_slots_of_unhit`（松弛引理：未被命中的已寻址槽位本身就是
+  容量超过需求的见证）与 `settle_preserves_q`（`lem:presQ` 账目形态，
+  经结算后单射仍存）；焦点数据的新处方 `FocusData.newPrescription`
+  （剩余自由需求 `ρ`，容量为该步创建的后继位置数）与
+  `newPrescription_qfeasible`（经已有的 `reservation_le`）。(E) 步
+  精确性：`FocusStep.Exact`（强制集已实现＋非极大值皆新鲜）与
+  `exact_of_legal`（`lem:presE` 步形态：每合法步皆精确）及
+  `no_old_values`（限制形态：新标签在旧值域上的限制为空）；强状态
+  `StrongPlay`（局＋值界＋未决处方表）与 (E)/(Q) 分量定义
+  `StrongPlay.E`／`StrongPlay.Q` 及合取 `StrongPlay.StrongInvariant`、
+  空强状态 `StrongPlay.empty` 与 `empty_strongInvariant`、一步扩张
+  `StrongPlay.extend` 与 `extend_preserves`（合法步保持强不变式，
+  未触动处方形态）；(EXT) 提升 `strongPlay_step`（强状态＋`σ`-相容
+  焦点数据 ⟹ 存在合法且精确的焦点步）。本块新增 23 条声明。
+- `lake build` 全绿（1095 jobs）；`Audit.lean` 现共 320 条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- 技术点（砖 4 第四块，本次运行）：`structure` 字段写裸 `PartialPlay`
+  会让新结构带上未钉死的宇宙元变量（`StrongPlay.E` 的 `∈` 报
+  `Membership` 合成失败、`StrongInvariant` 报宇宙元变量），字段须写
+  `PartialPlay.{u}` 钉住文件宇宙；`Finset.mem_erase` 展开为
+  `x ≠ d ∧ x ∈ s`（不等式在前），`ext` 后的合取顺序据此写；
+  `List.Mem` 在 `[]` 上不由 defeq 化为 `False`（`False.elim h` 通不过），
+  空集成员性改 `rw [show … = [] from rfl] at h` 后 `simp at h`；
+  `simp only [Foo]` 展不开结构实例形态的 `def`（`StrongPlay.empty`／
+  `StrongPlay.extend` 均然），改 `show … from rfl` 的等式 `rw`；
+  `List.not_mem_nil` 在本版取成员性证明为显式首参（`a` 隐式），
+  不要写 `List.not_mem_nil _ h`；`Set.InjOn` 的成员性参数接受
+  `Finset` 成员性（强制集合一，defeq 直通）。
 - **砖 4 第三块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
   新增 `FocusDesignation` 节——(S4) 焦点位置指派规则。位置取从根出发
   的子下标路径（`List ℕ`），建造序为 `PosLt`（`List.Lex (· < ·)`），

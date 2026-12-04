@@ -1160,4 +1160,276 @@ theorem BuildState.designated_of_deepest {S : BuildState} {z d : List ℕ}
 
 end FocusDesignation
 
+section StrongInvariant
+
+/-- A prescription `π` (paper §5, (Q)): a finite set of unfulfilled demand
+units, a finite set of addressed splitting positions in the partner
+region, and the addressing map pairing distinct demand units with distinct
+positions — a single addressed position carries at most one demand unit.
+`demands` and `slots` are the current counts; settling a slot and writing
+a new prescription are the two operations of the (Q) accounting. -/
+structure Prescription where
+  demands : Finset ℕ
+  slots : Finset ℕ
+  addr : ℕ → ℕ
+  haddr_mem : ∀ d ∈ demands, addr d ∈ slots
+  haddr_inj : Set.InjOn addr demands
+
+/-- Total-quota feasibility (paper §5, (Q)): for every prescription `π`,
+`dem(π) ≤ cap(π)` — the number of unfulfilled demand units does not
+exceed the number of addressed, still-unfilled splitting positions. -/
+def Prescription.QFeasible (π : Prescription) : Prop :=
+  π.demands.card ≤ π.slots.card
+
+/-- The addressing map is an injection of demand units into addressed
+positions, so demand never exceeds capacity: (Q) holds for every
+prescription by construction. -/
+theorem Prescription.qfeasible (π : Prescription) : π.QFeasible :=
+  Finset.card_le_card_of_injOn π.addr π.haddr_mem π.haddr_inj
+
+/-- Settle one addressed slot `s` (paper §5, `lem:presQ` accounting): the
+slot leaves the addressed set; a demand unit addressed to `s` is
+fulfilled and leaves the demand set. -/
+def Prescription.settle (π : Prescription) (s : ℕ) : Prescription where
+  demands := π.demands.filter (fun d => π.addr d ≠ s)
+  slots := π.slots.erase s
+  addr := π.addr
+  haddr_mem := by
+    intro d hd
+    rw [Finset.mem_filter] at hd
+    exact Finset.mem_erase.mpr ⟨hd.2, π.haddr_mem d hd.1⟩
+  haddr_inj := by
+    intro x hx y hy hxy
+    have hx' : x ∈ π.demands.filter (fun d => π.addr d ≠ s) := hx
+    have hy' : y ∈ π.demands.filter (fun d => π.addr d ≠ s) := hy
+    exact π.haddr_inj (Finset.mem_filter.mp hx').1
+      (Finset.mem_filter.mp hy').1 hxy
+
+/-- Settling a slot that is addressed removes exactly one unit of
+capacity. -/
+theorem Prescription.settle_slots_card (π : Prescription) (s : ℕ)
+    (hs : s ∈ π.slots) :
+    (π.settle s).slots.card = π.slots.card - 1 := by
+  show (π.slots.erase s).card = π.slots.card - 1
+  exact Finset.card_erase_of_mem hs
+
+/-- Settling a slot hit by a demand unit removes exactly that one demand
+unit: injectivity of the addressing map leaves no second unit addressed
+to the same slot. -/
+theorem Prescription.filter_demands_eq_erase_of_hit (π : Prescription) (s : ℕ)
+    {d : ℕ} (hd : d ∈ π.demands) (h : π.addr d = s) :
+    π.demands.filter (fun d' => π.addr d' ≠ s) = π.demands.erase d := by
+  ext x
+  simp only [Finset.mem_filter, Finset.mem_erase]
+  constructor
+  · rintro ⟨hx, hxs⟩
+    refine ⟨?_, hx⟩
+    intro hxd
+    subst hxd
+    exact hxs h
+  · rintro ⟨hxd, hx⟩
+    refine ⟨hx, ?_⟩
+    intro hxs
+    exact hxd (π.haddr_inj hx hd (hxs.trans h.symm))
+
+/-- The demand count drops by exactly one when the settled slot carries a
+demand unit — the first case of the `lem:presQ` accounting, in which
+demand and capacity both decrease by one. -/
+theorem Prescription.settle_demands_card_of_hit (π : Prescription) (s : ℕ)
+    {d : ℕ} (hd : d ∈ π.demands) (h : π.addr d = s) :
+    (π.settle s).demands.card = π.demands.card - 1 := by
+  show (π.demands.filter (fun d' => π.addr d' ≠ s)).card = π.demands.card - 1
+  rw [π.filter_demands_eq_erase_of_hit s hd h, Finset.card_erase_of_mem hd]
+
+/-- Slack (paper §5, `lem:presQ` proof idea): an addressed slot carrying
+no demand unit is itself a witness that capacity exceeded demand before
+the step — the demand units inject into the addressed set with that slot
+removed, so demand is strictly below capacity. -/
+theorem Prescription.demands_lt_slots_of_unhit (π : Prescription) (s : ℕ)
+    (hs : s ∈ π.slots) (h : ∀ d ∈ π.demands, π.addr d ≠ s) :
+    π.demands.card < π.slots.card := by
+  have hle : π.demands.card ≤ (π.slots.erase s).card :=
+    Finset.card_le_card_of_injOn π.addr
+      (fun d hd => Finset.mem_erase.mpr ⟨h d hd, π.haddr_mem d hd⟩)
+      π.haddr_inj
+  rw [Finset.card_erase_of_mem hs] at hle
+  have hpos : 0 < π.slots.card := Finset.card_pos.mpr ⟨s, hs⟩
+  omega
+
+/-- Preservation of (Q) (paper Lemma `lem:presQ`, ledger form): settling
+any one addressed slot preserves total-quota feasibility. The explicit
+card accounting is in `settle_slots_card`,
+`settle_demands_card_of_hit` and `demands_lt_slots_of_unhit`; the
+injection itself survives settling, which is the one-line proof. -/
+theorem Prescription.settle_preserves_q (π : Prescription) (s : ℕ) :
+    (π.settle s).QFeasible :=
+  (π.settle s).qfeasible
+
+/-- The prescription newly written at a focus node (paper §5, `lem:presQ`
+proof idea): after realizing the forced set, the remaining free demand is
+the reservation count `ρ` — bounded by the declaration count, hence by
+the total number of successor positions the step creates
+(`FocusData.reservation_le`). The addressed capacity is the successor
+positions created at the step; the local carrying bound `a + b + 1 ≤ M`
+is the separate payment recorded in `FocusStep.IsLegal` through the
+common maximum. -/
+def FocusData.newPrescription (F : FocusData) (ρ : ℕ) (hρ : ρ ≤ F.declCount) :
+    Prescription where
+  demands := Finset.range ρ
+  slots := Finset.range (F.cardA + F.cardB)
+  addr := fun d => d
+  haddr_mem := by
+    intro d hd
+    simp only [Finset.mem_range] at hd ⊢
+    exact lt_of_lt_of_le hd (F.reservation_le hρ)
+  haddr_inj := by
+    intro x _ y _ h
+    exact h
+
+/-- A newly written prescription is feasible: its demand is the
+reservation count, bounded by the created capacity. -/
+theorem FocusData.newPrescription_qfeasible (F : FocusData) (ρ : ℕ)
+    (hρ : ρ ≤ F.declCount) : (F.newPrescription ρ hρ).QFeasible :=
+  (F.newPrescription ρ hρ).qfeasible
+
+/-- Fulfilled exactness at a focus step (paper §5, (E), step form):
+nothing required is missing — the forced sets are realized in the labels
+— and nothing spurious is present — every non-maximal value is fresh,
+above all values used before. The recovery form of (E) — the written
+label equals the label recovered from the region's own induced data — is
+the bridge to brick 3's `deltaLabel`, discharged when declarations are
+tied to tree positions in brick 6. -/
+def FocusStep.Exact (S : FocusStep) (B : ℕ) : Prop :=
+  (∀ x ∈ S.data.Fi, S.φi x ∈ S.label.Δi.erase S.label.commonMax) ∧
+  (∀ x ∈ S.data.Fj, S.φj x ∈ S.label.Δj.erase S.label.commonMax) ∧
+  (∀ x ∈ S.label.Δi, x ≠ S.label.commonMax → B < x) ∧
+  (∀ x ∈ S.label.Δj, x ≠ S.label.commonMax → B < x)
+
+/-- Preservation of (E) at the step (paper Lemma `lem:presE`, step form):
+every legal focus step is exact. -/
+theorem FocusStep.exact_of_legal (S : FocusStep) (B : ℕ) (h : S.IsLegal B) :
+    S.Exact B := by
+  obtain ⟨-, -, -, hfI, hfJ, -, hφi, -, hφj, -⟩ := h
+  exact ⟨hφi, hφj, hfI, hfJ⟩
+
+/-- Restriction form of (E) (paper §5, `lem:presE` proof idea): no value
+of the new label lies in the previously built region — the label
+restricted to values `≤ B` is empty, so nothing spurious is present
+there. -/
+theorem FocusStep.no_old_values (S : FocusStep) (B : ℕ) (h : S.IsLegal B) :
+    (S.label.Δi.filter (· ≤ B)) = ∅ ∧ (S.label.Δj.filter (· ≤ B)) = ∅ := by
+  obtain ⟨-, -, hM, hfI, hfJ, -, -, -, -, -⟩ := h
+  constructor
+  · rw [Finset.filter_eq_empty_iff]
+    intro x hx hle
+    by_cases hxM : x = S.label.commonMax
+    · rw [hxM] at hle
+      exact Nat.lt_irrefl _ (lt_of_lt_of_le hM hle)
+    · exact Nat.lt_irrefl _ (lt_of_lt_of_le (hfI x hx hxM) hle)
+  · rw [Finset.filter_eq_empty_iff]
+    intro x hx hle
+    by_cases hxM : x = S.label.commonMax
+    · rw [hxM] at hle
+      exact Nat.lt_irrefl _ (lt_of_lt_of_le hM hle)
+    · exact Nat.lt_irrefl _ (lt_of_lt_of_le (hfJ x hx hxM) hle)
+
+/-- A strong state (paper §4, (S3) in its checkable form): a partial play
+together with the bound on values used so far and the outstanding
+prescriptions. The existential form of (iii)-strong — a legal completion
+recovering the written labels — is the witness-guided form of §5.1,
+discharged in brick 6 once the step is read off a completion; here (S3)
+is carried as its two locally checkable components (E) and (Q). -/
+structure StrongPlay where
+  play : PartialPlay.{u}
+  bound : ℕ
+  prescriptions : List Prescription
+
+/-- (E) at a strong state, checkable form: the bound accounts for every
+written value — no value in any written label exceeds the current bound.
+Together with step-level exactness (`FocusStep.Exact`), this is the state
+component consumed by the extension proof. -/
+def StrongPlay.E (S : StrongPlay) : Prop :=
+  ∀ (n : WTree.{u}) (L : SimLabel), (n, L) ∈ S.play.nodes →
+    (∀ x ∈ L.Δi, x ≤ S.bound) ∧ (∀ x ∈ L.Δj, x ≤ S.bound)
+
+/-- (Q) at a strong state: every outstanding prescription is feasible —
+its unfulfilled demand does not exceed its addressed capacity. -/
+def StrongPlay.Q (S : StrongPlay) : Prop :=
+  ∀ π ∈ S.prescriptions, π.QFeasible
+
+/-- The strong invariant (S3) as the conjunction of its two checkable
+components (E) and (Q). -/
+def StrongPlay.StrongInvariant (S : StrongPlay) : Prop := S.E ∧ S.Q
+
+/-- The empty strong state: no nodes, bound `0`, no prescriptions. -/
+def StrongPlay.empty : StrongPlay where
+  play := ⟨[], fun _ => [], fun _ => isHBig_nil⟩
+  bound := 0
+  prescriptions := []
+
+/-- The empty state satisfies the strong invariant, vacuously. -/
+theorem StrongPlay.empty_strongInvariant :
+    StrongPlay.empty.StrongInvariant := by
+  refine ⟨?_, ?_⟩
+  · intro n L hmem
+    rw [show StrongPlay.empty.play.nodes = [] from rfl] at hmem
+    simp at hmem
+  · intro π hπ
+    rw [show StrongPlay.empty.prescriptions = [] from rfl] at hπ
+    simp at hπ
+
+/-- Extending a strong state by a legal focus step (paper §5, the
+untouched case of `lem:presQ` and the freshness case of `lem:presE`):
+the new node joins the play, the bound grows to the new common maximum,
+and the outstanding prescriptions are carried over unchanged. The two
+payments that need brick-6 data — settling the addressed slot the step
+fills, and writing the step's new prescriptions — are not part of this
+extension; they are recorded separately by `Prescription.settle` and
+`FocusData.newPrescription`. -/
+def StrongPlay.extend (S : StrongPlay) (T : FocusStep) : StrongPlay where
+  play := ⟨S.play.nodes ++ [(T.data.pos.1, T.label)], S.play.plays, S.play.hHBig⟩
+  bound := max S.bound T.label.commonMax
+  prescriptions := S.prescriptions
+
+/-- A legal focus step preserves the strong invariant of the state it
+extends (in the untouched-prescriptions form of this block). -/
+theorem StrongPlay.extend_preserves (S : StrongPlay) (T : FocusStep)
+    (hS : S.StrongInvariant) (_hT : T.IsLegal S.bound) :
+    (S.extend T).StrongInvariant := by
+  obtain ⟨hE, hQ⟩ := hS
+  refine ⟨?_, ?_⟩
+  · intro n L hmem
+    have hmem' : (n, L) ∈ S.play.nodes ++ [(T.data.pos.1, T.label)] := hmem
+    rw [List.mem_append] at hmem'
+    rcases hmem' with hmem | hmem
+    · obtain ⟨hI, hJ⟩ := hE n L hmem
+      constructor
+      · intro x hx
+        exact le_trans (hI x hx) (Nat.le_max_left _ _)
+      · intro x hx
+        exact le_trans (hJ x hx) (Nat.le_max_left _ _)
+    · rw [List.mem_singleton] at hmem
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmem
+      constructor
+      · intro x hx
+        exact le_trans (T.label.le_commonMax_i hx) (Nat.le_max_right _ _)
+      · intro x hx
+        exact le_trans (T.label.le_commonMax_j hx) (Nat.le_max_right _ _)
+  · intro π hπ
+    exact hQ π hπ
+
+/-- The full (EXT) in successor-label form (paper Theorem `thm:ext`), as
+far as the current state layer reaches: a strong state whose focus data
+is `σ`-compatible admits a legal focus step, and that step is exact —
+nothing required is missing and nothing spurious is present. What remains
+for the complete (EXT) is extracting the focus data from the state
+itself — the (S5) attachment of data to the designated position — which
+is brick-6 work. -/
+theorem strongPlay_step (S : StrongPlay) (F : FocusData) (hF : F.Legal) :
+    ∃ T : FocusStep, T.data = F ∧ T.IsLegal S.bound ∧ T.Exact S.bound := by
+  obtain ⟨T, hTdata, hTlegal⟩ := exists_legal_focusStep F hF S.bound
+  exact ⟨T, hTdata, hTlegal, T.exact_of_legal S.bound hTlegal⟩
+
+end StrongInvariant
+
 end Erdos592
