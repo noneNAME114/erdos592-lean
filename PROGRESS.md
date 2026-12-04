@@ -6,7 +6,48 @@
 ## 当前状态（2026-12-05 凌晨）
 
 - **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
-  未开始**。砖 3 已全部完成（见下）。
+  第一块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
+  下一步是砖 4 第二块：部分博弈状态（S1)–(S5) 的形式化（焦点位置、
+  需求记录、强制集）与 (EXT) 一步扩展的陈述。
+- **砖 4 第一块（已完成，2026-12-05 凌晨）**：新文件
+  `Erdos592/WGame.lean`（博弈框架层）——`MoveKind`（Architect 三种
+  移动形式 (a)/(b)/(c)，(b) 带标签界参数）、`ArchMove`（`d`＋移动
+  类型）、`GameState`（单局在焦点处 Architect 动／静默）与
+  `DemandForm`（J0/J1/J2）及需求三分法（`demandForm_eq_J*_iff`，
+  每对状态恰属其一；论文 Lemma `lem:trichotomy`）、基数规则
+  `prescribedCard`（动则 `d+1`、静默且 `G`-后继则 2、否则 1）与
+  四条引理（恒正、三情形取值）；`IsHBig`（`List.Pairwise`：后写值
+  皆大于先写值）与 `isHBig_nil`／`isHBig_singleton`／
+  `isHBig_append`／`isHBig_max'_lt_of_cons`（沿 `H`-big 对局极大值
+  严格递增）；`GameRound`（一轮：动否／`d`／是否 `G`-后继／`Δ`，
+  基数规则为字段）与三条基数取值引理＋恒正；`GamePlay.IsHBig` 与
+  `GamePlay.isHBig_snoc`（追加一轮全新鲜值保持 `H`-big）；
+  `SimLabel`（同时标签：两非空有限集、公共极大值，即 (C1′)，附
+  `commonMax` API 与 `union_max`）与 `SimLabel.terminal`（终端节
+  点两标签重合）；一步构造的组合核心 `exists_simLabel_of_cards`
+  （任给基数 `a+1`、`b+1` 与已用值上界 `B`，存在同时标签：基数如
+  数、新公共极大值 `M > B`、其余值皆新鲜、两标签的非极大值分处
+  不交区间且第一标签在下（(J1) 的上下分块）、任一强制数 `f ≤ a`
+  （`f ≤ b`）由一段初始新鲜值按相对次序实现——显式构造
+  `Δᵢ = Icc (B+1) (B+a) ∪ {M}`、`Δⱼ = Icc (B+a+1) (B+a+b) ∪ {M}`，
+  `M = B+a+b+1`；支撑引理 `stepLabelI/J_card`／`_max'`／`_mem`／
+  `_fresh`／`stepLabels_separate`／`stepLabelI/J_forced`）。本块新增
+  36 条声明（加 `SimLabel` 结构本身）。
+- `lake build` 全绿（1093 jobs）；`Audit.lean` 二百四十九条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- 技术点（砖 4 第一块，本次运行）：在 `def GamePlay.IsHBig` 内裸写
+  `IsHBig` 会解析成正在定义的 `GamePlay.IsHBig` 自身（名字解析以前缀
+  命名空间为准），须写全名 `Erdos592.IsHBig`；同理定理
+  `GamePlay.isHBig_snoc` 的证明里 `show IsHBig …` 也会撞上
+  `GamePlay.IsHBig`，改用 `unfold GamePlay.IsHBig` 展开目标；
+  `List.pairwise_singleton` 的关系参数是显式首参
+  （`List.pairwise_singleton _ Δ`），空列表用构造子
+  `List.Pairwise.nil`（本版无 `List.pairwise_nil`）；
+  `Finset.max'_eq_iff` 带显式参数 `(s) (H) (a)`，不能写
+  `.mpr`，改 `rw [Finset.max'_eq_iff]`；`Finset.card_union_of_disjoint`
+  后须另 `rw [Finset.card_singleton]`（单点集基数不会被 `omega` 认出）；
+  `List.map` 配投影函数（如 `GameRound.Δ`）时类型推导会跑偏，改写
+  lambda 并给 binder 显式类型（`(fun (r : GameRound) => r.Δ)`）。
 - **砖 3 已完成（2026-12-05 凌晨，第三块两半同日落地）**：
   - 前半（`DeltaFinite` 节）：`gap_unique`（严格单调 ladder 的 gap
     两两不交）、`finite_isSubtreeOf`（有限树的子树集有限，经

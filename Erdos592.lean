@@ -9,6 +9,7 @@ import Erdos592.WOrderType
 import Erdos592.WOrderSucc
 import Erdos592.WDelta
 import Erdos592.WLex
+import Erdos592.WGame
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -33,6 +34,10 @@ monotone ladder. See the `DeltaFinite` section of `Erdos592/WLex.lean`.
 Brick 3 (part 3, second half, done): `G` determines `D` — two convex
 partitions with the same `X`-values are equal. See the `ReconG`
 section of `Erdos592/WLex.lean`.
-Brick 3 complete. Brick 4 (next): simultaneous games and strategies.
+Brick 3 complete. Brick 4 (part 1, done): the simultaneous game frame —
+moves, the cardinality rule, the demand trichotomy (J0/J1/J2), `H`-big
+plays, simultaneous labels with a common maximum (C1′), and the
+combinatorial core of the one-step construction. See `Erdos592/WGame.lean`.
+Brick 4 (next): the partial-play state (S1)–(S5) and the (EXT) step.
 -/
 

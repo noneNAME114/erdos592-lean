@@ -9,6 +9,7 @@ import Erdos592.WOrderType
 import Erdos592.WOrderSucc
 import Erdos592.WDelta
 import Erdos592.WLex
+import Erdos592.WGame
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -287,3 +288,50 @@ import Erdos592.WLex
 #print axioms Erdos592.isClassMax_iff
 #print axioms Erdos592.class_subset_of_shared_max
 #print axioms Erdos592.convexPartition_eq_of_Xvals_eq
+
+-- Brick 4, part 1: the simultaneous game frame — the Architect move forms
+-- and the cardinality rule (`prescribedCard`), the demand trichotomy
+-- (J0/J1/J2, `demandForm` and its `iff` lemmas), `H`-big plays
+-- (`IsHBig`, maxima strictly increase, appending a fresh round preserves
+-- `H`-bigness), the round cardinality rule, and simultaneous labels with
+-- a common maximum (C1′), including the combinatorial core of the
+-- one-step construction (`exists_simLabel_of_cards`: prescribed
+-- cardinalities, a fresh common maximum, fresh non-maximum values in
+-- separated blocks, and forced subsets realised in relative order).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+#print axioms Erdos592.demandForm_eq_J1_iff
+#print axioms Erdos592.demandForm_eq_J0_iff
+#print axioms Erdos592.demandForm_eq_J2_iff
+#print axioms Erdos592.demandForm_cases
+#print axioms Erdos592.prescribedCard_pos
+#print axioms Erdos592.prescribedCard_arch
+#print axioms Erdos592.prescribedCard_silent_succ
+#print axioms Erdos592.prescribedCard_silent_nonsucc
+#print axioms Erdos592.isHBig_nil
+#print axioms Erdos592.isHBig_singleton
+#print axioms Erdos592.isHBig_append
+#print axioms Erdos592.isHBig_max'_lt_of_cons
+#print axioms Erdos592.GameRound.card_eq_of_movesArch
+#print axioms Erdos592.GameRound.card_eq_of_silent_succ
+#print axioms Erdos592.GameRound.card_eq_of_silent_nonsucc
+#print axioms Erdos592.GameRound.card_pos
+#print axioms Erdos592.GamePlay.isHBig_snoc
+#print axioms Erdos592.SimLabel
+#print axioms Erdos592.SimLabel.commonMax_mem_i
+#print axioms Erdos592.SimLabel.commonMax_mem_j
+#print axioms Erdos592.SimLabel.le_commonMax_i
+#print axioms Erdos592.SimLabel.le_commonMax_j
+#print axioms Erdos592.SimLabel.union_max
+#print axioms Erdos592.SimLabel.terminal
+#print axioms Erdos592.stepLabelI_card
+#print axioms Erdos592.stepLabelI_max'
+#print axioms Erdos592.stepLabelI_mem
+#print axioms Erdos592.stepLabelI_fresh
+#print axioms Erdos592.stepLabelJ_card
+#print axioms Erdos592.stepLabelJ_max'
+#print axioms Erdos592.stepLabelJ_mem
+#print axioms Erdos592.stepLabelJ_fresh
+#print axioms Erdos592.stepLabels_separate
+#print axioms Erdos592.stepLabelI_forced
+#print axioms Erdos592.stepLabelJ_forced
+#print axioms Erdos592.exists_simLabel_of_cards
