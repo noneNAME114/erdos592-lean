@@ -5,7 +5,23 @@
 
 ## 当前状态（2026-12-05 凌晨）
 
-- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第二块已完成**：
+- **当前砖：砖 3（Δ/δ 标号演算＋`good` 树）—— 进行中，第三块前半已完成**：
+  新一节 `DeltaFinite`（`Erdos592/WLex.lean` 末，新增 import
+  `Erdos592.WOrderSucc` 与 `Mathlib.Data.Set.Finite.Lattice`）：
+  `gap_unique`（严格单调 ladder 的 gap 两两不交：`[0, f 0]` 与
+  `(f m, f (m+1)]` 无交，经 `StrictMono.monotone`＋三歧）、
+  `finite_isSubtreeOf`（有限树的子树集有限，经 `wtree_induction`：
+  子树集 ⊆ 单点 ∪ 子树沿子节点的 biUnion）、`deltaSet_finite`
+  （`δ_x(D)` 有限：每个分裂节点至多贡献一个 gap 位置，分裂节点
+  只有有限多个，经 `Set.Finite.biUnion`＋纤维的
+  `Set.Subsingleton.finite`）。**数学注记**：有限性只需严格单调，
+  不需共尾性——共尾性只在"每个低于 `x.label` 的标号都有 gap"时
+  进场，此处未用。**砖 3 剩余**：重构命题的后半（`G` 定 `D`，即
+  `X(T,D)` 与类极大值决定凸分拆）。
+- `lake build` 全绿（1092 jobs）；`Audit.lean` 二百零九条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+  本块新增 3 条声明（`gap_unique`／`finite_isSubtreeOf`／
+  `deltaSet_finite`）。
   新文件 `Erdos592/WLex.lean`（333 行）：`<_lex` 归纳关系 `LexLt`
   （`T` 作指标以便归纳下沉到子节点；根在前、子节点内提升、早子节点
   在前；`split` 的下标 `i j` 须为显式参数，否则归纳分支里取不到），
@@ -21,9 +37,9 @@
   （`good_succ_Gmem_iff`，用条件 iii 排除末子节点）、极限节点处
   `δ_x = Δ_x ∖ {后继的 ladder 位置}`（`good_lim_deltaSet_eq`，无需
   有限性假设）、严格单调 ladder 下 `δ_x = Δ_x ∖ {m}`
-  （`good_lim_deltaSet_eq_of_strictMono`）。**砖 3 剩余**：`δ_x` 在
-  严格单调共尾 ladder 下的有限性、以及重构命题的后半（`G` 定 `D`，
-  即 `X(T,D)` 与类极大值决定凸分拆）。
+  （`good_lim_deltaSet_eq_of_strictMono`）。**砖 3 剩余**（已完成一半，
+  2026-12-05 凌晨，见上）：`δ_x` 有限性已证完；只剩重构命题的后半
+  （`G` 定 `D`）。
 - `lake build` 全绿（1092 jobs）；`Audit.lean` 二百零六条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
   本块新增 18 条声明（`LexLt` 及 17 条引理／定义）。

@@ -263,3 +263,13 @@ import Erdos592.WLex
 #print axioms Erdos592.good_succ_Gmem_iff
 #print axioms Erdos592.good_lim_deltaSet_eq
 #print axioms Erdos592.good_lim_deltaSet_eq_of_strictMono
+
+-- Brick 3, part 3 (first half): finiteness of `δ_x(D)` under a
+-- strictly monotone ladder — the gap of a label is unique
+-- (`gap_unique`), the subtrees of a finite tree are finitely many
+-- (`finite_isSubtreeOf`), hence `δ_x(D)` is finite
+-- (`deltaSet_finite`). Cofinality is not needed for finiteness.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+#print axioms Erdos592.gap_unique
+#print axioms Erdos592.finite_isSubtreeOf
+#print axioms Erdos592.deltaSet_finite

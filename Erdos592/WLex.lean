@@ -49,10 +49,14 @@ Formalisation decisions:
   strictly monotone (`good_lim_deltaSet_eq_of_strictMono`).
   The remaining reconstruction ("`G` determines `D`", i.e. `X(T,D)`
   and the class maxima determine the convex partition) is part 3, as
-  is the finiteness of `δ_x` under a strictly monotone cofinal ladder.
+  is the finiteness of `δ_x` under a strictly monotone cofinal ladder
+  (proved in the `DeltaFinite` section below: only strict monotonicity
+  is needed for finiteness, not cofinality).
 -/
 
 import Erdos592.WDelta
+import Erdos592.WOrderSucc
+import Mathlib.Data.Set.Finite.Lattice
 
 open Ordinal
 open Classical
@@ -329,5 +333,83 @@ theorem good_lim_deltaSet_eq_of_strictMono {T x : WTree.{u}}
     exact hm
 
 end Good
+
+section DeltaFinite
+
+/-- The gap of a strictly monotone ladder containing a label is unique:
+the gaps `[0, f 0]`, `(f 0, f 1]`, `(f 1, f 2]`, … are pairwise
+disjoint. This is the form in which the gap condition appears in
+`deltaSet`. -/
+theorem gap_unique {γ : Ordinal.{u}} (hmono : StrictMono (fund γ))
+    {ℓ : Ordinal.{u}} {n m : ℕ}
+    (hn : (n = 0 ∧ ℓ ≤ fund γ 0) ∨
+      ∃ a, n = a + 1 ∧ fund γ a < ℓ ∧ ℓ ≤ fund γ (a + 1))
+    (hm : (m = 0 ∧ ℓ ≤ fund γ 0) ∨
+      ∃ b, m = b + 1 ∧ fund γ b < ℓ ∧ ℓ ≤ fund γ (b + 1)) :
+    n = m := by
+  rcases hn with ⟨rfl, hℓ0⟩ | ⟨a, rfl, ha1, ha2⟩ <;>
+  rcases hm with ⟨rfl, hℓ0'⟩ | ⟨b, rfl, hb1, hb2⟩
+  · rfl
+  · have hle : fund γ 0 ≤ fund γ b := hmono.monotone (Nat.zero_le b)
+    exact absurd (lt_of_lt_of_le hb1 (le_trans hℓ0 hle)) (lt_irrefl _)
+  · have hle : fund γ 0 ≤ fund γ a := hmono.monotone (Nat.zero_le a)
+    exact absurd (lt_of_lt_of_le ha1 (le_trans hℓ0' hle)) (lt_irrefl _)
+  · rcases lt_trichotomy a b with hab | hab | hab
+    · have h1 : fund γ (a + 1) ≤ fund γ b := hmono.monotone (by omega)
+      exact absurd (lt_of_lt_of_le hb1 (le_trans ha2 h1)) (lt_irrefl _)
+    · subst hab
+      rfl
+    · have h1 : fund γ (b + 1) ≤ fund γ a := hmono.monotone (by omega)
+      exact absurd (lt_of_lt_of_le ha1 (le_trans hb2 h1)) (lt_irrefl _)
+
+/-- The subtrees of a finite tree are finitely many: a subtree is the
+tree itself or a subtree of one of its children. -/
+theorem finite_isSubtreeOf (T : WTree.{u}) :
+    Set.Finite {z | IsSubtreeOf z T} := by
+  induction T using wtree_induction with
+  | node γ d cs ih =>
+    have hsub : {z | IsSubtreeOf z (WTree.node γ d cs)} ⊆
+        {WTree.node γ d cs} ∪
+          ⋃ c ∈ (↑cs.toFinset : Set WTree.{u}), {z | IsSubtreeOf z c} := by
+      intro z hz
+      cases hz with
+      | refl => exact Or.inl rfl
+      | child hc h =>
+        simp only [WTree.children] at hc
+        exact Or.inr (Set.mem_biUnion (List.mem_toFinset.mpr hc) h)
+    exact Set.Finite.subset
+      ((Set.finite_singleton _).union
+        (Set.Finite.biUnion (Finset.finite_toSet cs.toFinset)
+          (fun c hc => ih c (List.mem_toFinset.mp hc))))
+      hsub
+
+/-- `δ_x(D)` is finite when the ladder at `x` is strictly monotone:
+each splitting node below `x` lies in exactly one ladder gap
+(`gap_unique`), and there are only finitely many nodes below `x`
+(`finite_isSubtreeOf`). Cofinality of the ladder is not needed for
+finiteness — only for the existence of a gap for every label below
+`x.label`, which is not used here. -/
+theorem deltaSet_finite {X : Finset ℕ} {x : WTree.{u}}
+    (hmono : StrictMono (fund x.label)) :
+    (deltaSet fund X x).Finite := by
+  have hsub : deltaSet fund X x ⊆
+      ⋃ z ∈ {z | IsStrictSubtree z x ∧ IsSplitting X z},
+        {n | (n = 0 ∧ z.label ≤ fund x.label 0) ∨
+          ∃ m, n = m + 1 ∧ fund x.label m < z.label ∧
+            z.label ≤ fund x.label (m + 1)} := by
+    intro n hn
+    rw [mem_deltaSet_iff] at hn
+    obtain ⟨z, hzsub, hsplit, hgap⟩ := hn
+    exact Set.mem_biUnion ⟨hzsub, hsplit⟩ hgap
+  refine Set.Finite.subset ?_ hsub
+  refine Set.Finite.biUnion ?_ ?_
+  · exact Set.Finite.subset (finite_isSubtreeOf x)
+      (fun z hz => hz.1.isSubtreeOf)
+  · intro z _
+    apply Set.Subsingleton.finite
+    intro n hn m hm
+    exact gap_unique hmono hn hm
+
+end DeltaFinite
 
 end Erdos592
