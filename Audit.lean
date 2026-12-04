@@ -33,6 +33,14 @@ import Erdos592.WOrderSucc
 -- `ot(W_γ)`, the order isomorphism `W_0 ≃o ULift ℕ`, and
 -- `ot(W_0) = ω`.
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
+-- Brick 2, order-type formula (tenth chunk): the absorption law for
+-- powers of `ω`, continuity of `ω ^ ·` along a strictly monotone
+-- `ℕ`-sequence, the rung-`0` initial segment, the telescoping of the
+-- finite rung initial segments onto the top rung, cofinality of the
+-- lifted ladder, and the assembled formula
+-- `ot(W_γ) = ω ^ (ω ^ γ)` (transfinite induction: `otW_zero`,
+-- `otW_succ`, and the limit formula). Expected: exactly
+-- [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
 #print axioms Erdos592.partitionRel_one
@@ -166,3 +174,10 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.typein_le_otWlimLe
 #print axioms Erdos592.otWlimLe_le_otW
 #print axioms Erdos592.otW_eq_iSup_otWlimLe
+#print axioms Erdos592.add_opow_omega_eq_of_lt
+#print axioms Erdos592.iSup_omega_opow_of_strictMono
+#print axioms Erdos592.wlimLe_zero_relIso
+#print axioms Erdos592.otWlimLe_zero
+#print axioms Erdos592.otWlimLe_eq_otW_of_forall
+#print axioms Erdos592.iSup_lift_of_cofinal
+#print axioms Erdos592.otW_eq_opow_opow

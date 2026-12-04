@@ -2038,4 +2038,173 @@ theorem otW_eq_iSup_otWlimLe (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
 
 end WLimit
 
+section WOrderTypeFormula
+
+/-! ## The order-type formula `ot(W_γ) = ω ^ (ω ^ γ)`
+
+Assembly of the successor formula (`otW_succ`), the limit formula
+(`otW_eq_iSup_otWlimLe`) and the rung decomposition (`otLimV_eq`),
+by transfinite induction on `γ`. The limit case needs the ladder
+strictly monotone and cofinal. The order type lives in `Ordinal.{u+1}`
+while `γ : Ordinal.{u}`, so the formula is stated with `Ordinal.lift`. -/
+
+universe v
+
+/-- Absorption: a smaller power of `ω` is absorbed by a larger one. -/
+theorem add_opow_omega_eq_of_lt {a b : Ordinal.{v}} (h : a < b) :
+    ω ^ a + ω ^ b = ω ^ b := by
+  have hle : a + 1 ≤ b := by
+    rw [← Order.succ_eq_add_one]
+    exact Order.succ_le_of_lt h
+  obtain ⟨d, hd⟩ : ∃ d, b = (a + 1) + d :=
+    ⟨b - (a + 1), (Ordinal.add_sub_cancel_of_le hle).symm⟩
+  have hpow : ω ^ ((a + 1) + d) = ω ^ a * (ω * ω ^ d) := by
+    rw [Ordinal.opow_add, ← Order.succ_eq_add_one, Ordinal.opow_succ, mul_assoc]
+  have hone : (1 : Ordinal.{v}) + ω * ω ^ d = ω * ω ^ d := by
+    apply Ordinal.one_add_of_omega0_le
+    calc ω = ω ^ (1 : Ordinal.{v}) := (Ordinal.opow_one ω).symm
+      _ ≤ ω ^ (1 + d) :=
+          Ordinal.opow_le_opow_right Ordinal.omega0_pos (le_add_of_nonneg_right zero_le)
+      _ = ω * ω ^ d := by rw [Ordinal.opow_add, Ordinal.opow_one]
+  calc ω ^ a + ω ^ b
+      = ω ^ a * 1 + ω ^ a * (ω * ω ^ d) := by rw [hd, hpow, mul_one]
+    _ = ω ^ a * (1 + ω * ω ^ d) := (mul_add _ _ _).symm
+    _ = ω ^ a * (ω * ω ^ d) := by rw [hone]
+    _ = ω ^ b := by rw [hd, hpow]
+
+/-- Continuity of `ω ^ ·` along a strictly monotone `ℕ`-sequence:
+the supremum of the powers is the power of the supremum. -/
+theorem iSup_omega_opow_of_strictMono {f : ℕ → Ordinal.{v}} (hf : StrictMono f) :
+    ⨆ k, ω ^ (f k) = ω ^ (⨆ k, f k) := by
+  have hs : Order.IsSuccLimit (⨆ k, f k) := by
+    rw [Ordinal.isSuccLimit_iff]
+    refine ⟨?_, ?_⟩
+    · intro h0
+      have h01 : f 0 < f 1 := hf Nat.zero_lt_one
+      have h1le : f 1 ≤ ⨆ k, f k := Ordinal.le_iSup f 1
+      rw [h0] at h1le
+      exact lt_irrefl _ ((h01.trans_le h1le).trans_le zero_le)
+    · rw [Order.isSuccPrelimit_iff_succ_lt]
+      intro a ha
+      obtain ⟨k, hk⟩ := Ordinal.lt_iSup_iff.mp ha
+      exact lt_of_le_of_lt (Order.succ_le_of_lt hk)
+        ((hf (Nat.lt_succ_self k)).trans_le (Ordinal.le_iSup f _))
+  apply le_antisymm
+  · apply Ordinal.iSup_le
+    intro k
+    exact Ordinal.opow_le_opow_right Ordinal.omega0_pos (Ordinal.le_iSup f k)
+  · rw [Ordinal.opow_limit Ordinal.omega0_ne_zero hs]
+    apply Ordinal.iSup_le
+    rintro ⟨x, hx⟩
+    obtain ⟨k, hk⟩ := Ordinal.lt_iSup_iff.mp hx
+    exact (Ordinal.opow_le_opow_right Ordinal.omega0_pos hk.le).trans
+      (Ordinal.le_iSup (fun k => ω ^ (f k)) k)
+
+/-- The rung-`0` initial segment is the rung-`0` subtype (`j ≤ 0` means
+`j = 0`). -/
+noncomputable def wlimLe_zero_relIso {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) :
+    (fun a b : WlimLe fund γ hγ 0 => WLT a.1 b.1) ≃r
+      (fun a b : limV fund γ hγ 0 => WLT a.1 b.1) :=
+  { toEquiv :=
+      { toFun := fun T => ⟨T.1, T.2.1, by
+            obtain ⟨j, hj, c, hT, hlab⟩ := T.2.2
+            exact ⟨c, hT, by rw [Nat.le_zero.mp hj] at hlab; exact hlab⟩⟩
+        invFun := fun T => ⟨T.1, T.2.1, by
+            obtain ⟨c, hT, hlab⟩ := T.2.2
+            exact ⟨0, Nat.le_refl 0, c, hT, hlab⟩⟩
+        left_inv := fun T => Subtype.ext rfl
+        right_inv := fun T => Subtype.ext rfl }
+    map_rel_iff' := by
+      intro a b
+      exact Iff.rfl }
+
+theorem otWlimLe_zero (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) :
+    otWlimLe hfund hγ 0 = otLimV hfund hγ 0 := by
+  haveI := wlimLeIsWellOrder hfund hγ 0
+  haveI := limVIsWellOrder hfund hγ 0
+  exact RelIso.ordinalType_congr (wlimLe_zero_relIso hγ)
+
+/-- Under the rung values, the finite rung initial segment collapses to
+its top rung: the smaller powers of `ω` are absorbed by the largest. -/
+theorem otWlimLe_eq_otW_of_forall (hfund : IsFundSeq fund) {γ : Ordinal.{u}}
+    (hγ : Order.IsSuccLimit γ) (hmono : StrictMono (fund γ))
+    (hval : ∀ k, otW hfund (fund γ k) =
+      ω ^ (ω ^ Ordinal.lift.{u+1, u} (fund γ k))) (k : ℕ) :
+    otWlimLe hfund hγ k = otW hfund (fund γ k) := by
+  induction k with
+  | zero =>
+    rw [otWlimLe_zero hfund hγ, otLimV_eq hfund hγ]
+  | succ k ih =>
+    rw [otWlimLe_succ hfund hγ hmono, ih, otLimV_eq hfund hγ,
+      hval k, hval (k + 1)]
+    apply add_opow_omega_eq_of_lt
+    exact (Ordinal.opow_lt_opow_iff_right one_lt_omega0).mpr
+      (Ordinal.lift_lt.mpr (hmono (Nat.lt_succ_self k)))
+
+/-- The lift of a cofinal ladder is cofinal: `⨆ k, lift (fund γ k) =
+lift γ`. The `≤` direction is monotonicity; the `≥` direction uses that
+every ordinal below `lift γ` is itself a lift (`mem_range_lift_of_le`). -/
+theorem iSup_lift_of_cofinal {f : ℕ → Ordinal.{u}} (hf : StrictMono f)
+    {γ : Ordinal.{u}} (hcof : ⨆ k, f k = γ) :
+    ⨆ k, Ordinal.lift.{u+1, u} (f k) = Ordinal.lift.{u+1, u} γ := by
+  apply le_antisymm
+  · apply Ordinal.iSup_le
+    intro k
+    exact Ordinal.lift_le.mpr ((Ordinal.le_iSup f k).trans_eq hcof)
+  · apply le_of_forall_lt
+    intro c hc
+    obtain ⟨d, hd⟩ := Ordinal.mem_range_lift_of_le hc.le
+    have hdγ : d < γ := by
+      have hlt : Ordinal.lift.{u+1, u} d < Ordinal.lift.{u+1, u} γ := by
+        rw [hd]
+        exact hc
+      exact Ordinal.lift_lt.mp hlt
+    have hd' : d < ⨆ k, f k := hcof.symm ▸ hdγ
+    obtain ⟨k, hk⟩ := Ordinal.lt_iSup_iff.mp hd'
+    have hck : c < Ordinal.lift.{u+1, u} (f k) := by
+      rw [← hd]
+      exact Ordinal.lift_lt.mpr hk
+    exact hck.trans_le
+      (Ordinal.le_iSup (fun k => Ordinal.lift.{u+1, u} (f k)) k)
+
+/-- The order-type formula (Schipperus, Lemma `lemm-ordertype`):
+`ot(W_γ) = ω ^ (ω ^ γ)`, for a strictly monotone cofinal ladder. -/
+theorem otW_eq_opow_opow (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ) (γ : Ordinal.{u}) :
+    otW hfund γ = ω ^ (ω ^ Ordinal.lift.{u+1, u} γ) := by
+  induction γ using Ordinal.limitRecOn with
+  | zero =>
+    rw [otW_zero hfund, Ordinal.lift_zero, Ordinal.opow_zero, Ordinal.opow_one]
+  | add_one α ih =>
+    rw [otW_succ hfund, ih, Ordinal.lift_add_one, ← Ordinal.opow_mul]
+    congr 1
+    rw [← Order.succ_eq_add_one, Ordinal.opow_succ]
+  | limit γ hγ ih =>
+    have hmonoγ := hmono γ hγ
+    have hcofγ := hcof γ hγ
+    have hval : ∀ k, otW hfund (fund γ k) =
+        ω ^ (ω ^ Ordinal.lift.{u+1, u} (fund γ k)) :=
+      fun k => ih _ (hfund γ hγ k)
+    have htel : ∀ k, otWlimLe hfund hγ k = otW hfund (fund γ k) :=
+      fun k => otWlimLe_eq_otW_of_forall hfund hγ hmonoγ hval k
+    rw [otW_eq_iSup_otWlimLe hfund hγ hmonoγ]
+    have hsup : ⨆ k, otWlimLe hfund hγ k =
+        ⨆ k, ω ^ (ω ^ Ordinal.lift.{u+1, u} (fund γ k)) := by
+      apply iSup_congr
+      intro k
+      rw [htel k, hval k]
+    rw [hsup]
+    have hmono' : StrictMono (fun k => Ordinal.lift.{u+1, u} (fund γ k)) :=
+      fun a b hab => Ordinal.lift_lt.mpr (hmonoγ hab)
+    have hmono'' : StrictMono (fun k => ω ^ Ordinal.lift.{u+1, u} (fund γ k)) :=
+      fun a b hab => (Ordinal.opow_lt_opow_iff_right one_lt_omega0).mpr (hmono' hab)
+    rw [iSup_omega_opow_of_strictMono hmono'',
+      iSup_omega_opow_of_strictMono hmono',
+      iSup_lift_of_cofinal hmonoγ hcofγ]
+
+end WOrderTypeFormula
+
 end Erdos592

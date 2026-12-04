@@ -5,26 +5,27 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第九块已完成，
-  极限公式 `ot(W_γ) = ⨆ k, otWlimLe k`（严格单调 ladder）已证完。**
-- `lake build` 全绿；`Audit.lean` 一百三十三条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第十块已完成，
+  序型公式 `ot(W_γ) = ω ^ (ω ^ γ)`（严格单调共尾 ladder 下，超限归纳组装）
+  已证完。**
+- `lake build` 全绿；`Audit.lean` 一百四十条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
-- **砖 2 第九块（已完成，2026-12-04 深夜）**：极限公式——
-  `limV γ k`（根后继标号为 `fund γ k` 的 `W_γ` 树，`V_n` 的极限类比）、
-  `limV_child` / `limVChild` / `limVMk`（取唯一后继／拼回）、
-  `limVIsWellOrder` / `otLimV`、`limV_relIso` 与 `otLimV_eq`
-  （`ot(limV γ k) = ot(W_{fund γ k})`，经 `wlt_lim_iff` 的标号比较）；
-  `WlimLe γ k`（rung ≤ `k` 的有限初段）、`wlimLeIsWellOrder` /
-  `otWlimLe`、`otWlimLe_succ`（`otWlimLe (k+1) = otWlimLe k +
-  otLimV (k+1)`，经 `Sum.Lex` 的 `RelIso`）、`otWlimLe_mono`、
-  `otWlimLe_lt_succ`、`typein_le_otWlimLe`（`WLT` 下降时 rung 只降不升，
-  经 `StrictMono.lt_iff_lt` / `.injective`）、`otWlimLe_le_otW`、
-  `otW_eq_iSup_otWlimLe`（`ot(W_γ) = ⨆ k, otWlimLe k`，经
-  `le_of_forall_lt`、`typein_surj` 与 `typein_le_otWlimLe`）。
-  下一步：组装 `ot(W_γ) = ω ^ (ω ^ γ)`（超限归纳：零情形 `otW_zero`、
-  后继情形 `otW_succ`、极限情形经本块的 iSup 公式＋`ω ^ ·` 的连续性；
-  仍需 `otW` 的单调性与 `ω ^ (ω ^ ·)` 的吸收事实），或先证 `W_3` 特例
-  `ot(W_3) = ω ^ (ω ^ 3)`。
+- **砖 2 第十块（已完成，2026-12-04 深夜）**：序型公式组装——
+  `add_opow_omega_eq_of_lt`（吸收律 `ω ^ a + ω ^ b = ω ^ b`，`a < b`，
+  经 `ω ^ b = ω ^ a * (ω * ω ^ d)` 与 `1 + ω * ω ^ d = ω * ω ^ d`）、
+  `iSup_omega_opow_of_strictMono`（`ω ^ ·` 沿严格单调 `ℕ` 序列连续，
+  `⨆ k, ω ^ (f k) = ω ^ (⨆ k, f k)`，经 `IsSuccLimit (⨆ k, f k)` 与
+  `Ordinal.opow_limit`）、`wlimLe_zero_relIso` / `otWlimLe_zero`
+  （rung-0 初段即 rung-0 子型）、`otWlimLe_eq_otW_of_forall`
+  （伸缩：`otWlimLe k = otW (fund γ k)`，经吸收律）、
+  `iSup_lift_of_cofinal`（`⨆ k, lift (fund γ k) = lift γ`，`≥` 向经
+  `mem_range_lift_of_le`）、主定理 `otW_eq_opow_opow`
+  （`otW hfund γ = ω ^ (ω ^ lift γ)`，`Ordinal.limitRecOn` 三分支：
+  零情形 `otW_zero`、后继情形 `otW_succ`＋`opow_mul`／`opow_succ`、
+  极限情形经本块的伸缩＋两次连续性＋lift 共尾性）。
+  下一步：`W_3` 特例 `ot(W_3) = ω ^ (ω ^ 3)`（主定理在 `γ = 3` 的
+  直接推论，需 `3` 的 ladder 可采纳性），或进入砖 3 的 Δ 标号演算
+  （诱导分拆、凸分拆、`Δ_x(D)`）。
 - **数学澄清（本次运行发现，非阻塞）：仅 `IsFundSeq`（每级 rung `< γ`）
   不足以支撑极限公式。**反例：`fund γ k = 0` 对一切 `k`（满足
   `IsFundSeq`），则 `W_γ ≃ W_0`，`ot(W_γ) = ω`，而
@@ -301,11 +302,14 @@
    极限公式已完成（第九块，2026-12-04 深夜）：`limV γ k` 序同构
    `ot(limV γ k) = ot(W_{fund γ k})`，`WlimLe` 初段与
    `ot(W_γ) = ⨆ k, otWlimLe k`（严格单调 ladder 下；裸 `IsFundSeq`
-   不足以支撑极限公式，见上文数学澄清）。下一步组装
-   `ot(W_γ) = ω ^ (ω ^ γ)`（超限归纳；仍需 `otW` 单调性与
-   `ω ^ (ω ^ ·)` 的吸收事实），或先证 `W_3` 特例
-   `ot(W_3) = ω ^ (ω ^ 3)`。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
-   的 Δ 标号演算，可在砖 2 续或砖 3 起步时接。
+   不足以支撑极限公式，见上文数学澄清）。序型公式已完成（第十块，
+   2026-12-04 深夜）：`ot(W_γ) = ω ^ (ω ^ γ)`（`otW_eq_opow_opow`，
+   严格单调共尾 ladder 下，`Ordinal.limitRecOn` 组装；序型在
+   `Ordinal.{u+1}` 而 `γ : Ordinal.{u}`，陈述用 `Ordinal.lift`）。
+   下一步：`W_3` 特例 `ot(W_3) = ω ^ (ω ^ 3)`（主定理在 `γ = 3`
+   的直接推论，需 `3` 的 ladder 可采纳性），或进入砖 3 的 Δ 标号演算。
+   诱导分拆（凸分拆、`Δ_x(D)`）属砖 3 的 Δ 标号演算，可在砖 2 续或
+   砖 3 起步时接。
 2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
    证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 
@@ -405,6 +409,44 @@
 - 数学意义：后继公式已证；极限公式已在第九块完成
   （`ot(W_γ) = ⨆ k, otWlimLe k`），下一步是组装
   `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
+
+### 砖 2（进行中，第十块已完成，2026-12-04 深夜）
+已证（`Erdos592/WOrderSucc.lean` 的 `WOrderTypeFormula` 节，全部已编译＋已审计）：
+- `add_opow_omega_eq_of_lt`：吸收律 `ω ^ a + ω ^ b = ω ^ b`（`a < b`），
+  宇宙多态（自设 `universe v`）；证明经 `b = (a+1) + d` 分解、
+  `ω ^ b = ω ^ a * (ω * ω ^ d)` 与 `1 + ω * ω ^ d = ω * ω ^ d`
+  （`Ordinal.one_add_of_omega0_le`，因 `ω ≤ ω * ω ^ d`）。
+- `iSup_omega_opow_of_strictMono`：`⨆ k, ω ^ (f k) = ω ^ (⨆ k, f k)`
+ （`f` 严格单调）；`⨆ k, f k` 是极限序数（`≠ 0` 因 `f 0 < f 1 ≤ ⨆`；
+  `succ a < ⨆` 因 `a < f k → succ a ≤ f k < f (k+1)`），再经
+  `Ordinal.opow_limit` 与 `Ordinal.lt_iSup_iff`。
+- `wlimLe_zero_relIso` / `otWlimLe_zero`：rung-0 初段即 rung-0 子型
+  （`j ≤ 0 ↔ j = 0` 的 `RelIso`）。
+- `otWlimLe_eq_otW_of_forall`：伸缩 `otWlimLe k = otW (fund γ k)`
+  （在 rung 取值 `otW (fund γ k) = ω ^ (ω ^ lift (fund γ k))` 之下，
+  经 `otWlimLe_succ`＋吸收律对 `k` 归纳）。
+- `iSup_lift_of_cofinal`：`⨆ k, lift (fund γ k) = lift γ`
+  （`≤` 向单调性；`≥` 向经 `mem_range_lift_of_le`：`lift γ` 之下的
+  每个序数本身是某个 `lift d`，再由共尾性找 rung 盖住）。
+- `otW_eq_opow_opow`：序型公式 `otW hfund γ = ω ^ (ω ^ lift γ)`
+  （严格单调共尾 ladder 下），`Ordinal.limitRecOn` 三分支：零情形
+  `otW_zero`、后继情形 `otW_succ`＋`opow_mul`／`opow_succ`、
+  极限情形经伸缩＋两次连续性＋lift 共尾性。
+- 技术点：`Ordinal.lift` 的宇宙参数顺序是**目标在前、源在后**：
+  `Ordinal.lift.{u+1, u} : Ordinal.{u} → Ordinal.{u+1}`（`lift.{u, u+1}`
+  会把源宇宙安成 `u+1` 而报错；只给类型标注 `(lift x : Ordinal.{u+1})`
+  会卡在 `max u ?v =?= u+1` 的宇宙约束上）；`succ_le_of_lt` 须写全名
+  `Order.succ_le_of_lt`；本文件无 `norm_num`（未 import），`0 < 1`
+  用 `Nat.zero_lt_one`；`exists_add_of_le` 是 `ExistsAddOfLE` 的方法，
+  无 `Ordinal.` 前缀的版本——改用 `Ordinal.add_sub_cancel_of_le` 拼
+  `b = (a+1) + (b - (a+1))`；`zero_le` 不带显式参数（直接给目标类型
+  推导）；`Ordinal.le_iSup` 的函数参数须显式写出（`_` 会落到错误宇宙）；
+  `RelIso` 的 `map_rel_iff'` 字段须用 `by intro a b; exact Iff.rfl`
+  （`fun _ _ => Iff.rfl` 对不上隐式 binder）。
+- 数学意义：Schipperus 引理 `lemm-ordertype` 的序型计算全部完成
+  （`ot(W_0) = ω`、`ot(W_{α+1}) = (ot W_α)^ω`、极限公式、
+  总公式 `ot(W_γ) = ω ^ (ω ^ γ)`）；砖 2 剩余的是诱导分拆／Δ 标号
+  演算（属砖 3 接口）与 `W_3` 特例的落点。
 
 ### 砖 2（进行中，第九块已完成，2026-12-04 深夜）
 已证（`Erdos592/WOrderSucc.lean` 的 `WLimit` 节，全部已编译＋已审计）：
