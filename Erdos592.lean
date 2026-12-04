@@ -38,6 +38,12 @@ Brick 3 complete. Brick 4 (part 1, done): the simultaneous game frame —
 moves, the cardinality rule, the demand trichotomy (J0/J1/J2), `H`-big
 plays, simultaneous labels with a common maximum (C1′), and the
 combinatorial core of the one-step construction. See `Erdos592/WGame.lean`.
-Brick 4 (next): the partial-play state (S1)–(S5) and the (EXT) step.
+Brick 4 (part 2, done): the partial-play state (S1)–(S5) — focus
+positions, focus data with the demand trichotomy and the legality bound,
+the reservation inequality, the one-step construction with forced sets,
+and the one-step extension for given focus data. See
+`Erdos592/WGame.lean`.
+Brick 4 (next): the focus-position designation (S4) and the strong
+invariant (S3), toward the full (EXT).
 -/
 

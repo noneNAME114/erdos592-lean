@@ -6,9 +6,47 @@
 ## 当前状态（2026-12-05 凌晨）
 
 - **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
-  第一块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
-  下一步是砖 4 第二块：部分博弈状态（S1)–(S5) 的形式化（焦点位置、
-  需求记录、强制集）与 (EXT) 一步扩展的陈述。
+  第一块、第二块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
+  下一步是砖 4 第三块：焦点位置的指派规则（S4，建造序中的首个未建后继
+  位置）与强不变式（S3，§5 的 (E)/(Q) 两个状态分量），以便把
+  `exists_legal_focusStep` 提升为完整的 (EXT)（`thm:ext`）。
+- **砖 4 第二块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
+  新增 `FocusState` 节——`FocusPosition`（焦点位置：节点＋后继槽下标，
+  (S4) 的载体；指派规则本身是过程性质，随砖 6 形式化）、`FocusData`
+  （(S5) 焦点数据：`pos`／后继标号 `label ∈ {1,2,3}`／两局的
+  `moves`／`d`／`gSucc`／强制集 `Fi`／`Fj`（后继**位置**集）／每局至多
+  一个未决声明 `decl₁`／`decl₂`）、`cardA`／`cardB`（规定基数）与
+  `boundA`／`boundB`（规定基数减一）及 `boundA_add_one`／
+  `boundB_add_one`；`GameState.ofBool` 与需求三分法的焦点版
+  `FocusData.demand_eq_J*_iff`／`demand_cases`（`lem:trichotomy` 在焦点
+  数据上的形式）；`FocusData.Legal`（合法性界 `|Fi| ≤ a`、`|Fj| ≤ b`，
+  `lem:onestep` 的界）；`declCount`（`φ(x)`，未决声明局数）与
+  `declCount_le_two`（`φ(x) ≤ 2`）及 `reservation_le`（预留不等式
+  `ρ ≤ φ ≤ 2 ≤ cardA + cardB`，其中每声明至多占一后继位置的单收费
+  事实是 `lem:nested` 的内容，待声明与树位置挂钩时在砖 6 结算）；
+  `exists_strictMono_map_of_card_eq`（等基数有限集间的保序实现：
+  `Finset.orderIsoOfFin` 的复合，强制位置集按相对次序映入新鲜值集）；
+  主定理 `exists_simLabel_realizing_forced`（`lem:onestep` 的构造一半：
+  任给合法焦点数据与界 `B`，存在同时标签：规定基数、新鲜公共极大值
+  `M > B`、其余值皆新鲜、(J1) 上下分块、两强制集皆按相对次序实现）；
+  `FocusStep`（一步：焦点数据＋两标签＋实现映射）与
+  `FocusStep.IsLegal`（在界 `B` 下的合法性）及
+  `exists_legal_focusStep`（给定焦点数据的 (EXT) 构造内容：每个
+  `σ`-相容焦点数据都有合法焦点步）；`PartialPlay`（(S1)/(S2) 的状态骨架：
+  已焦点化节点表，每节点带同时标签——(C1′) 由构造保证——与三条对投影
+  博弈，每条 `H`-big）及 `PartialPlay.commonMax_eq`（(S1)/(C1′)：每节点
+  两标签共极大值）。本块新增 26 条声明。
+- `lake build` 全绿（1095 jobs）；`Audit.lean` 二百五十五条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- 技术点（砖 4 第二块，本次运行）：`WTree.{v}` 的宇宙参数须在文件内以
+  `universe u` 钉住再写 `WTree.{u}`；`Finset.orderIsoOfFin` 在
+  `Mathlib.Data.Finset.Sort` 中，须显式 import；`OrderIso.lt_iff_lt`
+  是保序双射上 `<` 双向保持的入口；`refine ⟨fun x => if hx : …⟩` 后目标
+  里的 lambda 未自动 beta 归约，`rw [dif_pos hx]` 找不到 `dite` 模式——
+  先 `show` 出 beta 归约后的形式再 `rw`；`by_cases` 在 `Bool` 条件上
+  不如 `split <;> omega` 稳（`declCount_le_two` 用后者）；`exact` 对
+  `IsLegal` 这类 `def : Prop` 的匿名构造子会先 whnf 展开，可直接给
+  元组。
 - **砖 4 第一块（已完成，2026-12-05 凌晨）**：新文件
   `Erdos592/WGame.lean`（博弈框架层）——`MoveKind`（Architect 三种
   移动形式 (a)/(b)/(c)，(b) 带标签界参数）、`ArchMove`（`d`＋移动
