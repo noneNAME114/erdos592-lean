@@ -8,6 +8,12 @@
 - **当前砖：砖 1（分拆关系基础 API）—— 进行中，接近完成。**
 - `lake build` 全绿；`Audit.lean` 十条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
+- **CI 修复（2026-12-04，主线 Muse 处理）**：CI 运行 #2（提交 8633f39）失败——
+  formal_conjectures 依赖写的是本机绝对路径，GitHub runner 上不存在，`lake exe
+  cache get` 第一步即报错（证明本身无误，本地构建＋审计全绿）。已改为**相对路径**
+  `../erdos128/formal-conjectures`（lakefile.toml 与 lake-manifest.json 同步改），
+  CI 工作流新增一步按钉死提交 9097e2f 浅克隆 formal-conjectures 到同相对位置。
+  ⚠️ 后续运行不得把该路径改回绝对路径。
 
 ## 已完成清单
 

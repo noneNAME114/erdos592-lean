@@ -11,17 +11,20 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "0df444a360eaa60ab8c11dca51a86af692955474"
 
-# formal-conjectures is a *path* dependency on the local clone at
-# ~/workspace/lefttosolve/erdos128/formal-conjectures (commit 9097e2f),
-# used only for the statement-level bridge in Erdos592/Bridge.lean.
-# It is NOT fetched from the network and `lake update` is never run;
-# `.lake/packages/formal_conjectures` is a symlink to that clone.
+# formal-conjectures is a *path* dependency on the clone at
+# ../erdos128/formal-conjectures (commit 9097e2f), used only for the
+# statement-level bridge in Erdos592/Bridge.lean. The path is RELATIVE:
+# an absolute path broke GitHub CI (run #2, 2026-12-04) because the path
+# exists only on the dev VM. The CI workflow clones formal-conjectures
+# at the pinned commit into ../erdos128/formal-conjectures so the same
+# relative layout holds on the runner. `lake update` is never run;
+# locally `.lake/packages/formal_conjectures` is a symlink to that clone.
 # The clone's own Mathlib checkout is shared with this project
 # (our .lake/packages/mathlib is a symlink into the clone's .lake),
 # and both pins agree on 0df444a3, so no version conflict arises.
 [[require]]
 name = "formal_conjectures"
-path = "/home/hatch/workspace/lefttosolve/erdos128/formal-conjectures"
+path = "../erdos128/formal-conjectures"
 
 # Library modules live under Erdos592/ with a root module Erdos592.lean.
 [[lean_lib]]

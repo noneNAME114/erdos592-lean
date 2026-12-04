@@ -46,6 +46,20 @@ jobs:
           restore-keys: |
             lake-${{ runner.os }}-
 
+      # Erdos592/Bridge.lean depends on formal-conjectures via the RELATIVE
+      # path ../erdos128/formal-conjectures (see lakefile.toml). Recreate
+      # that layout here: fetch exactly the pinned commit, shallowly.
+      - name: Fetch formal-conjectures (pinned)
+        run: |
+          start=$(date +%s)
+          fc_dir="${{ github.workspace }}/../erdos128/formal-conjectures"
+          mkdir -p "$fc_dir"
+          git -C "$fc_dir" init -q
+          git -C "$fc_dir" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$fc_dir" fetch -q --depth 1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$fc_dir" checkout -q FETCH_HEAD
+          echo "TIMING_fc_fetch=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
       - name: Fetch Mathlib cache
         run: |
           start=$(date +%s)

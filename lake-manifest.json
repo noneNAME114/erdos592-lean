@@ -116,7 +116,7 @@
       "name": "formal_conjectures",
       "manifestFile": "lake-manifest.json",
       "inherited": false,
-      "dir": "/home/hatch/workspace/lefttosolve/erdos128/formal-conjectures",
+      "dir": "../erdos128/formal-conjectures",
       "configFile": "lakefile.toml"
     }
   ],
