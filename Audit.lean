@@ -112,3 +112,7 @@ import Erdos592.WOrderSucc
 #print axioms Erdos592.terminals_nonempty
 #print axioms Erdos592.listLex_singleton
 #print axioms Erdos592.listLex_append_singleton
+#print axioms Erdos592.V
+#print axioms Erdos592.vLinearOrder
+#print axioms Erdos592.vIsWellOrder
+#print axioms Erdos592.otV

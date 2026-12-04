@@ -5,9 +5,16 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第六块已完成。**
-- `lake build` 全绿；`Audit.lean` 七十九条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第六块已完成，
+  `V_n` 子型与序型定义已就绪。**
+- `lake build` 全绿；`Audit.lean` 八十三条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- **砖 2 第七块（进行中，2026-12-04 晚间）**：`V n` 子型
+  （`{T // MemW fund (α+1) T ∧ T.children.length = n}`，`fund` 显式参数）、
+  `vLinearOrder`（`WLT` 限制为线性序）、`vIsWellOrder`
+  （经 `Function.Injective.isWellOrder` 沿单射
+  `V n → {T // MemW fund (α+1) T}` 传输）、`otV`（`V_n` 的序型）。
+  下一步：`V (n+1) ≃o V n × W_α`（`n ≥ 1`）的序同构。
 - **砖 2 第六块（2026-12-04 晚间）**：`Erdos592/WOrderSucc.lean` 新建 `V` 节——
   `maxTerm`（终端表 `foldr max 0`）与 `le_foldr_max` / `le_maxTerm`
   （终端值 ≤ 最大值）；`terminals_nonempty`（`IsWTree` 归纳：每棵

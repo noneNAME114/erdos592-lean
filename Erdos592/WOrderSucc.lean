@@ -542,6 +542,71 @@ theorem listLex_append_singleton {α : Type*} {r : α → α → Prop}
       · simp only [listLex_head_iff hab]
         simp [hab]
 
+/-- `V_n`: the trees in `W_{α+1}` whose root has exactly `n` successors
+(Schipperus, Lemma `lemm-ordertype`). -/
+def V (fund : Ordinal.{u} → ℕ → Ordinal.{u}) (α : Ordinal.{u}) (n : ℕ) :
+    Type (u + 1) :=
+  {T : WTree.{u} // MemW fund (α + 1) T ∧ T.children.length = n}
+
+/-- `WLT` restricts to a linear order on `V_n` (same pattern as
+`wltLinearOrder`). -/
+noncomputable def vLinearOrder (hfund : IsFundSeq fund) (α : Ordinal.{u}) (n : ℕ) :
+    LinearOrder (V fund α n) where
+  le a b := WLT a.1 b.1 ∨ a.1 = b.1
+  lt a b := WLT a.1 b.1
+  le_refl a := Or.inr rfl
+  le_trans a b c hab hbc := by
+    rcases hab with hab | hab <;> rcases hbc with hbc | hbc
+    · exact Or.inl (wlt_trans hfund (α + 1) a.1 b.1 c.1 a.2.1 b.2.1 c.2.1 hab hbc)
+    · exact Or.inl (by rw [← hbc]; exact hab)
+    · exact Or.inl (by rw [hab]; exact hbc)
+    · exact Or.inr (hab.trans hbc)
+  le_antisymm a b hab hba := by
+    rcases hab with hab | hab <;> rcases hba with hba | hba
+    · exact absurd (wlt_trans hfund (α + 1) a.1 b.1 a.1 a.2.1 b.2.1 a.2.1 hab hba)
+        (wlt_irrefl hfund (α + 1) a.1 a.2.1)
+    · exact Subtype.ext hba.symm
+    · exact Subtype.ext hab
+    · exact Subtype.ext hab
+  le_total a b := by
+    rcases wlt_total hfund (α + 1) a.1 b.1 a.2.1 b.2.1 with h | h | h
+    · exact Or.inl (Or.inl h)
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr (Or.inl h)
+  toDecidableLE := Classical.decRel _
+  lt_iff_le_not_ge a b := by
+    constructor
+    · intro h
+      refine ⟨Or.inl h, ?_⟩
+      rintro (h' | h')
+      · exact wlt_irrefl hfund (α + 1) a.1 a.2.1
+          (wlt_trans hfund (α + 1) a.1 b.1 a.1 a.2.1 b.2.1 a.2.1 h h')
+      · exact wlt_irrefl hfund (α + 1) a.1 a.2.1 (by rw [h'] at h; exact h)
+    · rintro ⟨h, hnot⟩
+      rcases h with h | h
+      · exact h
+      · exact absurd (Or.inr h.symm) hnot
+
+/-- `WLT` is a well-order on `V_n`: transport of `wlt_isWellOrder`
+along the injection into `{T // MemW fund (α + 1) T}`. -/
+theorem vIsWellOrder (hfund : IsFundSeq fund) (α : Ordinal.{u}) (n : ℕ) :
+    IsWellOrder (V fund α n) (fun a b => WLT a.1 b.1) := by
+  haveI := wlt_isWellOrder hfund (α + 1)
+  exact Function.Injective.isWellOrder
+    (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+    (f := fun a : V fund α n =>
+      (⟨a.1, a.2.1⟩ : {T : WTree.{u} // MemW fund (α + 1) T}))
+    (fun a b hab => by
+      have h : a.1 = b.1 :=
+        congrArg (fun x : {T : WTree.{u} // MemW fund (α + 1) T} => (x : WTree.{u})) hab
+      exact Subtype.ext h)
+
+/-- `ot(V_n)`: the order type of the trees in `W_{α+1}` with exactly
+`n` successors at the root. -/
+noncomputable def otV (hfund : IsFundSeq fund) (α : Ordinal.{u}) (n : ℕ) :
+    Ordinal.{u+1} :=
+  @Ordinal.type (V fund α n) (fun a b => WLT a.1 b.1) (vIsWellOrder hfund α n)
+
 end V
 
 end Erdos592
