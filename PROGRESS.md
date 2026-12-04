@@ -3,10 +3,10 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 清晨）
+## 当前状态（2026-12-04 上午）
 
-- **当前砖：砖 1（分拆关系基础 API）—— 进行中，部分完成。**
-- `lake build` 全绿；`Audit.lean` 八条声明全部审计为
+- **当前砖：砖 1（分拆关系基础 API）—— 进行中，接近完成。**
+- `lake build` 全绿；`Audit.lean` 十条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
 
 ## 已完成清单
@@ -52,15 +52,37 @@
   `natToOmegaToType_surjective`、`isCompl_comap_of_injective`（沿单射拉回
   保持互补性）、`ramseyNbrs_cover`。
 
+### 砖 1（续，FC 对位桥，2026-12-04 上午）
+已证（`Erdos592/Bridge.lean`，全部已编译＋已审计）：
+- `partitionRel_iff_ordinalCardinalRamsey`：`PartitionRel α ↔
+  OrdinalCardinalRamsey α α 3`。蓝边三角形 ⟷ 蓝团基数 3：
+  正向取 `{x, y, z}`（`Cardinal.mk_insert`＋`mk_singleton` 计基数，
+  9 分情形证 `IsClique`）；反向由 `#s = 3` 经 `Set.encard_eq_three`
+  抽出三点。FC 的 592 陈述本身用的就是这个形式。
+- `partitionRel_iff_ordinalMultiColorRamsey_one`：`PartitionRel α ↔
+  OrdinalMultiColorRamsey α α 3 1`，经 FC 自带的
+  `ordinalMultiColorRamsey_one_iff_ordinalCardinalRamsey` 搭桥。
+- 依赖决策已定：**FC 列为路径依赖**（`lakefile.toml` 的
+  `[[require]] name = "formal_conjectures" path = ...` 指向本地克隆
+  `~/workspace/lefttosolve/erdos128/formal-conjectures` @ 9097e2f，
+  `lake-manifest.json` 手工补了 `type: "path"` 条目，`.lake/packages/`
+  下为符号链接；**未运行 `lake update`**——manifest 条目格式是先在
+  `/tmp` 的空白项目里用 `lake update` 探出、再手工抄入的）。
+  两边 Mathlib 钉死同一提交 0df444a3，无版本冲突；只 import 了
+  `FormalConjecturesForMathlib` 的两个定义文件，绝不碰 FC 的
+  `592.lean`（其 `answer` 是 sorry 占位）。
+- 技术备注：`Mathlib.Data.Set.Card` 需显式 import，否则 `Set.encard` /
+  `Set.encard_eq_three` / `Set.toENat_cardinalMk` 不可见；
+  `(1 : Cardinal) + 1 + 1 = 3` 需 `norm_num`（`simp` 无进展），
+  须 `import Mathlib.Tactic.NormNum`；`(3 : Cardinal).toENat = 3` 由
+  `simp`（`Cardinal.toENat_ofNat`）闭合。
+
 ## 下一步（砖 1 剩余）
-1. **与 FCForMathlib 三种编码的对位桥**（`OrdinalRamsey` /
-   `OrdinalMultiColorRamsey` / `cardinalPartitionRel`）：需先决定是否把 FC
-   列为依赖（目前未列）；若引入，注意不要跑 `lake update`（Mathlib 钉死
-   `0df444a3`，`.lake/packages/` 为指向 FC 克隆的符号链接）。FC 的
-   `592.lean` 条目本身是 sorry 占位（`answer := sorry`），无可用陈述；
-   对位桥只需对齐 `FormalConjecturesForMathlib/SetTheory/Ordinal/
-   PartitionRelation.lean` 与 `SetTheory/Cardinal/SimpleGraph.lean` 的定义，
-   不碰 FC 的 sorry 文件。
+1. **第三种编码的对位桥**（`OrdinalRamsey α α 3`，蓝边为序型 3 的团）：
+   只差一条引理 `typeLT {x, y, z} = 3`（三元显式集的序型）及其逆向
+   （由 `typeLT s = 3` 得 `#s = 3`；Mathlib 里未找到现成的
+   `card_typeLT`，需从 `typeLT` 的定义或 `enum` 入手）。
+   完成后砖 1 即可收尾。
 2. 砖 1 完成后进入砖 2（`W_α` 树系、Seq 集、诱导分拆）。
 
 ## 阻塞点
