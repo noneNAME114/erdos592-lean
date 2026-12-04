@@ -24,6 +24,9 @@ The two ingredients of that proof are developed here:
 
 import Erdos592.WOrderType
 import Mathlib.SetTheory.Ordinal.Arithmetic
+import Mathlib.SetTheory.Ordinal.Exponential
+import Mathlib.SetTheory.Ordinal.Family
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 open Ordinal
 
@@ -1310,5 +1313,326 @@ theorem one_lt_otW (hfund : IsFundSeq fund) (α : Ordinal.{u}) :
   exact lt_of_le_of_lt h3 h2
 
 end V
+
+section WSuccType
+
+/-- `W_{α+1}` trees with at most `n` successors at the root: the
+finite initial segments of `W_{α+1}` by successor count. -/
+def Wle (fund : Ordinal.{u} → ℕ → Ordinal.{u}) (α : Ordinal.{u}) (n : ℕ) :
+    Type (u + 1) :=
+  {T : WTree.{u} // MemW fund (α + 1) T ∧ T.children.length ≤ n}
+
+/-- `WLT` is a well-order on `Wle fund α n`: transport along the
+inclusion into `W_{α+1}`, as in `vIsWellOrder`. -/
+theorem wleIsWellOrder (hfund : IsFundSeq fund) (α : Ordinal.{u}) (n : ℕ) :
+    IsWellOrder (Wle fund α n) (fun a b => WLT a.1 b.1) := by
+  haveI := wlt_isWellOrder hfund (α + 1)
+  exact Function.Injective.isWellOrder
+    (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+    (f := fun a : Wle fund α n =>
+      (⟨a.1, a.2.1⟩ : {T : WTree.{u} // MemW fund (α + 1) T}))
+    (fun a b hab => by
+      have h : a.1 = b.1 :=
+        congrArg (fun x : {T : WTree.{u} // MemW fund (α + 1) T} => (x : WTree.{u})) hab
+      exact Subtype.ext h)
+
+/-- The order type of the `W_{α+1}` trees with at most `n`
+successors. -/
+noncomputable def otWle (hfund : IsFundSeq fund) (α : Ordinal.{u}) (n : ℕ) :
+    Ordinal.{u+1} :=
+  @Ordinal.type (Wle fund α n) (fun a b => WLT a.1 b.1) (wleIsWellOrder hfund α n)
+
+/-- `V_0` is empty: a `W_{α+1}` tree has a nonempty successor list. -/
+theorem otV_zero (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
+    otV hfund α 0 = 0 := by
+  haveI := vIsWellOrder hfund α 0
+  haveI : IsEmpty (V fund α 0) :=
+    ⟨fun ⟨T, hT, hlen⟩ => by
+      obtain ⟨cs, hne, hnode, -⟩ := memW_succ hT
+      have h : T.children = cs := congrArg WTree.children hnode
+      rw [h] at hlen
+      exact hne (List.eq_nil_of_length_eq_zero hlen)⟩
+  exact Ordinal.type_eq_zero_of_empty _
+
+/-- `Wle fund α 0` is empty, for the same reason. -/
+theorem otWle_zero (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
+    otWle hfund α 0 = 0 := by
+  haveI := wleIsWellOrder hfund α 0
+  haveI : IsEmpty (Wle fund α 0) :=
+    ⟨fun ⟨T, hT, hle⟩ => by
+      obtain ⟨cs, hne, hnode, -⟩ := memW_succ hT
+      have h : T.children = cs := congrArg WTree.children hnode
+      rw [h] at hle
+      exact hne (List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero hle))⟩
+  exact Ordinal.type_eq_zero_of_empty _
+
+/-- Two `W_{α+1}` trees, compared through their successor lists
+(`wlt_succ_iff` with the trees in place of the nodes). -/
+theorem wlt_succ_iff' {α : Ordinal.{u}} {T R : WTree.{u}}
+    (hT : MemW fund (α + 1) T) (hR : MemW fund (α + 1) R) :
+    WLT T R ↔ T.children.length < R.children.length ∨
+      (T.children.length = R.children.length ∧ ListLex WLT T.children R.children) := by
+  obtain ⟨cs, -, hTc, -⟩ := memW_succ hT
+  obtain ⟨ds, -, hRd, -⟩ := memW_succ hR
+  have hTc' : T.children = cs := congrArg WTree.children hTc
+  have hRd' : R.children = ds := congrArg WTree.children hRd
+  conv_lhs => rw [hTc, hRd]
+  rw [wlt_succ_iff, hTc', hRd']
+
+/-- Fewer successors means smaller in `WLT`. -/
+theorem wlt_of_length_lt {α : Ordinal.{u}} {T R : WTree.{u}}
+    (hT : MemW fund (α + 1) T) (hR : MemW fund (α + 1) R)
+    (h : T.children.length < R.children.length) : WLT T R :=
+  (wlt_succ_iff' hT hR).mpr (Or.inl h)
+
+/-- More successors means not smaller in `WLT`. -/
+theorem not_wlt_of_length_lt {α : Ordinal.{u}} {T R : WTree.{u}}
+    (hT : MemW fund (α + 1) T) (hR : MemW fund (α + 1) R)
+    (h : R.children.length < T.children.length) : ¬ WLT T R := by
+  rw [wlt_succ_iff' hT hR]
+  rintro (h' | ⟨h', -⟩) <;> omega
+
+/-- With equally many successors, `WLT` is the lexicographic
+comparison of the successor lists. -/
+theorem wlt_iff_of_length_eq {α : Ordinal.{u}} {T R : WTree.{u}}
+    (hT : MemW fund (α + 1) T) (hR : MemW fund (α + 1) R)
+    (h : T.children.length = R.children.length) :
+    WLT T R ↔ ListLex WLT T.children R.children := by
+  rw [wlt_succ_iff' hT hR]
+  constructor
+  · rintro (h' | ⟨-, h'⟩)
+    · omega
+    · exact h'
+  · intro h'
+    exact Or.inr ⟨h, h'⟩
+
+/-- Inversion of `Sum.Lex` on two left injections. -/
+theorem sumLex_inl_iff {α β : Type*} {r : α → α → Prop} {s : β → β → Prop}
+    {a b : α} : Sum.Lex r s (Sum.inl a) (Sum.inl b) ↔ r a b := by
+  constructor
+  · intro h
+    cases h with
+    | inl h => exact h
+  · intro h
+    exact Sum.Lex.inl h
+
+/-- Inversion of `Sum.Lex` on two right injections. -/
+theorem sumLex_inr_iff {α β : Type*} {r : α → α → Prop} {s : β → β → Prop}
+    {a b : β} : Sum.Lex r s (Sum.inr a) (Sum.inr b) ↔ s a b := by
+  constructor
+  · intro h
+    cases h with
+    | inr h => exact h
+  · intro h
+    exact Sum.Lex.inr h
+
+/-- Adding the trees with exactly `n + 1` successors: the order type
+grows by `ot(V_{n+1})`. -/
+theorem otWle_succ (hfund : IsFundSeq fund) {α : Ordinal.{u}} {n : ℕ} :
+    otWle hfund α (n + 1) = otWle hfund α n + otV hfund α (n + 1) := by
+  haveI := wleIsWellOrder hfund α (n + 1)
+  haveI := wleIsWellOrder hfund α n
+  haveI := vIsWellOrder hfund α (n + 1)
+  classical
+  have hrel : (fun a b : Wle fund α (n + 1) => WLT a.1 b.1) ≃r
+      Sum.Lex (fun a b : Wle fund α n => WLT a.1 b.1)
+        (fun a b : V fund α (n + 1) => WLT a.1 b.1) :=
+    { toEquiv :=
+        { toFun := fun T =>
+            if h : T.1.children.length ≤ n then Sum.inl ⟨T.1, T.2.1, h⟩
+            else Sum.inr ⟨T.1, T.2.1, by
+              have hle := T.2.2
+              omega⟩
+          invFun := fun s => s.rec
+            (fun a => ⟨a.1, a.2.1, le_trans a.2.2 (Nat.le_succ n)⟩)
+            (fun b => ⟨b.1, b.2.1, b.2.2.le⟩)
+          left_inv := by
+            intro T
+            by_cases h : T.1.children.length ≤ n
+            · apply Subtype.ext
+              simp only [dif_pos h]
+            · apply Subtype.ext
+              simp only [dif_neg h]
+          right_inv := by
+            intro s
+            cases s with
+            | inl a =>
+              obtain ⟨t, ht1, ht2⟩ := a
+              simp only [dif_pos ht2]
+            | inr b =>
+              obtain ⟨t, ht1, ht2⟩ := b
+              simp only [dif_neg (show ¬ t.children.length ≤ n by omega)] }
+      map_rel_iff' := by
+        intro T R
+        have hTle := T.2.2
+        have hRle := R.2.2
+        by_cases hT : T.1.children.length ≤ n <;> by_cases hR : R.1.children.length ≤ n
+        · simp only [Equiv.coe_fn_mk, dif_pos hT, dif_pos hR]
+          exact sumLex_inl_iff
+        · simp only [Equiv.coe_fn_mk, dif_pos hT, dif_neg hR]
+          constructor
+          · intro _
+            exact wlt_of_length_lt T.2.1 R.2.1 (by omega)
+          · intro _
+            exact Sum.Lex.sep _ _
+        · simp only [Equiv.coe_fn_mk, dif_neg hT, dif_pos hR]
+          constructor
+          · intro h
+            cases h
+          · intro h
+            exact absurd h (not_wlt_of_length_lt T.2.1 R.2.1 (by omega))
+        · simp only [Equiv.coe_fn_mk, dif_neg hT, dif_neg hR]
+          exact sumLex_inr_iff }
+  calc otWle hfund α (n + 1)
+      = Ordinal.type (fun a b : Wle fund α (n + 1) => WLT a.1 b.1) := rfl
+    _ = Ordinal.type (Sum.Lex (fun a b : Wle fund α n => WLT a.1 b.1)
+          (fun a b : V fund α (n + 1) => WLT a.1 b.1)) :=
+        RelIso.ordinalType_congr hrel
+    _ = otWle hfund α n + otV hfund α (n + 1) := Ordinal.type_sum_lex _ _
+
+/-- The trees with exactly `n + 1` successors sit inside the trees
+with at most `n + 1` successors. -/
+theorem otV_le_otWle (hfund : IsFundSeq fund) {α : Ordinal.{u}} (n : ℕ) :
+    otV hfund α (n + 1) ≤ otWle hfund α (n + 1) := by
+  rw [otWle_succ hfund]
+  exact le_add_of_nonneg_left zero_le
+
+/-- Each finite initial segment is at most the next power of `β`:
+`ot(Wle n) ≤ β^(n+1)`. (Ordinal addition is not commutative, so the
+finite partial sums are handled by induction on `n`, not `Finset.sum`;
+and it is not right-strict-monotone, so this is the non-strict form —
+`β^(n+1) < β^ω` supplies the strictness at the end.) -/
+theorem otWle_le_pow_succ (hfund : IsFundSeq fund) {α : Ordinal.{u}} (n : ℕ) :
+    otWle hfund α n ≤ (otW hfund α) ^ (n + 1) := by
+  have hβ : 1 < otW hfund α := one_lt_otW hfund α
+  induction n with
+  | zero =>
+    show otWle hfund α 0 ≤ (otW hfund α) ^ 1
+    rw [otWle_zero hfund, pow_one]
+    exact zero_le
+  | succ n ih =>
+    rw [otWle_succ hfund, otV_pow hfund (Nat.le_add_left 1 n)]
+    have h2 : (2 : Ordinal.{u+1}) ≤ otW hfund α := by
+      rw [← one_add_one_eq_two]
+      exact Order.add_one_le_of_lt hβ
+    calc otWle hfund α n + (otW hfund α) ^ (n + 1)
+        ≤ (otW hfund α) ^ (n + 1) + (otW hfund α) ^ (n + 1) :=
+          add_le_add ih le_rfl
+      _ = (otW hfund α) ^ (n + 1) * 2 := (Ordinal.mul_two _).symm
+      _ ≤ (otW hfund α) ^ (n + 1) * otW hfund α := mul_le_mul_right h2 _
+      _ = (otW hfund α) ^ (n + 1 + 1) := (pow_succ _ _).symm
+
+/-- The initial segment below a `W_{α+1}` tree with `n` successors
+sits inside the trees with at most `n` successors. -/
+theorem typein_le_otWle (hfund : IsFundSeq fund) {α : Ordinal.{u}}
+    (T : {T : WTree.{u} // MemW fund (α + 1) T}) :
+    @Ordinal.typein _ (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+        (wlt_isWellOrder hfund (α + 1)) T
+      ≤ otWle hfund α T.1.children.length := by
+  haveI := wlt_isWellOrder hfund (α + 1)
+  haveI := wleIsWellOrder hfund α T.1.children.length
+  have hle : ∀ R : {T : WTree.{u} // MemW fund (α + 1) T},
+      WLT R.1 T.1 → R.1.children.length ≤ T.1.children.length := by
+    intro R hR
+    rcases (wlt_succ_iff' R.2 T.2).mp hR with h | ⟨h, -⟩
+    · exact h.le
+    · exact h.le
+  have hemb : (Subrel (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+        (fun x => WLT x.1 T.1)) ↪r
+      (fun a b : Wle fund α T.1.children.length => WLT a.1 b.1) :=
+    { toFun := fun R => ⟨R.1.1, R.1.2, hle R.1 R.2⟩
+      inj' := by
+        intro R S h
+        dsimp only at h
+        have h' : (⟨R.1.1, R.1.2, hle R.1 R.2⟩ : Wle fund α T.1.children.length)
+            = ⟨S.1.1, S.1.2, hle S.1 S.2⟩ := h
+        rw [Subtype.mk.injEq] at h'
+        exact Subtype.ext (Subtype.ext h')
+      map_rel_iff' := by
+        intro R S
+        exact Iff.rfl }
+  rw [← Ordinal.type_subrel]
+  exact RelEmbedding.ordinal_type_le hemb
+
+/-- Each finite initial segment sits inside `W_{α+1}`. -/
+theorem otWle_le_otW (hfund : IsFundSeq fund) {α : Ordinal.{u}} (n : ℕ) :
+    otWle hfund α n ≤ otW hfund (α + 1) := by
+  haveI := wlt_isWellOrder hfund (α + 1)
+  haveI := wleIsWellOrder hfund α n
+  have hemb : (fun a b : Wle fund α n => WLT a.1 b.1) ↪r
+      (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1) :=
+    { toFun := fun T => ⟨T.1, T.2.1⟩
+      inj' := by
+        intro T R h
+        dsimp only at h
+        have h' : (⟨T.1, T.2.1⟩ : {T : WTree.{u} // MemW fund (α + 1) T})
+            = ⟨R.1, R.2.1⟩ := h
+        rw [Subtype.mk.injEq] at h'
+        exact Subtype.ext h'
+      map_rel_iff' := by
+        intro T R
+        exact Iff.rfl }
+  exact RelEmbedding.ordinal_type_le hemb
+
+/-- `otWle` is strictly increasing: each step adds a nonempty `V`. -/
+theorem otWle_lt_succ (hfund : IsFundSeq fund) {α : Ordinal.{u}} (n : ℕ) :
+    otWle hfund α n < otWle hfund α (n + 1) := by
+  rw [otWle_succ hfund]
+  have hpos : 0 < otV hfund α (n + 1) := by
+    rw [otV_pow hfund (Nat.le_add_left 1 n), ← Ordinal.opow_natCast]
+    exact Ordinal.opow_pos _ (zero_lt_one.trans (one_lt_otW hfund α))
+  exact lt_add_of_pos_right _ hpos
+
+/-- `ot(W_{α+1})` is the supremum of the finite initial segments. -/
+theorem otW_eq_iSup_otWle (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
+    otW hfund (α + 1) = ⨆ n : ℕ, otWle hfund α n := by
+  apply le_antisymm
+  · apply le_of_forall_lt
+    intro c hc
+    haveI := wlt_isWellOrder hfund (α + 1)
+    obtain ⟨T, hT⟩ := Ordinal.typein_surj
+      (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+      (show c < Ordinal.type (fun a b : {T : WTree.{u} // MemW fund (α + 1) T} => WLT a.1 b.1)
+        from hc)
+    rw [← hT]
+    exact lt_of_le_of_lt (typein_le_otWle hfund T)
+      (lt_of_lt_of_le (otWle_lt_succ hfund (α := α) T.1.children.length)
+        (Ordinal.le_iSup (fun n => otWle hfund α n) _))
+  · apply Ordinal.iSup_le
+    intro n
+    exact otWle_le_otW hfund n
+
+/-- The supremum of the finite initial segments is `β^ω`. -/
+theorem iSup_otWle_eq_opow (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
+    ⨆ n : ℕ, otWle hfund α n = (otW hfund α) ^ ω := by
+  have hβ : 1 < otW hfund α := one_lt_otW hfund α
+  have hβ0 : 0 < otW hfund α := zero_lt_one.trans hβ
+  apply le_antisymm
+  · apply Ordinal.iSup_le
+    intro n
+    exact ((otWle_le_pow_succ hfund n).trans_lt (by
+      rw [← Ordinal.opow_natCast]
+      exact (Ordinal.opow_lt_opow_iff_right hβ).mpr
+        (Ordinal.lt_omega0.mpr ⟨n + 1, rfl⟩))).le
+  · rw [Ordinal.opow_limit (ne_of_gt hβ0) Ordinal.isSuccLimit_omega0]
+    apply Ordinal.iSup_le
+    rintro ⟨b, hb⟩
+    obtain ⟨m, rfl⟩ := Ordinal.lt_omega0.mp hb
+    have h1 : (otW hfund α) ^ (m : Ordinal.{u+1}) ≤ otWle hfund α (m + 1) := by
+      have hterm : (otW hfund α) ^ (m : Ordinal.{u+1}) ≤ otV hfund α (m + 1) := by
+        rw [otV_pow hfund (Nat.le_add_left 1 m), ← Ordinal.opow_natCast]
+        apply Ordinal.opow_le_opow_right hβ0
+        push_cast
+        exact le_self_add
+      exact hterm.trans (otV_le_otWle hfund m)
+    exact h1.trans (Ordinal.le_iSup (fun n => otWle hfund α n) _)
+
+/-- The successor formula (Schipperus, Lemma `lemm-ordertype`):
+`ot(W_{α+1}) = [ot(W_α)]^ω`. -/
+theorem otW_succ (hfund : IsFundSeq fund) {α : Ordinal.{u}} :
+    otW hfund (α + 1) = (otW hfund α) ^ ω := by
+  rw [otW_eq_iSup_otWle hfund, iSup_otWle_eq_opow hfund]
+
+end WSuccType
 
 end Erdos592

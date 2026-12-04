@@ -5,9 +5,9 @@
 
 ## 当前状态（2026-12-04 晚间）
 
-- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第七块已完成，
-  `ot(V_n) = (ot W_α)^n`（`n ≥ 1`）与 `1 < ot(W_α)` 均已证完。**
-- `lake build` 全绿；`Audit.lean` 九十二条声明全部审计为
+- **当前砖：砖 2（`W_α` 树系、Seq 集、诱导分拆）—— 进行中，第八块已完成，
+  `ot(W_{α+1}) = (ot W_α)^ω` 已证完。**
+- `lake build` 全绿；`Audit.lean` 一百一十二条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
 - **砖 2 第七块（已完成，2026-12-04 晚间）**：`V_n` 序型计算——
   往返引理 `splitLast_joinLast` / `joinLast_splitLast`；
@@ -20,9 +20,11 @@
   `otV_pow`（`ot(V_n) = (ot W_α)^n`，`n ≥ 1`，`Nat.le_induction`）；
   `exists_wlt_pair`（每层 `W_α` 含一对 `WLT` 可比树，`Ordinal.limitRecOn`
   三分支：叶、单子后继、`lim` 节点）与 `one_lt_otW`（`1 < ot(W_α)`，
-  经 `typein` 严格单调）。下一步：`ot(W_{α+1})` 的 sup 组装
-  `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`，再极限情形与
-  `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
+  经 `typein` 严格单调）。第八块（2026-12-04 晚间）已完成：
+  后继公式 `otW_succ`（`ot(W_{α+1}) = (ot W_α)^ω`），经
+  `Wle` 有限初段、`otW_eq_iSup_otWle` 与 `iSup_otWle_eq_opow` 的
+  sup 组装。下一步：极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`，
+  再组装 `ot(W_γ) = ω ^ (ω ^ γ)`（或先 `W_3`）。
 - **砖 2 第七块前半（2026-12-04 晚间）**：`V n` 子型
   （`{T // MemW fund (α+1) T ∧ T.children.length = n}`，`fund` 显式参数）、
   `vLinearOrder`（`WLT` 限制为线性序）、`vIsWellOrder`
@@ -257,10 +259,16 @@
    `vSuccOrderIso : V (n+1) ≃o V n × W_α`、`otV_one`、`otV_succ`、
    `otV_pow`（`ot(V_n) = (ot W_α)^n`）、`exists_wlt_pair` 与
    `one_lt_otW`（`1 < ot(W_α)`）已完成（第七块，2026-12-04 晚间）。
-   下一步做 `otW_succ` 的 sup 组装：
-   `ot(W_{α+1}) = ⨆ n, ∑_{k≤n} β^k = β^ω`（`Ordinal.type_sum_lex`、
-   `Ordinal.opow_limit`、`Ordinal.opow_lt_opow_iff_right`）。
-   之后是极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`（经 `V_n`＝根后继
+   `otW_succ`（`ot(W_{α+1}) = (ot W_α)^ω`）已完成（第八块，
+   2026-12-04 晚间）：`Wle` 有限初段（后继数 ≤ `n` 的 `W_{α+1}` 树）、
+   `otWle_succ`（`otWle (n+1) = otWle n + otV (n+1)`，经 `Sum.Lex`
+   的 `RelIso` 与 `Ordinal.type_sum_lex`）、`otWle_le_pow_succ`
+   （`otWle n ≤ β^(n+1)`，非严格界——序数加法非右严格单调，
+   严格性来自 `β^(n+1) < β^ω`）、`otW_eq_iSup_otWle`（`ot(W_{α+1})
+   = ⨆ n, otWle n`，经 `le_of_forall_lt`、`typein_surj` 与
+   `typein_le_otWle`）、`iSup_otWle_eq_opow`（`⨆ n, otWle n = β^ω`，
+   经 `Ordinal.opow_limit` 与 `Ordinal.opow_lt_opow_iff_right`）。
+   下一步做极限公式 `ot(W_γ) = lim ot(W_{γ(n)+1})`（经 `V_n`＝根后继
    标号为 `γ(n)` 的树，`T ↦ T_y` 为到 `W_{γ(n)}` 的序同构），
    再组装 `ot(W_γ) = ω ^ (ω ^ γ)`（或先证 `W_3` 特例
    `ot(W_3) = ω ^ (ω ^ 3)`）。诱导分拆（凸分拆、`Δ_x(D)`）属砖 3
@@ -327,6 +335,43 @@
   `Order.add_one_le_of_lt`、`add_le_add`，`Ordinal.zero_le` 不存在。
 - 数学意义：`ot(V_n) = β^n` 与 `β > 1` 齐全；下一步是 `ot(W_{α+1})`
   的 sup 组装 `⨆ n, ∑_{k≤n} β^k = β^ω`。
+
+### 砖 2（进行中，第八块已完成，2026-12-04 晚间）
+已证（`Erdos592/WOrderSucc.lean` 的 `WSuccType` 节，全部已编译＋已审计）：
+- `Wle`：`W_{α+1}` 中后继数 ≤ `n` 的有限初段；
+  `wleIsWellOrder`（沿单射传输）、`otWle`（其序型）；
+  `otV_zero` / `otWle_zero`（空初段序型为 0）。
+- `wlt_succ_iff'` / `wlt_of_length_lt` / `not_wlt_of_length_lt` /
+  `wlt_iff_of_length_eq`：后继数比较决定 `WLT`（严格情形）或
+  等长时退化为同层字典序。
+- `otWle_succ`：`otWle (n+1) = otWle n + otV (n+1)`（`Sum.Lex` 的
+  `RelIso`：长段在左、恰 `n+1` 个后继的树在右；`Ordinal.type_sum_lex`；
+  末尾须显式 `calc` 闭合，`rw` 的可约 `rfl` 展不开 `otWle` 定义）。
+- `otV_le_otWle`、`otWle_le_pow_succ`：`otWle n ≤ β^(n+1)`（非严格
+  界；序数加法非右严格单调，`1 + ω = 2 + ω` 为反例，故严格性
+  留给 `β^(n+1) < β^ω`）；`otWle_lt_succ`（严格递增，`otV (n+1) > 0`）。
+- `typein_le_otWle`：`typein r T ≤ otWle (T.children.length)`（初段
+  的 `Subrel` 嵌入；陈述中 `typein` 须用 `@` 显式传
+  `wlt_isWellOrder` 实例，因陈述时 TC 尚无实例）。
+- `otWle_le_otW`、`otW_eq_iSup_otWle`：`ot(W_{α+1}) = ⨆ n, otWle n`
+  （`≤` 向经 `le_of_forall_lt` + `Ordinal.typein_surj`；
+  `type_le_of_forall_typein_lt` 已删——`o.ToType` 是 `o.out.α` 而非
+  `{x // x < o}`，`⟨typein, h⟩` 的构造不成立）。
+- `iSup_otWle_eq_opow`：`⨆ n, otWle n = β^ω`（`≤` 向经
+  `otWle_le_pow_succ` 与 `Ordinal.opow_lt_opow_iff_right`；
+  `≥` 向经 `Ordinal.opow_limit` 与 `otV_pow`）。
+- `otW_succ`：`ot(W_{α+1}) = (ot W_α)^ω`（Schipperus 引理
+  `lemm-ordertype` 的后继情形）。
+- 技术点：本 Mathlib 无 `Ordinal.sum`（`Finset.sum` 亦不可用，序数
+  加法非交换，无 `AddCommMonoid Ordinal`），故 sup 组装走
+  `otWle` / `iSup` 路线而非有限和；`Sum.Lex` 构造子为
+  `inl` / `inr` / `sep`；`congrArg Subtype.val` 在 `RelEmbedding`
+  的 `inj'` 里会被预期类型误导（合一取 `R.1` 而非目标子型元素），
+  须先以显式类型注解锁定等式两端再 `Subtype.mk.injEq` 拆解；
+  `Ordinal.typein` 在定理陈述里须显式传实例；`zero_le` 无显式参数。
+- 数学意义：后继公式已证；下一步是极限公式
+  `ot(W_γ) = lim ot(W_{γ(n)+1})`，再组装 `ot(W_γ) = ω ^ (ω ^ γ)`
+  （或先 `W_3`）。
 
 ### 砖 2（进行中，第六块已完成，2026-12-04 晚间）
 已证（`Erdos592/WOrderSucc.lean` 的 `V` 节，全部已编译＋已审计）：
