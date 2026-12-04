@@ -16,8 +16,9 @@ here as a path dependency on the local clone — see `lakefile.toml`):
   one small colour; identified with the cardinal form by
   formal-conjectures' own `ordinalMultiColorRamsey_one_iff_ordinalCardinalRamsey`.
 * `OrdinalRamsey α α 3` — blue side: a blue clique of *order type* 3.
-  NOT bridged here yet: it needs a `typeLT {x, y, z} = 3` lemma
-  (order type of an explicit 3-element set), which is follow-up work.
+  Bridged here via `typeLT_three_of_card_three` /
+  `card_three_of_typeLT_three` (order type vs. cardinality of a finite
+  set, through `Ordinal.card_type` and `Ordinal.card_eq_ofNat`).
 
 The bridge proved here is statement-level: it identifies our
 `PartitionRel` with the independent formal-conjectures encodings, so
@@ -100,5 +101,56 @@ theorem partitionRel_iff_ordinalMultiColorRamsey_one (α : Ordinal.{u}) :
     PartitionRel α ↔ OrdinalMultiColorRamsey α α 3 1 :=
   (partitionRel_iff_ordinalCardinalRamsey α).trans
     (ordinalMultiColorRamsey_one_iff_ordinalCardinalRamsey α α 3).symm
+
+/-- The order type of a set of cardinality `n` is `n` (via
+`Ordinal.card_type`: the cardinal of an order type is the cardinal of
+the underlying type). -/
+theorem typeLT_eq_of_card_eq {α : Ordinal.{u}} {s : Set α.ToType} {n : ℕ}
+    (hcard : #s = n) : typeLT s = n := by
+  rw [← Ordinal.card_eq_nat, Ordinal.card_type]
+  exact hcard
+
+/-- A set of order type `n` has cardinality `n`. -/
+theorem card_eq_of_typeLT_eq {α : Ordinal.{u}} {s : Set α.ToType} {n : ℕ}
+    (htype : typeLT s = n) : #s = n := by
+  have hct : (typeLT s).card = #s := Ordinal.card_type _
+  rw [htype] at hct
+  have hn : (n : Ordinal).card = n := Ordinal.card_eq_nat.mpr rfl
+  rw [hn] at hct
+  exact hct.symm
+
+/-- The order type of a 3-element set is `3`. -/
+theorem typeLT_three_of_card_three {α : Ordinal.{u}} {s : Set α.ToType}
+    (hcard : #s = 3) : typeLT s = 3 := by
+  rw [← Ordinal.card_eq_ofNat, Ordinal.card_type]
+  exact hcard
+
+/-- A set of order type `3` has cardinality `3`. -/
+theorem card_three_of_typeLT_three {α : Ordinal.{u}} {s : Set α.ToType}
+    (htype : typeLT s = 3) : #s = 3 := by
+  have hct : (typeLT s).card = #s := Ordinal.card_type _
+  rw [htype] at hct
+  have h3 : (3 : Ordinal).card = 3 := Ordinal.card_eq_ofNat.mpr rfl
+  rw [h3] at hct
+  exact hct.symm
+
+/-- Our partition relation is formal-conjectures' ordinal form
+`OrdinalRamsey α α 3` — the blue side asks for a blue clique of
+order type `3` rather than cardinality `3`. -/
+theorem partitionRel_iff_ordinalRamsey (α : Ordinal.{u}) :
+    PartitionRel α ↔ OrdinalRamsey α α 3 := by
+  constructor
+  · intro h red blue hcompl
+    obtain ⟨s, hclique, htype⟩ | ⟨x, y, z, hxy, hxz, hyz, axy, axz, ayz⟩ :=
+      h red blue hcompl
+    · exact Or.inl ⟨s, hclique, htype⟩
+    · obtain ⟨hc, hcard⟩ :=
+        blue_triangle_is_clique_card_three hxy hxz hyz axy axz ayz
+      exact Or.inr ⟨{x, y, z}, hc, typeLT_three_of_card_three hcard⟩
+  · intro h red blue hcompl
+    obtain ⟨s, hclique, htype⟩ | ⟨s, hclique, htype⟩ := h red blue hcompl
+    · exact Or.inl ⟨s, hclique, htype⟩
+    · exact Or.inr (blue_clique_card_three_to_triangle hclique
+        (card_three_of_typeLT_three htype))
 
 end Erdos592

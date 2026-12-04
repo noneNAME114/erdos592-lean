@@ -3,11 +3,19 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-04 上午）
+## 当前状态（2026-12-04 中午）
 
-- **当前砖：砖 1（分拆关系基础 API）—— 进行中，接近完成。**
-- `lake build` 全绿；`Audit.lean` 十条声明全部审计为
+- **当前砖：砖 1（分拆关系基础 API）—— 已完成。**
+- `lake build` 全绿；`Audit.lean` 十五条声明全部审计为
   `[propext, Classical.choice, Quot.sound]`，无 sorryAx。
+- **砖 1 收尾（2026-12-04 中午）**：第三种编码的对位桥
+  `partitionRel_iff_ordinalRamsey`（`OrdinalRamsey α α 3`）已证。
+  关键引理是有限集的序型–基数互换：`typeLT_eq_of_card_eq` /
+  `card_eq_of_typeLT_eq`（一般 `n`，经 `Ordinal.card_type`＋
+  `Ordinal.card_eq_nat`）与 3 元特例 `typeLT_three_of_card_three` /
+  `card_three_of_typeLT_three`（经 `Ordinal.card_eq_ofNat`）。
+  技术点：`Cardinal.ord_cardinalMk` 要求 `IsRegularCardinalOrder`
+  实例，`↥s` 上没有——此路不通，改用 `card_type` 路线。
 - **CI 修复（2026-12-04，主线 Muse 处理）**：CI 运行 #2（提交 8633f39）失败——
   formal_conjectures 依赖写的是本机绝对路径，GitHub runner 上不存在，`lake exe
   cache get` 第一步即报错（证明本身无误，本地构建＋审计全绿）。已改为**相对路径**
@@ -77,19 +85,29 @@
   两边 Mathlib 钉死同一提交 0df444a3，无版本冲突；只 import 了
   `FormalConjecturesForMathlib` 的两个定义文件，绝不碰 FC 的
   `592.lean`（其 `answer` 是 sorry 占位）。
+
+### 砖 1（续，第三编码桥，2026-12-04 中午）—— 砖 1 收尾
+已证（`Erdos592/Bridge.lean`，全部已编译＋已审计）：
+- `typeLT_eq_of_card_eq` / `card_eq_of_typeLT_eq`：一般 `n` 的
+  有限集序型–基数互换（`Ordinal.card_type`＋`Ordinal.card_eq_nat`）。
+- `typeLT_three_of_card_three` / `card_three_of_typeLT_three`：
+  3 元特例（`Ordinal.card_eq_ofNat` 处理字面量 `3`）。
+- `partitionRel_iff_ordinalRamsey`：`PartitionRel α ↔
+  OrdinalRamsey α α 3`。至此 FC 三种编码的对位桥齐全，**砖 1 完成**。
+  下一步进入砖 2（`W_α` 树系）。
 - 技术备注：`Mathlib.Data.Set.Card` 需显式 import，否则 `Set.encard` /
   `Set.encard_eq_three` / `Set.toENat_cardinalMk` 不可见；
   `(1 : Cardinal) + 1 + 1 = 3` 需 `norm_num`（`simp` 无进展），
   须 `import Mathlib.Tactic.NormNum`；`(3 : Cardinal).toENat = 3` 由
   `simp`（`Cardinal.toENat_ofNat`）闭合。
 
-## 下一步（砖 1 剩余）
-1. **第三种编码的对位桥**（`OrdinalRamsey α α 3`，蓝边为序型 3 的团）：
-   只差一条引理 `typeLT {x, y, z} = 3`（三元显式集的序型）及其逆向
-   （由 `typeLT s = 3` 得 `#s = 3`；Mathlib 里未找到现成的
-   `card_typeLT`，需从 `typeLT` 的定义或 `enum` 入手）。
-   完成后砖 1 即可收尾。
-2. 砖 1 完成后进入砖 2（`W_α` 树系、Seq 集、诱导分拆）。
+## 下一步（砖 2）
+1. 砖 2（`W_α` 树系、Seq 集、诱导分拆）：定义＋基本引理。Mathlib 托底
+   零–部分，难度高——是 Schipperus 机器的第一件大定义工作，先从
+   `W_α` 的定义与最基本的结构引理起步（论文一与 Schipperus 原稿
+   countable.tex 对照）。
+2. 砖 1 全部内容已收尾；三编码桥齐全后，`Erdos592GammaThree` 的
+   证明最终也将同时结算 formal-conjectures 形式的 Erdős 592（`β = ω^3`）。
 
 ## 阻塞点
 - 无。砖 1 易案与弱单调性一次通过，无数学阻塞。

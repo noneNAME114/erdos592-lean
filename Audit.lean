@@ -10,7 +10,8 @@ import Erdos592.Bridge
 -- monotonicity (a red `α`-set contains a red `β`-set for `β ≤ α`),
 -- infinite Ramsey on `ℕ`, Chang's positive case `PartitionRel ω`,
 -- and the bridge to the formal-conjectures encodings
--- (`OrdinalCardinalRamsey α α 3` and `OrdinalMultiColorRamsey α α 3 1`).
+-- (`OrdinalCardinalRamsey α α 3`,
+-- `OrdinalMultiColorRamsey α α 3 1`, and `OrdinalRamsey α α 3`).
 -- Expected: exactly [propext, Classical.choice, Quot.sound] for each.
 #print axioms Erdos592.partitionRel_iff_partitionRelColoring
 #print axioms Erdos592.partitionRel_zero
@@ -22,3 +23,8 @@ import Erdos592.Bridge
 #print axioms Erdos592.partitionRel_omega
 #print axioms Erdos592.partitionRel_iff_ordinalCardinalRamsey
 #print axioms Erdos592.partitionRel_iff_ordinalMultiColorRamsey_one
+#print axioms Erdos592.typeLT_eq_of_card_eq
+#print axioms Erdos592.card_eq_of_typeLT_eq
+#print axioms Erdos592.typeLT_three_of_card_three
+#print axioms Erdos592.card_three_of_typeLT_three
+#print axioms Erdos592.partitionRel_iff_ordinalRamsey
