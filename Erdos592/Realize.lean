@@ -255,9 +255,7 @@ theorem exists_succStep_realizing {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     · omega) hMemJ
   refine ⟨Xi, Xj, ⟨F, Lbl, φi, φj⟩, rfl, hlegal, hexact, ?_, ?_⟩
   · rw [hXi]
-    rfl
   · rw [hXj]
-    rfl
 
 end SuccStepRealize
 
