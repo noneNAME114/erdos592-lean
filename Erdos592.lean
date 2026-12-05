@@ -14,6 +14,7 @@ import Erdos592.Phi
 import Erdos592.PlayLedger
 import Erdos592.Completion
 import Erdos592.GameIter
+import Erdos592.Realize
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -95,7 +96,14 @@ state, conditional on a step-availability oracle (the step's label must
 be recovered from the region's `X`-data at the new node — the brick-6
 residual, carried as an explicit hypothesis), plus the (C2) collapse and
 the initial state. See `Erdos592/GameIter.lean`.
-Brick 7 (next): discharge the step oracle (successor-node realisability
-for general `X`-sets) and assemble `Erdos592GammaThree`.
+Brick 7 (part 3, in progress): successor-node realisability for the
+step oracle — child `Seq` sets are pairwise disjoint, any admissible
+label shape at a successor node is realised by an `X`-set, and with
+room (children count above bound plus capacities) every legal focus
+datum admits a legal exact focus step with recovered labels. See
+`Erdos592/Realize.lean`. The oracle itself is still open: the leaf
+case and the room invariant need a design decision (see `PROGRESS.md`).
+Brick 7 (next): discharge the step oracle and assemble
+`Erdos592GammaThree`.
 -/
 

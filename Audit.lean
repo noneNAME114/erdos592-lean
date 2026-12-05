@@ -14,6 +14,7 @@ import Erdos592.Phi
 import Erdos592.PlayLedger
 import Erdos592.Completion
 import Erdos592.GameIter
+import Erdos592.Realize
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -598,3 +599,15 @@ import Erdos592.GameIter
 #print axioms Erdos592.IterState.complete_collapse
 #print axioms Erdos592.IterState.initial
 #print axioms Erdos592.IterState.initial_inv
+#print axioms Erdos592.pairwise_lt_append_disjoint
+#print axioms Erdos592.seq_disjoint_of_getElem?
+#print axioms Erdos592.seq_disjoint_of_mem_children
+#print axioms Erdos592.seq_disjoint_of_children_get
+#print axioms Erdos592.exists_succDelta_eq
+#print axioms Erdos592.succStepLabelI
+#print axioms Erdos592.succStepLabelJ
+#print axioms Erdos592.succStepLabelI_card
+#print axioms Erdos592.succStepLabelJ_card
+#print axioms Erdos592.succStepLabelI_max
+#print axioms Erdos592.succStepLabelJ_max
+#print axioms Erdos592.exists_succStep_realizing

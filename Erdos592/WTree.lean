@@ -265,4 +265,118 @@ theorem mem_WSetH {fund : Ordinal.{u} → ℕ → Ordinal.{u}} {γ : Ordinal.{u}
     T ∈ WSetH fund γ H ↔ MemW fund γ T ∧ ↑T.Seq ⊆ H :=
   Iff.rfl
 
+section SeqDisjoint
+
+/-- Cross-block disjointness: in a pairwise-increasing concatenation,
+the two blocks share no value — a value in both would be strictly
+smaller than itself. -/
+theorem pairwise_lt_append_disjoint {l₁ l₂ : List ℕ}
+    (h : (l₁ ++ l₂).Pairwise (· < ·)) :
+    Disjoint l₁.toFinset l₂.toFinset := by
+  rw [Finset.disjoint_left]
+  intro v hv1 hv2
+  rw [List.mem_toFinset] at hv1 hv2
+  exact absurd ((List.pairwise_append.mp h).2.2 v hv1 v hv2) (lt_irrefl v)
+
+/-- The core induction: distinct positions of a children list have
+disjoint terminal sets, whenever the whole terminal list is pairwise
+increasing. Positions are named by `getElem?`, so the induction can
+split on the head: the head block is disjoint from every later block
+by the cross fact of `List.pairwise_append`, and the tail case is the
+induction hypothesis. -/
+theorem seq_disjoint_of_getElem? {cs : List WTree.{u}}
+    (h : (cs.flatMap WTree.terminals).Pairwise (· < ·))
+    {i j : ℕ} (hne : i ≠ j) {a b : WTree.{u}}
+    (ha : cs[i]? = some a) (hb : cs[j]? = some b) :
+    Disjoint a.Seq b.Seq := by
+  induction cs generalizing i j with
+  | nil => simp at ha
+  | cons c cs ih =>
+    rw [List.flatMap_cons] at h
+    obtain ⟨-, htail, hcross⟩ := List.pairwise_append.mp h
+    cases i with
+    | zero =>
+      rw [List.getElem?_cons_zero] at ha
+      obtain rfl : c = a := Option.some.inj ha
+      cases j with
+      | zero => exact absurd rfl hne
+      | succ j' =>
+        rw [List.getElem?_cons_succ] at hb
+        have hbmem : b ∈ cs := List.mem_of_getElem? hb
+        have hsub : List.Sublist b.terminals (cs.flatMap WTree.terminals) := by
+          have h1 := (List.singleton_sublist.mpr hbmem).flatMap WTree.terminals
+          simpa using h1
+        rw [Finset.disjoint_left]
+        intro v hv1 hv2
+        simp only [WTree.Seq, List.mem_toFinset] at hv1 hv2
+        exact absurd (hcross v hv1 v (hsub.subset hv2)) (lt_irrefl v)
+    | succ i' =>
+      cases j with
+      | zero =>
+        rw [List.getElem?_cons_zero] at hb
+        obtain rfl : c = b := Option.some.inj hb
+        rw [List.getElem?_cons_succ] at ha
+        have hamem : a ∈ cs := List.mem_of_getElem? ha
+        have hsub : List.Sublist a.terminals (cs.flatMap WTree.terminals) := by
+          have h1 := (List.singleton_sublist.mpr hamem).flatMap WTree.terminals
+          simpa using h1
+        rw [Finset.disjoint_left]
+        intro v hv1 hv2
+        simp only [WTree.Seq, List.mem_toFinset] at hv1 hv2
+        exact absurd (hcross v hv2 v (hsub.subset hv1)) (lt_irrefl v)
+      | succ j' =>
+        rw [List.getElem?_cons_succ] at ha hb
+        exact ih htail (fun hij => hne (congrArg Nat.succ hij)) ha hb
+
+/-- Distinct children of a `W`-tree have disjoint `Seq` sets: the
+terminal values increase strictly from left to right, so no value can
+sit under two different children. This is the remaining hard core of
+brick 6 (part 3) — the infrastructure the recovery bridge needs in
+order to realise a prescribed label by an `X`-set. -/
+theorem seq_disjoint_of_mem_children {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {γ : Ordinal.{u}} {T : WTree.{u}} (hT : MemW fund γ T)
+    {c₁ c₂ : WTree.{u}} (h₁ : c₁ ∈ T.children) (h₂ : c₂ ∈ T.children)
+    (hne : c₁ ≠ c₂) : Disjoint c₁.Seq c₂.Seq := by
+  cases T with
+  | node α d cs =>
+    cases cs with
+    | nil => simp at h₁
+    | cons c cs' =>
+      have hpair : ((c :: cs').flatMap WTree.terminals).Pairwise (· < ·) := by
+        have h2 := hT.2
+        rw [WTree.terminals_node_cons] at h2
+        exact h2
+      obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp h₁
+      obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp h₂
+      have hij : i ≠ j := by
+        intro hij
+        subst hij
+        rw [hi] at hj
+        exact hne (Option.some.inj hj)
+      exact seq_disjoint_of_getElem? hpair hij hi hj
+
+/-- The index form used by the realisation lemma: the children at two
+distinct indices have disjoint `Seq` sets. -/
+theorem seq_disjoint_of_children_get {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {γ : Ordinal.{u}} {T : WTree.{u}} (hT : MemW fund γ T)
+    {i j : ℕ} (hi : i < T.children.length) (hj : j < T.children.length)
+    (hne : i ≠ j) :
+    Disjoint (T.children.get ⟨i, hi⟩).Seq (T.children.get ⟨j, hj⟩).Seq := by
+  cases T with
+  | node α d cs =>
+    cases cs with
+    | nil => simp at hi
+    | cons c cs' =>
+      have hpair : ((c :: cs').flatMap WTree.terminals).Pairwise (· < ·) := by
+        have h2 := hT.2
+        rw [WTree.terminals_node_cons] at h2
+        exact h2
+      have hi' : (c :: cs')[i]? = some ((c :: cs').get ⟨i, hi⟩) :=
+        List.getElem?_eq_getElem hi
+      have hj' : (c :: cs')[j]? = some ((c :: cs').get ⟨j, hj⟩) :=
+        List.getElem?_eq_getElem hj
+      exact seq_disjoint_of_getElem? hpair hne hi' hj'
+
+end SeqDisjoint
+
 end Erdos592

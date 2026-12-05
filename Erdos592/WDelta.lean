@@ -38,6 +38,7 @@ nodes) and the reconstruction proposition ("`Δ` determines `G`,
 -/
 
 import Erdos592.WTree
+import Erdos592.WOrderSucc
 import Mathlib.SetTheory.Ordinal.Arithmetic
 import Mathlib.Data.Finset.Max
 
@@ -447,5 +448,77 @@ theorem deltaLabel_subset_FullSet {X : Finset ℕ} {T x : WTree.{u}}
   exact ⟨x, h, hn⟩
 
 end DeltaLabel
+
+section SuccRealize
+
+/-- Any admissible label shape at a successor node is realised by some
+`X`-set: the label must contain the terminal index and sit inside the
+index range. The realising set is the image, under a choice of one
+terminal value per named child, of the named indices. The load-bearing
+fact is that distinct children have disjoint `Seq` sets
+(`seq_disjoint_of_children_get`), so hitting one child never
+accidentally hits another. -/
+theorem exists_succDelta_eq {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {δ : Ordinal.{0}} {S : WTree.{0}} (hS : MemW fund (δ + 1) S)
+    {D : Finset ℕ} (hDsub : D ⊆ Finset.range S.children.length)
+    (hDlast : S.children.length - 1 ∈ D) :
+    ∃ X : Finset ℕ, succDelta X S = D := by
+  classical
+  obtain ⟨cs, hne, rfl, hch⟩ := memW_succ hS
+  have hL : 0 < cs.length := List.length_pos_of_ne_nil hne
+  have hDsub' : D ⊆ Finset.range cs.length := hDsub
+  have hDlast' : cs.length - 1 ∈ D := hDlast
+  have hchildSeq : ∀ i (hi : i < cs.length),
+      ((cs.get ⟨i, hi⟩).Seq).Nonempty := by
+    intro i hi
+    have hmem : MemW fund δ (cs.get ⟨i, hi⟩) :=
+      hch _ (List.getElem_mem hi)
+    obtain ⟨n, hn⟩ := List.exists_mem_of_ne_nil _
+      (terminals_nonempty hmem.1)
+    exact ⟨n, List.mem_toFinset.mpr hn⟩
+  have hex : ∀ i : ℕ, ∃ s, ∀ (hi : i < cs.length) (hD : i ∈ D),
+      s ∈ (cs.get ⟨i, hi⟩).Seq := by
+    intro i
+    by_cases hi : i < cs.length
+    · by_cases hD : i ∈ D
+      · obtain ⟨s, hs⟩ := hchildSeq i hi
+        exact ⟨s, fun _ _ => hs⟩
+      · exact ⟨0, fun _ hD' => absurd hD' hD⟩
+    · exact ⟨0, fun hi' _ => absurd hi' hi⟩
+  choose s hs using hex
+  refine ⟨(D.filter (fun i => i < cs.length - 1)).image s, ?_⟩
+  ext i
+  rw [mem_succDelta_iff]
+  constructor
+  · rintro (⟨j, hji, hg⟩ | hlast)
+    · have hg' : ((cs.get j).Seq ∩
+          (D.filter (fun i => i < cs.length - 1)).image s).Nonempty := hg
+      obtain ⟨v, hv⟩ := hg'
+      obtain ⟨hvSeq, hvX⟩ := Finset.mem_inter.mp hv
+      obtain ⟨k, hk, hks⟩ := Finset.mem_image.mp hvX
+      have hkD : k ∈ D := (Finset.mem_filter.mp hk).1
+      have hkL1 : k < cs.length - 1 := (Finset.mem_filter.mp hk).2
+      have hkL : k < cs.length := by omega
+      have hkj : k = (j : ℕ) := by
+        by_contra hne'
+        exact (Finset.disjoint_left.mp
+          (seq_disjoint_of_children_get hS hkL j.isLt hne'))
+          (hks ▸ hs k hkL hkD) hvSeq
+      rw [← hji, ← hkj]
+      exact hkD
+    · rw [hlast]
+      exact hDlast'
+  · intro hiD
+    have hiL : i < cs.length := Finset.mem_range.mp (hDsub' hiD)
+    by_cases hlast : i = cs.length - 1
+    · exact Or.inr hlast
+    · have hiL1 : i < cs.length - 1 := by omega
+      refine Or.inl ⟨⟨i, hiL⟩, rfl, ?_⟩
+      refine ⟨s i, Finset.mem_inter.mpr ⟨?_, ?_⟩⟩
+      · exact hs i hiL hiD
+      · rw [Finset.mem_image]
+        exact ⟨i, Finset.mem_filter.mpr ⟨hiD, hiL1⟩, rfl⟩
+
+end SuccRealize
 
 end Erdos592
