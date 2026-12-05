@@ -23,7 +23,13 @@ iteration run:
   the region's own `X`-data;
 * `Reachable`: every created position is a position of the tree;
 * `DataAvailable`: the table carries `σ`-compatible focus data at every
-  position of the tree (the (S5) attachment, as a global hypothesis).
+  non-leaf position of the tree (the (S5) attachment, as a global
+  hypothesis). Leaf positions are exempt — a focus datum's label lies
+  in `1 … 3` while a leaf is labelled `0` — and are built by leaf steps
+  (`IterState.LeafStep`), not by focus steps. The unweakened form was
+  unsatisfiable for a genuine `W_3` tree (every such tree has a leaf
+  position, `exists_leaf_atPath`); the repair below is what makes the
+  invariants satisfiable.
 
 One step is available at an unfinished state modulo the recovery
 content: the (EXT) step's label must equal the `Δ`-label recovered from
@@ -136,9 +142,11 @@ theorem memW_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
 
 /-- Every `W`-tree has a leaf position: a position whose node is labelled
 `0`. The first-child path down from the root reaches one — a successor
-node has a nonempty child list, a limit node a single child — so the
-leaf obstruction to `DataAvailable` (see `IterState.not_inv`) is not an
-artefact of a bad example: it is present in every genuine `W_3` tree. -/
+node has a nonempty child list, a limit node a single child — so a leaf
+position is present in every genuine `W_3` tree. Leaf positions are
+therefore exempt from the `DataAvailable` invariant (a focus datum's
+label lies in `1 … 3`) and are built by separately legislated leaf
+steps (`IterState.LeafStep`), not by focus steps. -/
 theorem exists_leaf_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
     {γ : Ordinal.{u}} {T : WTree.{u}} (h : IsWTree fund γ T) :
     ∃ q n, T.atPath q = some n ∧ n.label = 0 := by
@@ -546,7 +554,7 @@ def IterState.Inv (G : IterState) : Prop :=
   G.TreeLinked ∧
   G.build.PrefixClosed ∧
   G.build.ChildrenInitial ∧
-  (∀ q n, G.region.tree.atPath q = some n →
+  (∀ q n, G.region.tree.atPath q = some n → n.label ≠ 0 →
     ∃ F : FocusData, G.tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
       (F.label : Ordinal) = n.label)
 
@@ -569,10 +577,11 @@ noncomputable def IterState.step (G : IterState) (p : List ℕ) (F : FocusData)
   htree := G.htree
 
 /-- One game step, as a relation: the designated position is the next
-slot of a created parent with positive quota; the table supplies
-`σ`-compatible focus data there; the focus step is legal and exact;
-and the step's label is recovered from the region's `X`-data at the
-new node — the brick-6 residual, carried here as an explicit
+slot of a created parent with positive quota; the node there is not a
+leaf (leaf positions take `IterState.LeafStep` instead); the table
+supplies `σ`-compatible focus data there; the focus step is legal and
+exact; and the step's label is recovered from the region's `X`-data at
+the new node — the brick-6 residual, carried here as an explicit
 hypothesis. -/
 def IterState.Step (G G' : IterState) : Prop :=
   ∃ p F Tp nq,
@@ -580,6 +589,7 @@ def IterState.Step (G G' : IterState) : Prop :=
     G.build.IsDesignated (p ++ [G.build.nextSlot p]) ∧
     G.tab (p ++ [G.build.nextSlot p]) = some F ∧ F.Legal ∧
     G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+    nq.label ≠ 0 ∧
     F.pos.1 = nq ∧
     Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound ∧
     (↑Tp.label.Δi : Set ℕ) =
@@ -587,6 +597,39 @@ def IterState.Step (G G' : IterState) : Prop :=
     (↑Tp.label.Δj : Set ℕ) =
       deltaLabel G.fund (G.region.Xj (p ++ [G.build.nextSlot p])) nq ∧
     G' = G.step p F Tp nq
+
+/-- One leaf step, from the step data: the designated position `q` is
+the next slot of the created parent `p`, and the node `nq` there is a
+terminal node `WTree.node 0 (some n) []`. No focus data is consulted —
+a leaf admits none — so the strong play is extended by the leaf label
+`SimLabel.leafLabel n`, the build creates `q` with quota `0`, the
+region records the leaf label at `q`, and the ledger takes the
+corresponding focus step with the empty new obligation `(0, 0)` (the
+paper §2.4 terminal case; `Region.exact_leaf` forces the label form). -/
+noncomputable def IterState.leafStep (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) : IterState where
+  play := ⟨(G.strong.extendLeaf nq (SimLabel.leafLabel n)).play,
+    ledgerStep G.play.entries (G.region.labelAt p) (G.build.quota p - 1)
+      0 0⟩
+  strong := G.strong.extendLeaf nq (SimLabel.leafLabel n)
+  build := G.build.create p (p ++ [G.build.nextSlot p]) 0
+  region := { G.region with lab := Function.update G.region.lab
+    (p ++ [G.build.nextSlot p]) (some (SimLabel.leafLabel n)) }
+  tab := G.tab
+  fund := G.fund
+  hfund := G.hfund
+  htree := G.htree
+
+/-- One leaf step, as a relation: the designated position is the next
+slot of a created parent with positive quota, and the node there is a
+terminal node. -/
+def IterState.LeafStep (G G' : IterState) : Prop :=
+  ∃ p n nq,
+    p ∈ G.build.created ∧ 0 < G.build.quota p ∧
+    G.build.IsDesignated (p ++ [G.build.nextSlot p]) ∧
+    G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+    nq = WTree.node 0 (some n) [] ∧
+    G' = G.leafStep p n nq
 
 end IterStateDef
 
@@ -879,17 +922,158 @@ step. -/
 theorem IterState.step_of_step {G G₂ : IterState} (hG : G.Inv)
     (hstep : IterState.Step G G₂) :
     PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
-  obtain ⟨p, F, Tp, nq, hp, hqpos, hdes, htab, hF, hat, hFpos,
+  obtain ⟨p, F, Tp, nq, hp, hqpos, hdes, htab, hF, hat, hnq, hFpos,
     hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩ := hstep
   have hInv := hG
   obtain ⟨-, -, -, -, -, -, -, -, hData⟩ := hInv
-  obtain ⟨F', htab', -, -, hFlabel'⟩ := hData _ _ hat
+  obtain ⟨F', htab', -, -, hFlabel'⟩ := hData _ _ hat hnq
   have hFeq : F' = F := Option.some.inj (htab'.symm.trans htab)
   rw [hFeq] at hFlabel'
   have hTp' : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound :=
     ⟨hTpD, hTpL, hTpE⟩
   exact IterState.step_ledgerStep hG hp hqpos hdes htab hF hat hFpos
     hFlabel' hTp' hrecI hrecJ
+
+/-- One leaf step preserves every invariant and takes a ledger step.
+The step data: the designated position is the next slot of a created
+parent with positive quota, and the node there is a terminal node. The
+ledger books the empty new obligation `(0, 0)`; the strong play is
+extended by the leaf label; the region records the leaf label, which
+is exact by `deltaLabel_leaf`; and the weakened `DataAvailable` is
+kept — the new position is a leaf, so it is exempt, and every other
+position keeps its old datum. -/
+theorem IterState.leafStep_ledgerStep {G : IterState} {p : List ℕ} {n : ℕ}
+    {nq : WTree.{0}}
+    (hG : G.Inv)
+    (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
+    (_hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (hnq : nq = WTree.node 0 (some n) []) :
+    PlayState.LedgerStep G.play (G.leafStep p n nq).play ∧
+      (G.leafStep p n nq).Inv := by
+  obtain ⟨hWF, _hPlay, hSI, hLink, hExact, hTree, hPre, hChild, hData⟩ := hG
+  have hpq : p ≠ p ++ [G.build.nextSlot p] := by
+    intro h
+    have h1 := congrArg List.length h
+    simp only [List.length_append, List.length_singleton] at h1
+    omega
+  have hqnot : p ++ [G.build.nextSlot p] ∉ G.build.created :=
+    G.build.nextSlot_not_mem p
+  obtain ⟨np, hatp, hchp⟩ := hTree p hp
+  have hα : G.region.labelAt p = np.label := Region.labelAt_of_atPath hatp
+  have hβlabel : G.region.labelAt (p ++ [G.build.nextSlot p]) = nq.label :=
+    Region.labelAt_of_atPath hat
+  have hmem0 : (G.region.labelAt p, G.build.quota p) ∈ G.play.entries := by
+    have hpair : (G.region.labelAt p, G.build.quota p) ∈
+        G.build.posEntries G.region := by
+      show (G.region.labelAt p, G.build.quota p) ∈
+        (Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+          (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val))
+      exact Multiset.mem_map.mpr ⟨p, by
+        rw [Multiset.mem_filter, Finset.mem_val]
+        exact ⟨hp, hqpos⟩, rfl⟩
+    have h1 : (G.region.labelAt p, G.build.quota p) ∈ G.play.posEntries := by
+      rw [hLink]; exact hpair
+    exact (Multiset.mem_filter.mp h1).1
+  have hα3 : np.label ≤ 3 := by
+    have hwf : G.region.labelAt p ≤ 3 := (hWF _ hmem0).1
+    rwa [hα] at hwf
+  -- The parent is not a leaf: it still has quota, hence a successor
+  -- left to create, while a label-`0` node has no children at all.
+  have hplabel : np.label ≠ 0 := by
+    intro h0
+    obtain ⟨m, hm⟩ := memW_zero (h0 ▸ memW_atPath G.htree hatp)
+    have hcl : np.children.length = 0 := by
+      rw [hm]; rfl
+    omega
+  have h0lt : (0 : Ordinal.{0}) < np.label :=
+    lt_of_le_of_ne zero_le (Ne.symm hplabel)
+  have hβ3 : (0 : Ordinal.{0}) ≤ 3 := le_of_lt (lt_of_lt_of_le h0lt hα3)
+  have hβ0 : (0 : Ordinal.{0}) = 0 → (0 : ℕ) = 0 := fun _ => rfl
+  have hr1 : G.build.quota p - 1 + 1 = G.build.quota p := by omega
+  have hmem : (G.region.labelAt p, G.build.quota p - 1 + 1) ∈ G.play.entries := by
+    rw [hr1]; exact hmem0
+  have hledger : PlayState.LedgerStep G.play (G.leafStep p n nq).play := by
+    refine ⟨G.region.labelAt p, (0 : Ordinal.{0}), G.build.quota p - 1, 0,
+      hmem, ?_, hβ3, hβ0, rfl⟩
+    rw [hα]
+    exact h0lt
+  refine ⟨hledger, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact PlayState.ledgerStep_wf hledger hWF
+  · exact G.strong.extendLeaf_preserves nq (SimLabel.leafLabel n) hSI
+  · have hA := PlayState.posEntries_step G.play (α := G.region.labelAt p)
+      (β := (0 : Ordinal.{0})) (r := G.build.quota p - 1) (qq := 0)
+    have hB := BuildState.posEntries_create G.region G.build
+      (p := p) (q := p ++ [G.build.nextSlot p]) (qq := 0)
+      (r := G.build.quota p - 1) hp hqnot hpq (by omega)
+    show (G.play.step (G.region.labelAt p) (G.build.quota p - 1)
+        0 (0 : Ordinal.{0})).posEntries =
+      (G.build.create p (p ++ [G.build.nextSlot p]) 0).posEntries G.region
+    rw [hA, hB, hLink,
+      show G.region.labelAt (p ++ [G.build.nextSlot p]) = (0 : Ordinal.{0}) from by
+        rw [hβlabel, hnq]; rfl]
+  · intro p' n' L' hat' hlab'
+    by_cases hp'q : p' = p ++ [G.build.nextSlot p]
+    · subst hp'q
+      have hL : L' = SimLabel.leafLabel n := by
+        have h1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some (SimLabel.leafLabel n))) (p ++ [G.build.nextSlot p]) = some L' :=
+          hlab'
+        rw [show (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some (SimLabel.leafLabel n))) (p ++ [G.build.nextSlot p]) =
+            some (SimLabel.leafLabel n) from by
+          simp [Function.update]] at h1
+        exact (Option.some.inj h1).symm
+      subst hL
+      have hn' : n' = nq := Option.some.inj (hat'.symm.trans hat)
+      rw [hn', hnq]
+      constructor
+      · rw [SimLabel.leafLabel_i, Finset.coe_singleton, deltaLabel_leaf]
+      · rw [SimLabel.leafLabel_j, Finset.coe_singleton, deltaLabel_leaf]
+    · have hlab : G.region.lab p' = some L' := by
+        have h1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some (SimLabel.leafLabel n))) p' = some L' := hlab'
+        rwa [Function.update_of_ne hp'q] at h1
+      exact hExact p' n' L' hat' hlab
+  · show ∀ x ∈ (G.build.create p (p ++ [G.build.nextSlot p])
+        0).created, ∃ n,
+      G.region.tree.atPath x = some n ∧
+        n.children.length =
+          (G.build.create p (p ++ [G.build.nextSlot p]) 0).quota x +
+          (G.build.create p (p ++ [G.build.nextSlot p]) 0).nextSlot x
+    intro x hx
+    rw [BuildState.create_mem_created] at hx
+    rcases hx with rfl | hx
+    · refine ⟨nq, hat, ?_⟩
+      have hch0 : nq.children.length = 0 := by
+        rw [hnq]; rfl
+      rw [BuildState.create_quota_new,
+        BuildState.nextSlot_create_new G.build hPre hqnot]
+      omega
+    · obtain ⟨nx, hatx, hchx⟩ := hTree x hx
+      refine ⟨nx, hatx, ?_⟩
+      by_cases hxp : x = p
+      · rw [hxp] at hchx ⊢
+        rw [BuildState.create_quota_parent hpq,
+          BuildState.nextSlot_create_parent G.build hChild]
+        omega
+      · have hxq : x ≠ p ++ [G.build.nextSlot p] := by
+          intro hxx
+          exact hqnot (hxx ▸ hx)
+        rw [BuildState.create_quota_other hxp hxq,
+          BuildState.nextSlot_create_other G.build hxp]
+        exact hchx
+  · exact G.build.create_prefixClosed hPre hp
+  · exact G.build.create_childrenInitial hChild
+  · exact hData
+
+/-- A step in the leaf relation preserves the invariants and takes a
+ledger step. -/
+theorem IterState.leafStep_of_leafStep {G G₂ : IterState} (hG : G.Inv)
+    (hstep : IterState.LeafStep G G₂) :
+    PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
+  obtain ⟨p, n, nq, hp, hqpos, hdes, hat, hnq, rfl⟩ := hstep
+  exact IterState.leafStep_ledgerStep hG hp hqpos hdes hat hnq
 
 /-- The iteration, conditional on a step-availability oracle: from any
 invariant state there is a finite chain of game steps ending in a
@@ -948,7 +1132,7 @@ with the full successor quota, the ledger holds the single entry
 def IterState.initial (T : WTree.{0})
     (fund : Ordinal.{0} → ℕ → Ordinal.{0})
     (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
-    (_hdata : ∀ q n, T.atPath q = some n →
+    (_hdata : ∀ q n, T.atPath q = some n → n.label ≠ 0 →
       ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
         (F.label : Ordinal) = n.label) : IterState where
   play := ⟨StrongPlay.empty.play, [(3, T.children.length)]⟩
@@ -964,7 +1148,7 @@ def IterState.initial (T : WTree.{0})
 theorem IterState.initial_inv (T : WTree.{0})
     (fund : Ordinal.{0} → ℕ → Ordinal.{0})
     (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
-    (hdata : ∀ q n, T.atPath q = some n →
+    (hdata : ∀ q n, T.atPath q = some n → n.label ≠ 0 →
       ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
         (F.label : Ordinal) = n.label) :
     (IterState.initial T fund hfund hT tab hdata).Inv := by
@@ -1042,38 +1226,16 @@ theorem IterState.initial_inv (T : WTree.{0})
     simp at hxk'
   · exact hdata
 
-section InvLeaf
-
-/-- `DataAvailable` forces every reachable node to have a nonzero label:
-the table's focus datum at a position carries the node's label, and a
-focus datum's label lies in `1 … 3`. -/
-theorem IterState.inv_label_ne_zero {G : IterState} (h : G.Inv)
-    {q : List ℕ} {n : WTree.{0}} (hq : G.region.tree.atPath q = some n) :
-    n.label ≠ 0 := by
-  obtain ⟨F, -, -, -, hFlab⟩ := h.2.2.2.2.2.2.2.2 q n hq
-  intro h0
-  have h1 : (0 : Ordinal.{0}) < (F.label : Ordinal.{0}) := by
-    exact_mod_cast F.hlabel.1
-  rw [hFlab, h0] at h1
-  exact lt_irrefl _ h1
-
-/-- The nine invariants are jointly unsatisfiable for a genuine `W_3`
-tree: every such tree has a leaf position (label `0`, see
-`exists_leaf_atPath`), while `DataAvailable` forces every reachable
-node to have a nonzero label. Hence the step oracle cannot be
-discharged as stated — `IterState.initial`'s `_hdata` hypothesis and
-`initial_inv`'s `hdata` hypothesis can never be instantiated — and the
-design fix must touch `DataAvailable` itself (leaf positions must be
-exempted, e.g. via separately legislated leaf steps), not the step
-construction. The iteration machinery (`step_ledgerStep`,
-`exists_chain_to_complete`) is unaffected: it is conditional on the
-oracle, hence vacuously applicable, and becomes live once the invariant
-is repaired. -/
-theorem IterState.not_inv {G : IterState} (h : G.Inv) : False := by
-  obtain ⟨q, n, hq, h0⟩ := exists_leaf_atPath G.htree.1
-  exact G.inv_label_ne_zero h hq h0
-
-end InvLeaf
+/-- The leaf repair, recorded: the previous form of `DataAvailable`
+(demanding focus data at *every* position) was jointly unsatisfiable
+for a genuine `W_3` tree — every such tree has a leaf position
+(`exists_leaf_atPath`) while a focus datum's label lies in `1 … 3`.
+The impossibility theorem (`IterState.not_inv`, now deleted; see git
+history) is superseded by the repair: `DataAvailable` is weakened to
+non-leaf positions, `IterState.Step` carries the non-leaf side
+condition, and leaf positions are built by `IterState.LeafStep`. The
+step oracle's remaining obstruction after this repair is the room
+condition alone (see `PROGRESS.md`). -/
 
 end IterStep
 

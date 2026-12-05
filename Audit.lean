@@ -328,6 +328,10 @@ import Erdos592.Realize
 #print axioms Erdos592.SimLabel.le_commonMax_j
 #print axioms Erdos592.SimLabel.union_max
 #print axioms Erdos592.SimLabel.terminal
+#print axioms Erdos592.SimLabel.leafLabel
+#print axioms Erdos592.SimLabel.leafLabel_i
+#print axioms Erdos592.SimLabel.leafLabel_j
+#print axioms Erdos592.SimLabel.leafLabel_commonMax
 #print axioms Erdos592.stepLabelI_card
 #print axioms Erdos592.stepLabelI_max'
 #print axioms Erdos592.stepLabelI_mem
@@ -410,6 +414,8 @@ import Erdos592.Realize
 #print axioms Erdos592.StrongPlay.empty_strongInvariant
 #print axioms Erdos592.StrongPlay.extend
 #print axioms Erdos592.StrongPlay.extend_preserves
+#print axioms Erdos592.StrongPlay.extendLeaf
+#print axioms Erdos592.StrongPlay.extendLeaf_preserves
 #print axioms Erdos592.strongPlay_step
 #print axioms Erdos592.dm_lt_of_oneStep
 #print axioms Erdos592.dm_lt_of_erase_add
@@ -594,6 +600,10 @@ import Erdos592.Realize
 #print axioms Erdos592.BuildState.create_childrenInitial
 #print axioms Erdos592.IterState.step_ledgerStep
 #print axioms Erdos592.IterState.step_of_step
+#print axioms Erdos592.IterState.leafStep
+#print axioms Erdos592.IterState.LeafStep
+#print axioms Erdos592.IterState.leafStep_ledgerStep
+#print axioms Erdos592.IterState.leafStep_of_leafStep
 #print axioms Erdos592.IterState.exists_chain_to_complete_aux
 #print axioms Erdos592.IterState.exists_chain_to_complete
 #print axioms Erdos592.IterState.complete_collapse
@@ -612,5 +622,3 @@ import Erdos592.Realize
 #print axioms Erdos592.succStepLabelJ_max
 #print axioms Erdos592.exists_succStep_realizing
 #print axioms Erdos592.exists_leaf_atPath
-#print axioms Erdos592.IterState.inv_label_ne_zero
-#print axioms Erdos592.IterState.not_inv

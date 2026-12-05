@@ -20,11 +20,15 @@ focus step and realises both of its labels by `X`-sets, via
 child `Seq` sets, `seq_disjoint_of_children_get`).
 
 What this file does NOT do (recorded as the remaining design gap in
-`PROGRESS.md`): discharge the oracle itself. Two obstructions sit
-outside the successor case — the leaf case (a designated leaf admits
-no `FocusData`, whose label range is `1 ≤ label ≤ 3`, so the
-`DataAvailable` invariant as stated is unsatisfiable for a genuine
-tree) and the room invariant (the bound grows to the last step's
+`PROGRESS.md`): discharge the oracle itself. One obstruction that used
+to sit outside the successor case — the leaf case (a designated leaf
+admits no `FocusData`, whose label range is `1 ≤ label ≤ 3`, so the
+`DataAvailable` invariant as stated was unsatisfiable for a genuine
+tree) — is now repaired in `Erdos592/GameIter.lean`: `DataAvailable`
+is weakened to non-leaf positions and leaf positions are built by
+separately legislated leaf steps (`IterState.LeafStep`, with
+`leafStep_ledgerStep` preserving every invariant). The remaining
+obstruction is the room invariant (the bound grows to the last step's
 terminal index, so room at every step is a global property of the
 tree and the table, not a local one). The oracle discharge needs a
 design decision there; the lemmas here are the part of it that is

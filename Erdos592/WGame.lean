@@ -312,6 +312,26 @@ theorem SimLabel.terminal (n : ℕ) :
     ⟨n, Finset.mem_singleton_self n⟩, ?_⟩, rfl, rfl⟩
   simp [Finset.max'_singleton]
 
+/-- The leaf label at a terminal node: both components are the singleton
+terminal value (paper §2.4; `Region.exact_leaf` forces exactly this
+form). This is the label a leaf step writes — no focus data is involved,
+since a focus datum's label lies in `1 … 3` while a leaf is labelled
+`0`. -/
+def SimLabel.leafLabel (n : ℕ) : SimLabel where
+  Δi := {n}
+  Δj := {n}
+  hi := ⟨n, Finset.mem_singleton_self n⟩
+  hj := ⟨n, Finset.mem_singleton_self n⟩
+  hmax := by simp [Finset.max'_singleton]
+
+theorem SimLabel.leafLabel_i (n : ℕ) : (SimLabel.leafLabel n).Δi = {n} := rfl
+
+theorem SimLabel.leafLabel_j (n : ℕ) : (SimLabel.leafLabel n).Δj = {n} := rfl
+
+theorem SimLabel.leafLabel_commonMax (n : ℕ) :
+    (SimLabel.leafLabel n).commonMax = n := by
+  simp [SimLabel.commonMax, SimLabel.leafLabel, Finset.max'_singleton]
+
 /-- The first label in the one-step construction: the fresh values in
 `[B+1, B+a]` together with the common maximum `M`. -/
 def stepLabelI (a B M : ℕ) : Finset ℕ := Finset.Icc (B + 1) (B + a) ∪ {M}
@@ -1415,6 +1435,44 @@ theorem StrongPlay.extend_preserves (S : StrongPlay) (T : FocusStep)
         exact le_trans (T.label.le_commonMax_i hx) (Nat.le_max_right _ _)
       · intro x hx
         exact le_trans (T.label.le_commonMax_j hx) (Nat.le_max_right _ _)
+  · intro π hπ
+    exact hQ π hπ
+
+/-- Extending a strong state by a leaf label (the terminal-node step):
+the new node joins the play with its singleton terminal label, and the
+bound grows to the label's common maximum — the leaf analogue of
+`StrongPlay.extend`, with no focus step involved. -/
+def StrongPlay.extendLeaf (S : StrongPlay) (n : WTree.{u}) (L : SimLabel) :
+    StrongPlay where
+  play := ⟨S.play.nodes ++ [(n, L)], S.play.plays, S.play.hHBig⟩
+  bound := max S.bound L.commonMax
+  prescriptions := S.prescriptions
+
+/-- A leaf extension preserves the strong invariant (the same argument
+as `StrongPlay.extend_preserves`: the new node's values are bounded by
+its own common maximum, and the prescriptions are untouched). -/
+theorem StrongPlay.extendLeaf_preserves (S : StrongPlay) (n : WTree.{u})
+    (L : SimLabel) (hS : S.StrongInvariant) :
+    (S.extendLeaf n L).StrongInvariant := by
+  obtain ⟨hE, hQ⟩ := hS
+  refine ⟨?_, ?_⟩
+  · intro n' L' hmem
+    have hmem' : (n', L') ∈ S.play.nodes ++ [(n, L)] := hmem
+    rw [List.mem_append] at hmem'
+    rcases hmem' with hmem | hmem
+    · obtain ⟨hI, hJ⟩ := hE n' L' hmem
+      constructor
+      · intro x hx
+        exact le_trans (hI x hx) (Nat.le_max_left _ _)
+      · intro x hx
+        exact le_trans (hJ x hx) (Nat.le_max_left _ _)
+    · rw [List.mem_singleton] at hmem
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmem
+      constructor
+      · intro x hx
+        exact le_trans (L.le_commonMax_i hx) (Nat.le_max_right _ _)
+      · intro x hx
+        exact le_trans (L.le_commonMax_j hx) (Nat.le_max_right _ _)
   · intro π hπ
     exact hQ π hπ
 
