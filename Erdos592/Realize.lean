@@ -33,6 +33,12 @@ index, so room at every step is a global property of the tree and the
 table, not a local one (recorded as the remaining design gap in
 `PROGRESS.md`). The completion theorem below is therefore stated
 conditionally on room holding at every reachable invariant state.
+The last section (`RoomNecessity`) proves the converse: room is
+necessary — any legal focus step at a successor node forces the room
+inequality (`room_necessary_of_step`, and its state form
+`IterState.room_of_step`) — so the conditional oracle is sharp, and
+discharging room needs the growing-tree refactor (A) or a tree built
+to fit the table, not a better proof of the same fixed-tree statement.
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -423,5 +429,145 @@ theorem IterState.exists_chain_to_complete_of_room
   IterState.exists_chain_to_complete_any_aux_of_room G.play.phi G hG hroom rfl
 
 end OracleDischarge
+
+section RoomNecessity
+
+/-- Room is necessary (the sharpness half of the step oracle): at a
+successor node, any legal focus step whose labels are the `Δ`-labels
+recovered from `X`-sets already forces the room inequality. The
+counting is the point: the two labels have `boundA + 1` and
+`boundB + 1` elements, share the common maximum `M`, and their
+non-maximal elements are `boundA + boundB` distinct fresh values in
+`(B, M)` — the (J1) separation keeps the two blocks disjoint — so
+`B + boundA + boundB + 1 ≤ M`; and `M` lies in the node's
+`succDelta`, hence `M ≤ children.length - 1`. Legality alone
+suffices: exactness is implied by legality (`exact_of_legal`), and no
+hypothesis on the table or on the rest of the state is used. Together
+with `exists_anyStep_of_unfinished` (room implies a step), room is
+exactly the obstruction to a step at a designated successor node in
+the fixed-tree setting: no unconditional step oracle can hold there
+while the table's `d`-values are unbounded (paper §4, `d_x ∈ ω`
+arbitrary), so discharging room needs the tree to grow with the play
+(design (A)) or the tree to be built to fit the table. -/
+theorem room_necessary_of_step {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {δ : Ordinal.{0}} {S : WTree.{0}} (hδ : S.label = δ + 1)
+    (F : FocusData) (B : ℕ)
+    (Tp : FocusStep) (hTpD : Tp.data = F) (hTpL : Tp.IsLegal B)
+    {Xi Xj : Finset ℕ}
+    (hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel fund Xi S)
+    (hrecJ : (↑Tp.label.Δj : Set ℕ) = deltaLabel fund Xj S) :
+    B + F.boundA + F.boundB + 1 < S.children.length := by
+  obtain ⟨hcardI, hcardJ, hMB, hfreshI, hfreshJ, hsep, -, -, -, -⟩ := hTpL
+  rw [hTpD] at hcardI hcardJ
+  -- The labels are the node's `succDelta` sets.
+  have hΔi : (↑Tp.label.Δi : Set ℕ) = ↑(succDelta Xi S) :=
+    hrecI.trans (deltaLabel_of_label_succ hδ)
+  have hΔj : (↑Tp.label.Δj : Set ℕ) = ↑(succDelta Xj S) :=
+    hrecJ.trans (deltaLabel_of_label_succ hδ)
+  -- The common maximum lies in the `succDelta` set, hence below the
+  -- terminal index.
+  have hMmem : Tp.label.commonMax ∈ succDelta Xi S := by
+    have h : Tp.label.commonMax ∈ (↑Tp.label.Δi : Set ℕ) :=
+      SimLabel.commonMax_mem_i Tp.label
+    rw [hΔi] at h
+    exact Finset.mem_coe.mp h
+  have hMle : Tp.label.commonMax ≤ S.children.length - 1 := by
+    rw [mem_succDelta_iff] at hMmem
+    rcases hMmem with ⟨j, hji, -⟩ | hlast
+    · have hj := j.isLt
+      omega
+    · omega
+  -- The erased labels have the prescribed numbers of fresh values.
+  have hcardEi : (Tp.label.Δi.erase Tp.label.commonMax).card = F.boundA := by
+    rw [Finset.card_erase_of_mem (SimLabel.commonMax_mem_i Tp.label), hcardI]
+    have hA := F.boundA_add_one
+    omega
+  have hcardEj : (Tp.label.Δj.erase Tp.label.commonMax).card = F.boundB := by
+    rw [Finset.card_erase_of_mem (SimLabel.commonMax_mem_j Tp.label), hcardJ]
+    have hB := F.boundB_add_one
+    omega
+  -- Both erased labels sit inside the fresh interval `(B, M)`.
+  have hsubI : Tp.label.Δi.erase Tp.label.commonMax ⊆
+      Finset.Ico (B + 1) Tp.label.commonMax := by
+    intro x hx
+    rw [Finset.mem_erase] at hx
+    rw [Finset.mem_Ico]
+    have hBx : B < x := hfreshI x hx.2 hx.1
+    have hle : x ≤ Tp.label.commonMax := Tp.label.le_commonMax_i hx.2
+    constructor <;> omega
+  have hsubJ : Tp.label.Δj.erase Tp.label.commonMax ⊆
+      Finset.Ico (B + 1) Tp.label.commonMax := by
+    intro x hx
+    rw [Finset.mem_erase] at hx
+    rw [Finset.mem_Ico]
+    have hBx : B < x := hfreshJ x hx.2 hx.1
+    have hle : x ≤ Tp.label.commonMax := Tp.label.le_commonMax_j hx.2
+    constructor <;> omega
+  -- The (J1) separation keeps the two erased labels disjoint.
+  have hdisj : Disjoint (Tp.label.Δi.erase Tp.label.commonMax)
+      (Tp.label.Δj.erase Tp.label.commonMax) := by
+    rw [Finset.disjoint_left]
+    intro x hxI hxJ
+    rw [Finset.mem_erase] at hxI hxJ
+    exact absurd (hsep x hxI.2 hxI.1 x hxJ.2 hxJ.1) (lt_irrefl x)
+  -- Counting the fresh values gives the room inequality.
+  have hcount : F.boundA + F.boundB ≤ Tp.label.commonMax - B - 1 := by
+    have hunion : (Tp.label.Δi.erase Tp.label.commonMax ∪
+        Tp.label.Δj.erase Tp.label.commonMax).card = F.boundA + F.boundB := by
+      rw [Finset.card_union_of_disjoint hdisj, hcardEi, hcardEj]
+    have hle : (Tp.label.Δi.erase Tp.label.commonMax ∪
+        Tp.label.Δj.erase Tp.label.commonMax).card ≤
+          (Finset.Ico (B + 1) Tp.label.commonMax).card := by
+      apply Finset.card_le_card
+      intro x hx
+      rw [Finset.mem_union] at hx
+      rcases hx with hx | hx
+      · exact hsubI hx
+      · exact hsubJ hx
+    rw [Nat.card_Ico] at hle
+    omega
+  omega
+
+/-- Room is necessary at the state level: if a focus step exists at
+all from an invariant state, then room already holds at the step's
+own designated successor node — the converse of
+`exists_anyStep_of_unfinished` at that node. The leaf case of
+`isWTree_cases` contradicts the step's `nq.label ≠ 0`, the limit case
+contradicts the table datum's label bound (`1 ≤ label ≤ 3` against
+`δ ≥ ω`), and the successor case is `room_necessary_of_step`. Hence
+the conditional form of the step oracle is sharp: at a designated
+successor node, room holds if and only if a step exists. -/
+theorem IterState.room_of_step {G G₂ : IterState} (hG : G.Inv)
+    (hstep : IterState.Step G G₂) :
+    ∃ p F nq, p ∈ G.build.created ∧ 0 < G.build.quota p ∧
+      G.build.IsDesignated (p ++ [G.build.nextSlot p]) ∧
+      G.tab (p ++ [G.build.nextSlot p]) = some F ∧ F.Legal ∧
+      G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+      nq.label ≠ 0 ∧
+      G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length := by
+  obtain ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hqdes, htab, hF, hat, hnq0,
+    _hFpos, hTpD, hTpL, _hTpE, hrecI, hrecJ, rfl⟩ := hstep
+  refine ⟨p, F, nq, hp, hqpos, hqdes, htab, hF, hat, hnq0, ?_⟩
+  obtain ⟨_hWF, _hPlay, _hSI, _hLink, _hExact, _hTree, _hPre, _hChild, hData⟩ := hG
+  have hmemW := memW_atPath G.htree hat
+  rcases isWTree_cases hmemW.1 with ⟨n, h0, -⟩ | ⟨δ, cs, hδ, hne, -, hch⟩ |
+      ⟨δ, k, c, hδlim, hδ, -, -⟩
+  · exact absurd h0 hnq0
+  · exact room_necessary_of_step hδ F G.strong.bound Tp hTpD hTpL hrecI hrecJ
+  · exfalso
+    obtain ⟨F', htab', _hF', _hF'pos, hF'label⟩ := hData _ _ hat hnq0
+    have hFF : F' = F := by
+      rw [htab] at htab'
+      exact Option.some.inj htab'.symm
+    rw [hFF] at hF'label
+    have hle3 : (F.label : Ordinal.{0}) ≤ 3 := by exact_mod_cast F.hlabel.2
+    rw [hF'label] at hle3
+    have hω : Ordinal.omega0 ≤ δ := Ordinal.omega0_le_of_isSuccLimit hδlim
+    rw [← hδ] at hω
+    have h3ω : (3 : Ordinal.{0}) < Ordinal.omega0 :=
+      Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
+    exact absurd (le_trans hω hle3) (not_le_of_gt h3ω)
+
+end RoomNecessity
 
 end Erdos592

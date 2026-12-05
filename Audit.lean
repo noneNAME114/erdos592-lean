@@ -631,3 +631,5 @@ import Erdos592.Realize
 #print axioms Erdos592.IterState.exists_anyStep_of_unfinished
 #print axioms Erdos592.IterState.exists_chain_to_complete_any_aux_of_room
 #print axioms Erdos592.IterState.exists_chain_to_complete_of_room
+#print axioms Erdos592.room_necessary_of_step
+#print axioms Erdos592.IterState.room_of_step
