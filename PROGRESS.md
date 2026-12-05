@@ -5,16 +5,15 @@
 
 ## 当前状态（2026-12-06 凌晨）
 
-- **当前砖：砖 7（γ=3 组装，TSAL-3）——第三块前半进行中**。
-  **砖 6 已全部完成（2026-12-05 下午）**。砖 7 第三块前半（本轮，
-  2026-12-06 凌晨，commit 90f1c84）：子节点 `Seq` 集两两不交（砖 6
-  第三块的剩余硬核，已证）＋后继节点可实现性（任意容许标签形皆可由
-  某 `X`-集实现）＋带房间条件的后继步实现引理（见下）。**步预言本身
-  仍未 discharge：本轮精确定位两处设计级阻塞（叶节点＋房间不变量，
-  见下），需设计决策，不宜硬证**。另：本轮 PC 构建未执行——`git pull`
-  的结果触发执行风险检查，构建被系统安全规则拦下（见下）；已推送的
-  commit 将由 GitHub CI 独立构建＋审计。`Realize.lean` 的 7 条声明
-  已写但尚未编译，**不计入已证进度**。
+- **当前砖：砖 7（γ=3 组装，TSAL-3）——第三块进行中**。
+  **砖 6 已全部完成（2026-12-05 下午）**。砖 7 第三块前半（2026-12-06
+  凌晨，commit 90f1c84＋546ed2b 修复）：子节点 `Seq` 集两两不交（砖 6
+  第三块的剩余硬核）＋后继节点可实现性＋带房间条件的后继步实现引理
+  ——已全部编译＋审计确认（见下）。第三块后半（本轮，commit 076100a＋
+  ce39c1d）：叶节点阻塞已形式化为定理（见下）。**步预言本身仍未
+  discharge：叶阻塞现已是内核核验的定理（九条不变式对真 `W_3` 树不可
+  满足），房间不变量仍是开放设计问题（见下），需设计决策，不宜硬证**。
+  本轮 PC 构建正常执行（上轮的执行风险拦下未再出现）。
 - **砖 7 第三块前半（2026-12-06 凌晨，commit 90f1c84）**：已编译
   （VM 单文件检查通过）的部分——`Erdos592/WTree.lean` 新增
   `pairwise_lt_append_disjoint`（拼接两块无公共值）／
@@ -24,35 +23,61 @@
   `Erdos592/WDelta.lean` 新增 `exists_succDelta_eq`（后继节点可实现
   性：标签含末下标且落在下标范围内 ⟹ 存在 `X`-集使 `succDelta` 恰为
   该标签；实现集是被命名子节点的 `Seq` 之并在选元下的像，不交性保
-  证不误伤他子节点）。新文件 `Erdos592/Realize.lean`（已写、**尚未
-  编译**）：`succStepLabelI/J`（后继步的下标标签：末下标以下的新鲜
+  证不误伤他子节点）。新文件 `Erdos592/Realize.lean`（本轮已编译＋审
+  计确认）：`succStepLabelI/J`（后继步的下标标签：末下标以下的新鲜
   区间＋末下标本身，下／上分块合 (J1)）与基数／极大值引理
   `succStepLabelI/J_card`／`_max`，主定理
   `exists_succStep_realizing`（带房间条件
   `B + boundA + boundB + 1 < children.length` 的后继步实现：任一合法
   焦点数据皆有合法且精确的焦点步，其两标签恰为某 `X`-集诱导的
-  `succDelta`）。`Audit.lean` 已补 12 条新声明（482 → 494 条），
-  审计结果待构建确认。
-- **本轮构建执行情况（2026-12-06 凌晨）**：按 Lewis 2026-12-06 的
-  指令（"马拉松在他上面跑"），编译／审计执行改在备用 PC
-  （DESKTOP-1DGA1AT）上跑，VM 克隆只做 authoring。SSH 通路正常、
-  PC 仓库已 `git pull` 到 90f1c84、`lake` 5.0.0（Lean 4.33.1）就绪；
-  但 pull 结果触发执行风险检查，`lake build` 与 `lake env lean
-  Audit.lean` 在本轮未执行。**待 Lewis 明确放行**：是否继续在备用
-  PC 上构建本次推送（含后续各轮）。在此之前进度口径以"VM 单文件
-  编译通过"为准，`Realize.lean` 不计入已证声明；GitHub CI（每次推送
-  全量构建＋审计）会独立验证本次推送。
+  `succDelta`）。`Audit.lean` 已补 12 条新声明（482 → 494 条）。
+  本轮验证（PC，commit 546ed2b）：`Realize.lean` 初版在 PC 构建上报
+  两处 `No goals`（末尾两处 `rw` 后多余的 `rfl`——`rw` 已自动闭合目
+  标），修掉后 `lake build` 全绿（1101 jobs）；`lake env lean
+  Audit.lean` 494 条声明：399 条 [propext, Classical.choice,
+  Quot.sound]、56 条 [propext, Quot.sound]、18 条 [propext]、1 条
+  [Quot.sound]、20 条零公理，无 sorryAx。
+- **砖 7 第三块后半（本轮，commit 076100a＋ce39c1d）**：叶节点阻塞
+  形式化——`Erdos592/GameIter.lean` 新增 `exists_leaf_atPath`（对
+  `IsWTree` 归纳：每棵 `W` 树皆有标号 0 的叶位置，第一子节点路径可
+  达）／`IterState.inv_label_ne_zero`（`Inv` 的 `DataAvailable` 蕴涵
+  每个可达节点标号非零，经 `FocusData.hlabel`）／主定理
+  `IterState.not_inv`（九条不变式对任何真 `W_3` 树皆不可满足，故
+  `initial`／`initial_inv` 的数据假设永不可实例化）。`Audit.lean`
+  现共 497 条声明：403 条 [propext, Classical.choice, Quot.sound]、
+  56 条 [propext, Quot.sound]、18 条 [propext]、1 条 [Quot.sound]、
+  19 条零公理，无 sorryAx；PC `lake build` 全绿（1101 jobs）。
+  附注：`IterState` 结构体的审计行由零公理变为三条标准公理（同文
+  件新增三条定理后；两次连续审计结果一致，非随机；仍在三条标准公理
+  内，合规；`#print axioms` 对结构体的收集机制待查）。
+- **构建执行情况（本轮，2026-12-06 凌晨 01:00 前后）**：按 Lewis
+  2026-12-06 的指令（"马拉松在他上面跑"），编译／审计执行在备用 PC
+  （DESKTOP-1DGA1AT）上跑，VM 克隆只做 authoring。SSH 通路正常、PC
+  仓库已 `git pull` 到 ce39c1d。**上轮的执行风险拦下本轮未再出现**：
+  PC 上 `lake build` 跑了三遍（Realize 修复验证、新定理验证、一次
+  红构建纠错后重跑）与 `lake env lean Audit.lean` 两遍（结果一致），
+  全部正常执行。上轮"待 Lewis 明确放行"的 PC 构建事项，本轮的任务体
+  指令已覆盖、构建已实际执行，不再挂起；若拦下再次出现，照实记录。
+  GitHub CI（每次推送全量构建＋审计）仍会独立验证本次推送。VM 本地
+  `lake env lean` 单文件检查本轮不可用（VM 的 `.lake` oleans 滞后于
+  90f1c84，`exists_succDelta_eq` 报未知标识符）——VM 不再作为验证口
+  径，只做 authoring。
 - **设计级阻塞（砖 7 第三块，精确记录，需设计决策）**：步预言
   `∀ G₁, G₁.Inv → G₁.play.Unfinished → ∃ G₂, IterState.Step G₁ G₂`
   不能按现状 discharge，原因有二（均已核对定义与论文原文，非猜测）：
-  (1) **叶节点**：`IterState.Inv` 的 `DataAvailable` 要求树上每个位置
-  都有焦点数据 `F` 使 `(F.label : Ordinal) = n.label`，但
-  `FocusData` 要求 `1 ≤ label ≤ 3`，而叶节点标号为 0——故对任何真
-  `W_3` 树，`DataAvailable` 不可满足（`IterState.initial` 的
-  `_hdata` 假设同样不可满足）；且指派（S4）确实会指到叶位置
-  （标号 1 的父节点有正配额时其下一槽即叶位置，可为 lex-最先待建
-  位置）。叶步在论文里存在（终端节点标签为单点终值），但当前
-  `Step` 关系只容纳焦点步。(2) **房间条件**：后继步合法＋精确要求
+  (1) **叶节点——已形式化为定理（本轮，`IterState.not_inv`）**：
+  `IterState.Inv` 的 `DataAvailable` 要求树上每个位置都有焦点数据
+  `F` 使 `(F.label : Ordinal) = n.label`，但 `FocusData` 要求
+  `1 ≤ label ≤ 3`，而叶节点标号为 0。现已内核核验：
+  `exists_leaf_atPath`（每棵 `W` 树皆有标号 0 的叶位置）＋
+  `IterState.inv_label_ne_zero`（`Inv` 蕴涵每个可达节点标号非零）
+  ⟹ `IterState.not_inv`（九条不变式对任何真 `W_3` 树皆不可满足）。
+  故 `IterState.initial` 的 `_hdata` 与 `initial_inv` 的 `hdata`
+  假设永不可实例化；修复必须动 `DataAvailable` 本身（叶位置豁免＋
+  另立法叶步），而非步构造。且指派（S4）确实会指到叶位置（标号 1
+  的父节点有正配额时其下一槽即叶位置，可为 lex-最先待建位置）。叶步
+  在论文里存在（终端节点标签为单点终值），但当前 `Step` 关系只容纳
+  焦点步。(2) **房间条件**：后继步合法＋精确要求
   标签极大值 `= children.length - 1` 且 `> B`（新鲜性），即
   `B + boundA + boundB + 1 < children.length`；而
   `StrongPlay.extend` 把 bound 置为已写极大值的 max，故 `B` 单调长到
@@ -68,9 +93,17 @@
   的全局性质）并证其保持，再把预言改写为带房间假设的条件形式——但
   `d` 来自策略 σ、无先验界，房间不变量的表述与最终组装的兑现仍是
   开放问题；(C) 叶步单独立法（叶位置不走 `FocusData`，标签强制为单
-  点终值），与 (A)/(B) 组合。**本轮不改 `IterState`／`Step` 的定
-  义**，只把可证的基础设施与带房间条件的后继步引理落袋；阻塞按任
-  务协议 (b) 上报。
+  点终值），与 (A)/(B) 组合。**本轮仍不改 `IterState`／`Step` 的定
+  义**，只把叶阻塞落成定理；阻塞按任务协议 (b) 上报（本轮第二度
+  上报：叶阻塞已从"精确记录的设计问题"升级为"内核核验的不可满足性
+  定理"，修复点已钉死在 `DataAvailable` 上；房间不变量仍开放）。
+- 技术点（砖 7 第三块后半，本轮）：对 `IsWTree` 用 `induction h`
+  归纳时，succ 情形的归纳假设是 `∀ c ∈ cs, ...` 形（含子节点成员条
+  件）；`List.mem_cons_self` 在本版无显式参数；`exact_mod_cast` 可
+  处理 ℕ→Ordinal 的 cast（`Nat.cast_lt`／`Nat.cast_le` 对 Ordinal
+  可用）；`rw [WTree.atPath_cons]` 后 `exact hq` 可凭 defeq 直通
+  （children／getElem?／bind 皆按定义归约）；`#print axioms` 对结构
+  体的收集会随同模块新增声明而变化（见上附注）。
 - 技术点（砖 7 第三块前半，本次运行）：`<+` 记号不在作用域内，
   写 `List.Sublist`；`List.pairwise_append` 的交叉分量是
   `∀ a ∈ l₁, ∀ b ∈ l₂, a < b`；`induction … generalizing i j` 会自动

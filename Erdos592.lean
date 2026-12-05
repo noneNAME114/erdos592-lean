@@ -101,8 +101,12 @@ step oracle — child `Seq` sets are pairwise disjoint, any admissible
 label shape at a successor node is realised by an `X`-set, and with
 room (children count above bound plus capacities) every legal focus
 datum admits a legal exact focus step with recovered labels. See
-`Erdos592/Realize.lean`. The oracle itself is still open: the leaf
-case and the room invariant need a design decision (see `PROGRESS.md`).
+`Erdos592/Realize.lean`. The leaf obstruction is now a theorem, not a
+suspicion: every `W`-tree has a leaf position, and the nine invariants
+are jointly unsatisfiable for a genuine `W_3` tree
+(`IterState.not_inv`), so the repair must touch `DataAvailable`
+itself. The room invariant is still an open design question (see
+`PROGRESS.md`).
 Brick 7 (next): discharge the step oracle and assemble
 `Erdos592GammaThree`.
 -/
