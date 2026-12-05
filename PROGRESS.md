@@ -5,15 +5,17 @@
 
 ## 当前状态（2026-12-06 凌晨）
 
-- **砖 7 第三块·(B′) 构造子工具箱（本轮，待 PC 验证）**：`Erdos592/WTree.lean`
+- **砖 7 第三块·(B′) 构造子工具箱（本轮，PC 验证）**：`Erdos592/WTree.lean`
   新增 `LevelConstructors` 节——`succNode`（标号写 `↑k + 1` 的后继节点，
   使 `IsWTree.succ` 可直接适用）／`levelOne`／`levelTwo`／`levelThree`
   （由嵌套终值表直接造 `W_1`／`W_2`／`W_3` 树）＋`terminals`／
   `children`／`children.length`／`label`／`IsWTree`／`MemW`／`Seq`
   全套 API（主定理 `memW_levelOne`／`memW_levelTwo`／
   `memW_levelThree`：终值表非空＋展平后严格递增 ⟹ `MemW fund 1／2／3`）。
-  `Audit.lean` 补 29 条新声明（516 → 545 条，待 PC 审计确认）。VM 单文件
-  检查 `lake env lean Erdos592/WTree.lean` 全绿（两轮纠错：label 引理的
+  `Audit.lean` 补 29 条新声明（516 → 545 条）。本轮验证（PC）：
+  `lake build` 全绿（1101 jobs），`lake env lean Audit.lean` 545 条声明、
+  0 sorryAx，新 29 条皆恰为 [propext, Classical.choice, Quot.sound]。
+  VM 单文件检查 `lake env lean Erdos592/WTree.lean` 全绿（两轮纠错：label 引理的
   `show` 撞上定理自动绑定宇宙名 `u_1`——改 `simp only` 展开后
   `norm_cast`；`List.map_eq_nil` 不存在——实为 `List.map_eq_nil_iff`）。
   **设计裁定 (E)**：走 (B′) 按表造树为工作方向，(A) 原地加胖暂缓——
