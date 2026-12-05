@@ -3,15 +3,48 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-05 上午）
+## 当前状态（2026-12-05 中午）
 
-- **当前砖：砖 5（Φ 终止度量）——第一块已完成（2026-12-05 上午，见下）**。
-  砖 4 已全部完成（见下）。第一块完成了 DM 多重集序的工具层与 Φ 在义务
-  账本上的定义、一帐步记账与严格下降，以及无无限链（终止性的序论内容）。
-  下一步是砖 5 第二块：γ=3 的计数向量 `(c_3,c_2,c_1,c_0)` 形态与 DM 序
-  在有限标号链上等价于降序字典序；而把账本挂到具体 partial play 上
-  （从已建区域读出标号与配额）与恢复桥（已写标签＝诱导数据恢复的标签）
-  是砖 6 的工作。
+- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——尚未开始**。
+  **砖 5 已全部完成（2026-12-05 中午，见下）**：DM 多重集序、Φ 义务账本
+  与一帐步严格下降（第一块），以及 γ=3 计数向量与 DM 序等价于降序字典序
+  （第二块）。下一步是砖 6：把账本挂到具体 partial play 上（从已建区域
+  读出标号与配额）与恢复桥（已写标签＝诱导数据恢复的标签），即论文
+  §6 的 `thm:completion` 从账本层落到对局层。
+- **砖 5 第二块（已完成，2026-12-05 中午）**：`Erdos592/Phi.lean` 新增
+  `CountVector` 节——`countVec3`（γ=3 计数向量 `(c_3,c_2,c_1,c_0)`，
+  `noncomputable`，因 `Ordinal` 的 `DecidableEq` 非计算）与
+  `countVecLT`（降序字典序，零公理）及 `Supported3`（Φ 支撑在
+  `{0,1,2,3}` 上）。一般 DM 计数引理（任意线性序）：`filter_split`
+  （沿阈值三分多重集）、`filter_gt_eq_of_count_eq`（阈值上部分由上计数
+  决定）、`dm_lt_of_count_lt_of_count_eq_above`（某标号处严格少且其上
+  计数一致 ⟹ DM 严格小，显式 X/Y/Z 见证）与 `exists_count_lt_of_dm`
+  （DM 见证读出最大分歧标号：其上计数一致、该处严格少）。γ=3 层：
+  `ord_natCast_lt`（ℕ cast 的 `<` 保序）、`ord_le_three_cases`
+  （`≤ 3` 的序数必为 0/1/2/3，经 `eq_natCast_of_le_natCast`）、
+  `ord_small_lt`（六个小数值序数比较）、`count_eq_above_of_supported`
+  （支撑界上方的计数一致性归约）与主定理 `dm_iff_countVecLT`
+  （支撑在 `{0,1,2,3}` 上时 DM 序 ⟺ 计数向量降序字典序，论文 §6）；
+  另有 `supported3_phiOf_stepLedger`（焦点步保持支撑界）与
+  `countVecLT_stepLedger`（γ=3 焦点步使计数向量字典序严格下降，
+  `lem:netacct`／`lem:decrease` 的向量形态）。本块新增 14 条声明。
+- `lake build` 全绿（1097 jobs）；`Audit.lean` 现共 354 条声明：290 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、31 条为
+  `[propext, Quot.sound]`、14 条为 `[propext]`、21 条零公理，无 sorryAx。
+- 技术点（砖 5 第二块，本次运行）：`countVec3` 须标 `noncomputable`
+  （`Multiset.count` 在 `Ordinal` 上取非计算的 `DecidableEq` 实例）；
+  `filter_split` 的 `rw` 须用 `conv_lhs`（`M` 在等式两侧都出现）；
+  `filter_gt_eq_of_count_eq` 的改写方向是 `←`（目标里是 `N` 侧）；
+  `Finset.le_max'` 的 `max'` 证明项可用 `exact` 直接交（证明无关性）；
+  `rw [hM, hN, …]` 后目标若已变 `rfl`，多余的 `add_zero` 会报找不到模式；
+  **OfNat 字面量 `(k : Ordinal)` 与 `((k : ℕ) : Ordinal)` 在 `exact`
+  的封闭 defeq 检查里不等价**（`ord_natCast_lt` 的结果 `↑1 < ↑3`
+  不能直接 `exact` 为 `1 < 3`），桥接靠 simp 的 norm_cast 引理
+  （`Nat.cast_zero`／`Nat.cast_one`／`Nat.cast_ofNat`，cast→OfNat 方向；
+  反方向 `← Nat.cast_ofNat` 会自循环，禁用）；`norm_num` 不在本文件
+  的窄导入闭包内（`unknown tactic`），本文件的小数值比较改用 `decide`
+  与 `simp`；矛盾分支改用纯序推理（`hb.trans_le h.le`＋`lt_irrefl`），
+  不经过 cast。
 - **砖 5 第一块（已完成，2026-12-05 上午）**：新文件 `Erdos592/Phi.lean`——
   DM 工具层：`dm_lt_of_oneStep`（删一元、补有限个更小元的替换）、
   `dm_lt_of_erase_add`（删一 copy、补有限个更小元）、`dm_wellFounded`

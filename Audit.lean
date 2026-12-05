@@ -427,3 +427,17 @@ import Erdos592.Phi
 #print axioms Erdos592.phi_count_step_other
 #print axioms Erdos592.phiOf_eq_zero_iff
 #print axioms Erdos592.phi_no_infinite_chain
+#print axioms Erdos592.countVec3
+#print axioms Erdos592.countVecLT
+#print axioms Erdos592.Supported3
+#print axioms Erdos592.filter_split
+#print axioms Erdos592.filter_gt_eq_of_count_eq
+#print axioms Erdos592.dm_lt_of_count_lt_of_count_eq_above
+#print axioms Erdos592.exists_count_lt_of_dm
+#print axioms Erdos592.ord_natCast_lt
+#print axioms Erdos592.ord_le_three_cases
+#print axioms Erdos592.count_eq_above_of_supported
+#print axioms Erdos592.ord_small_lt
+#print axioms Erdos592.dm_iff_countVecLT
+#print axioms Erdos592.supported3_phiOf_stepLedger
+#print axioms Erdos592.countVecLT_stepLedger
