@@ -3,19 +3,87 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-05 晚）
+## 当前状态（2026-12-06 凌晨）
 
-- **当前砖：砖 7（γ=3 组装，TSAL-3）——第二块已完成**。
-  **砖 6 已全部完成（2026-12-05 下午，见下）**。砖 7 第二块（本轮，
-  2026-12-05 晚）：博弈层迭代——`IterState`（对局＋强对局＋BuildState＋
-  Region＋数据表＋ladder＋`W_3` 树）与九条不变式、一步保持全部不变式
-  且取一账本步、任一不变态有有限步链终于完备不变态（以步可得性预言
-  为条件），完备终态由 (C2) 塌缩为无待建位置＋强不变式＋区域精确，
-  并有初始态满足全部不变式（新文件 `Erdos592/GameIter.lean`，45 条新
-  声明，审计恰三条标准公理或其子集）。下一步是砖 7 第三块： discharge
-  步预言——一般 `X`-集下的后继节点可实现性（任意容许标签形皆可由某
-  `X`-集实现），需子节点 `Seq` 集两两不交的基础设施（砖 6 第三块的剩余
-  硬核，仍待证）；然后是 TSAL-3 组装（砖 7）与三和族推广（砖 8）。
+- **当前砖：砖 7（γ=3 组装，TSAL-3）——第三块前半进行中**。
+  **砖 6 已全部完成（2026-12-05 下午）**。砖 7 第三块前半（本轮，
+  2026-12-06 凌晨，commit 90f1c84）：子节点 `Seq` 集两两不交（砖 6
+  第三块的剩余硬核，已证）＋后继节点可实现性（任意容许标签形皆可由
+  某 `X`-集实现）＋带房间条件的后继步实现引理（见下）。**步预言本身
+  仍未 discharge：本轮精确定位两处设计级阻塞（叶节点＋房间不变量，
+  见下），需设计决策，不宜硬证**。另：本轮 PC 构建未执行——`git pull`
+  的结果触发执行风险检查，构建被系统安全规则拦下（见下）；已推送的
+  commit 将由 GitHub CI 独立构建＋审计。`Realize.lean` 的 7 条声明
+  已写但尚未编译，**不计入已证进度**。
+- **砖 7 第三块前半（2026-12-06 凌晨，commit 90f1c84）**：已编译
+  （VM 单文件检查通过）的部分——`Erdos592/WTree.lean` 新增
+  `pairwise_lt_append_disjoint`（拼接两块无公共值）／
+  `seq_disjoint_of_getElem?`（核心归纳：终端表逐点递增时不同位置的
+  子节点终端集不交）／`seq_disjoint_of_mem_children`（元素形：相异
+  子节点 `Seq` 两两不交）／`seq_disjoint_of_children_get`（下标形）；
+  `Erdos592/WDelta.lean` 新增 `exists_succDelta_eq`（后继节点可实现
+  性：标签含末下标且落在下标范围内 ⟹ 存在 `X`-集使 `succDelta` 恰为
+  该标签；实现集是被命名子节点的 `Seq` 之并在选元下的像，不交性保
+  证不误伤他子节点）。新文件 `Erdos592/Realize.lean`（已写、**尚未
+  编译**）：`succStepLabelI/J`（后继步的下标标签：末下标以下的新鲜
+  区间＋末下标本身，下／上分块合 (J1)）与基数／极大值引理
+  `succStepLabelI/J_card`／`_max`，主定理
+  `exists_succStep_realizing`（带房间条件
+  `B + boundA + boundB + 1 < children.length` 的后继步实现：任一合法
+  焦点数据皆有合法且精确的焦点步，其两标签恰为某 `X`-集诱导的
+  `succDelta`）。`Audit.lean` 已补 12 条新声明（482 → 494 条），
+  审计结果待构建确认。
+- **本轮构建执行情况（2026-12-06 凌晨）**：按 Lewis 2026-12-06 的
+  指令（"马拉松在他上面跑"），编译／审计执行改在备用 PC
+  （DESKTOP-1DGA1AT）上跑，VM 克隆只做 authoring。SSH 通路正常、
+  PC 仓库已 `git pull` 到 90f1c84、`lake` 5.0.0（Lean 4.33.1）就绪；
+  但 pull 结果触发执行风险检查，`lake build` 与 `lake env lean
+  Audit.lean` 在本轮未执行。**待 Lewis 明确放行**：是否继续在备用
+  PC 上构建本次推送（含后续各轮）。在此之前进度口径以"VM 单文件
+  编译通过"为准，`Realize.lean` 不计入已证声明；GitHub CI（每次推送
+  全量构建＋审计）会独立验证本次推送。
+- **设计级阻塞（砖 7 第三块，精确记录，需设计决策）**：步预言
+  `∀ G₁, G₁.Inv → G₁.play.Unfinished → ∃ G₂, IterState.Step G₁ G₂`
+  不能按现状 discharge，原因有二（均已核对定义与论文原文，非猜测）：
+  (1) **叶节点**：`IterState.Inv` 的 `DataAvailable` 要求树上每个位置
+  都有焦点数据 `F` 使 `(F.label : Ordinal) = n.label`，但
+  `FocusData` 要求 `1 ≤ label ≤ 3`，而叶节点标号为 0——故对任何真
+  `W_3` 树，`DataAvailable` 不可满足（`IterState.initial` 的
+  `_hdata` 假设同样不可满足）；且指派（S4）确实会指到叶位置
+  （标号 1 的父节点有正配额时其下一槽即叶位置，可为 lex-最先待建
+  位置）。叶步在论文里存在（终端节点标签为单点终值），但当前
+  `Step` 关系只容纳焦点步。(2) **房间条件**：后继步合法＋精确要求
+  标签极大值 `= children.length - 1` 且 `> B`（新鲜性），即
+  `B + boundA + boundB + 1 < children.length`；而
+  `StrongPlay.extend` 把 bound 置为已写极大值的 max，故 `B` 单调长到
+  历史最大 `L' - 1`——对固定有限树，后续步要求子节点数严格递增，
+  一般不成立。根源（与论文对照后确认）：论文的博弈在对局中**现建
+  树**——Builder 在看到 `d_x` 后选新鲜极大值 `M` 并令节点子节点数为
+  `M + 1`（`erdos592_paper.tex` §4："Builder then chooses the finite
+  set Δ_x, using fresh values from the prescribed infinite set H"；
+  §5.3 亦然）；而当前形式化先固定整棵树再在上面走对局，标签极大值
+  被树钉死。**可选的修复方向（待裁定）**：(A) 把树改成随迭代生长
+  （创建步自选子节点数／叶终值，`IterState`／`Region`／`TreeLinked`
+  需重构，多轮工作量）；(B) 保留固定树，加"房间"不变量（树＋数据表
+  的全局性质）并证其保持，再把预言改写为带房间假设的条件形式——但
+  `d` 来自策略 σ、无先验界，房间不变量的表述与最终组装的兑现仍是
+  开放问题；(C) 叶步单独立法（叶位置不走 `FocusData`，标签强制为单
+  点终值），与 (A)/(B) 组合。**本轮不改 `IterState`／`Step` 的定
+  义**，只把可证的基础设施与带房间条件的后继步引理落袋；阻塞按任
+  务协议 (b) 上报。
+- 技术点（砖 7 第三块前半，本次运行）：`<+` 记号不在作用域内，
+  写 `List.Sublist`；`List.pairwise_append` 的交叉分量是
+  `∀ a ∈ l₁, ∀ b ∈ l₂, a < b`；`induction … generalizing i j` 会自动
+  把依赖下标的假设（`h`／`ha`／`hb`）也 revert 进 motive，`ih` 的第
+  一显式参数就是尾部 pairwise 假设；`List.length_pos_of_ne_nil`
+  存在（`List.length_pos`／`List.length_eq_zero` 不存在）；
+  `List.getElem_mem` 存在，`List.get` 与 `getElem` 由
+  `List.get_eq_getElem` 桥接；`choose` 若把假设放在 `∃` 之前，选出
+  的函数会带上这些假设作参数——须把假设移到 `∃` 内部
+  （`∀ i, ∃ s, ∀ hi hD, …`）才能得到普通函数 `s : ℕ → ℕ`；
+  `List.exists_mem_of_ne_nil` 的列表是显式首参；`Gmem` 是 `def`，
+  析构其成员性须先 `have` 化成 `(Seq ∩ X).Nonempty` 形；
+  `lake` 不在 VM 默认 PATH 里，用 `$HOME/.elan/bin/lake`。
 - **砖 7 第二块（已完成，2026-12-05 晚）**：新文件
   `Erdos592/GameIter.lean`——树层帮手 `Region.labelAt`／
   `labelAt_of_atPath`／`label_lt_of_mem_children`（子节点标号严格小于
