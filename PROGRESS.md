@@ -3,16 +3,46 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-05 凌晨）
+## 当前状态（2026-12-05 上午）
 
-- **当前砖：砖 4（同时博弈与策略：局、策略复合、(EXT) 一步扩展）——
-  第一块、第二块、第三块、第四块已完成（2026-12-05 凌晨，见下）**。砖 3 已全部完成（见下）。
-  第四块完成了强不变式（S3）§5 的 (E)/(Q) 两个状态分量在可核查形态下的
-  全部账目层：(Q) 处方账本（需求／容量、结算、松弛）与 (E) 步精确性
-  （强制实现＋新鲜性），以及强状态与合法步下的保持性，和给定焦点数据
-  的 (EXT) 提升（`strongPlay_step`）。下一步是砖 5（Φ 终止度量），
-  而完整 (EXT) 的剩余缺口——从强状态＋指派位置抽取焦点数据（(S5)
-  挂接）与恢复桥（已写标签＝诱导数据恢复的标签）——是砖 6 的工作。
+- **当前砖：砖 5（Φ 终止度量）——第一块已完成（2026-12-05 上午，见下）**。
+  砖 4 已全部完成（见下）。第一块完成了 DM 多重集序的工具层与 Φ 在义务
+  账本上的定义、一帐步记账与严格下降，以及无无限链（终止性的序论内容）。
+  下一步是砖 5 第二块：γ=3 的计数向量 `(c_3,c_2,c_1,c_0)` 形态与 DM 序
+  在有限标号链上等价于降序字典序；而把账本挂到具体 partial play 上
+  （从已建区域读出标号与配额）与恢复桥（已写标签＝诱导数据恢复的标签）
+  是砖 6 的工作。
+- **砖 5 第一块（已完成，2026-12-05 上午）**：新文件 `Erdos592/Phi.lean`——
+  DM 工具层：`dm_lt_of_oneStep`（删一元、补有限个更小元的替换）、
+  `dm_lt_of_erase_add`（删一 copy、补有限个更小元）、`dm_wellFounded`
+  （Mathlib 的 `wellFounded_isDershowitzMannaLT`）、`no_descending_chain_of_acc`
+  （沿 `Acc` 的归纳，零公理）与 `dm_no_descending_chain`（无无限 DM 下降链）。
+  Φ 账本层：`phiOf`（义务 `(α, r)` 贡献 `r` 份 `α` 的多重集）与 API
+  `phiOf_zero`／`phiOf_add`／`phiOf_singleton`／`phiOf_cons`／`phiOf_erase_succ`
+  （删一义务恰删 Φ 中一 copy）／`mem_phiOf_of_mem`；`stepLedger`（焦点
+  义务 `(α, r+1)` 配额减一、配额归零时出账，并记一新义务 `(β, q)`，
+  `β < α`）；`phiOf_stepLedger`（`lem:netacct`：恰删一 copy 的 `α`、恰增
+  `q` 份 `β`）与计数版 `phi_count_step_self`（`α` 处恰 `-1`）／
+  `phi_count_step_new`（`β` 处恰 `+q`）／`phi_count_step_other`（其余标号
+  `0`）；`phi_step_decrease`（`lem:decrease`：每步皆为合法 DM 替换，
+  Φ 严格下降）；`phiOf_eq_zero_iff`（Φ 为空 ⟺ 全部义务配额归零，即终态
+  完备）；`phi_no_infinite_chain`（`thm:termination` 的序论内容：无无限
+  DM 下降链，故账本步的极大链皆有限）。本块新增 20 条声明。
+- `lake build` 全绿（1097 jobs）；`Audit.lean` 现共 340 条声明全部审计为
+  `[propext, Classical.choice, Quot.sound]`、其子集或零公理，无 sorryAx。
+- 技术点（砖 5 第一块，本次运行）：Mathlib 的 DM 一步替换引理是 private，
+  须从 `IsDershowitzMannaLT` 的定义直接证；`Multiset.erase` 的
+  `DecidableEq` 实例在泛型引理处会取 `Classical.propDecidable`、在
+  `Ordinal` 具体处会取 `LinearOrder.toDecidableEq`，两者不可合一——
+  `dm_lt_of_erase_add` 所在的 section 须显式挂 `[DecidableEq α]` 变量，
+  让应用点填入目标的实例（`dm_lt_of_oneStep` 不用 erase，用 `omit` 排除
+  该变量）；`omit … in` 必须写在 doc 注释之前（注释须直接贴着声明）；
+  `stepLedger` 用了 `erase`，须标 `noncomputable`（`Ordinal` 的
+  `DecidableEq` 是非计算的）；`rcases … with rfl` 在 `q = p` 上会消去右
+  侧变元 `p`，其后分支里只能用 `q`；`phiOf_cons` 用显式 `(α, r)` 绑定
+  元写陈述，避免 `rw` 时 `(α, r+1).2` 的投影匹配问题；`add_eq_zero`
+  （根命名空间，`CanonicallyOrderedAdd`）可直接用于 `Multiset` 的和为零
+  分解。
 - **砖 4 第四块（已完成，2026-12-05 凌晨）**：`Erdos592/WGame.lean`
   新增 `StrongInvariant` 节——(Q) 处方账本：`Prescription`（需求集
   `demands`／已寻址分裂位置集 `slots`／寻址映射 `addr`＋成员性与单射

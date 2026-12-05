@@ -10,6 +10,7 @@ import Erdos592.WOrderSucc
 import Erdos592.WDelta
 import Erdos592.WLex
 import Erdos592.WGame
+import Erdos592.Phi
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -55,5 +56,13 @@ a legal step, and the (EXT) lifting for given focus data. See the
 Brick 4 (next): brick 5 (the Φ termination measure) and brick 6 (the
 preservation lemmas with the (S5) data attachment and the recovery
 bridge), toward the full (EXT) and the γ=3 assembly.
+Brick 5 (part 1, done): the Dershowitz–Manna multiset order
+(`dm_lt_of_oneStep` / `dm_lt_of_erase_add`, well-foundedness and no
+infinite descending chain) and Φ on the obligation ledger (`phiOf`,
+the ledger step `stepLedger`, the net account `phiOf_stepLedger` and
+`phi_count_step_*`, the strict decrease `phi_step_decrease`, and the
+termination `phi_no_infinite_chain`). See `Erdos592/Phi.lean`.
+Brick 5 (next): the γ=3 count-vector form of Φ and the attachment of
+the ledger to a concrete partial play (brick 6).
 -/
 

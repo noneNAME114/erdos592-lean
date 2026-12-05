@@ -10,6 +10,7 @@ import Erdos592.WOrderSucc
 import Erdos592.WDelta
 import Erdos592.WLex
 import Erdos592.WGame
+import Erdos592.Phi
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -406,3 +407,23 @@ import Erdos592.WGame
 #print axioms Erdos592.StrongPlay.extend
 #print axioms Erdos592.StrongPlay.extend_preserves
 #print axioms Erdos592.strongPlay_step
+#print axioms Erdos592.dm_lt_of_oneStep
+#print axioms Erdos592.dm_lt_of_erase_add
+#print axioms Erdos592.dm_wellFounded
+#print axioms Erdos592.no_descending_chain_of_acc
+#print axioms Erdos592.dm_no_descending_chain
+#print axioms Erdos592.phiOf
+#print axioms Erdos592.phiOf_zero
+#print axioms Erdos592.phiOf_add
+#print axioms Erdos592.phiOf_singleton
+#print axioms Erdos592.phiOf_cons
+#print axioms Erdos592.phiOf_erase_succ
+#print axioms Erdos592.mem_phiOf_of_mem
+#print axioms Erdos592.stepLedger
+#print axioms Erdos592.phiOf_stepLedger
+#print axioms Erdos592.phi_step_decrease
+#print axioms Erdos592.phi_count_step_self
+#print axioms Erdos592.phi_count_step_new
+#print axioms Erdos592.phi_count_step_other
+#print axioms Erdos592.phiOf_eq_zero_iff
+#print axioms Erdos592.phi_no_infinite_chain
