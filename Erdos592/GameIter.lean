@@ -998,7 +998,7 @@ theorem IterState.leafStep_ledgerStep {G : IterState} {p : List ℕ} {n : ℕ}
       hmem, ?_, hβ3, hβ0, rfl⟩
     rw [hα]
     exact h0lt
-  refine ⟨hledger, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hledger, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact PlayState.ledgerStep_wf hledger hWF
   · exact G.strong.extendLeaf_preserves nq (SimLabel.leafLabel n) hSI
   · have hA := PlayState.posEntries_step G.play (α := G.region.labelAt p)
@@ -1226,7 +1226,7 @@ theorem IterState.initial_inv (T : WTree.{0})
     simp at hxk'
   · exact hdata
 
-/-- The leaf repair, recorded: the previous form of `DataAvailable`
+/- The leaf repair, recorded: the previous form of `DataAvailable`
 (demanding focus data at *every* position) was jointly unsatisfiable
 for a genuine `W_3` tree — every such tree has a leaf position
 (`exists_leaf_atPath`) while a focus datum's label lies in `1 … 3`.
