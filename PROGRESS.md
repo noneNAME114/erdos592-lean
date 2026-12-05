@@ -3,20 +3,79 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-05 下午）
+## 当前状态（2026-12-05 晚）
 
-- **当前砖：砖 7（γ=3 组装，TSAL-3）——第一块已完成**。
-  **砖 6 已全部完成（2026-12-05 下午，见下）**。砖 7 第一块（本轮，
-  2026-12-05 晚）：`thm:completion` 的账本层一半——一步关系
-  `PlayState.StepRel`、每步 Φ 严格下降、无无限步链、任一良形态有有
-  限步链终于完备态（新文件 `Erdos592/Completion.lean`，8 条新声明，
-  审计恰三条标准公理）。下一步是砖 7 第二块：博弈层迭代——每一步账
-  本步由真实 (EXT) 焦点步实现（经 `exists_step_at_designated`），
-  同步更新对局、BuildState 与 Region，使完备终态成为真正的完备对
-  局，再由 (C2) 塌缩（`no_pending_of_complete_of_tracksBuild`）收束，
-  走向 TSAL-3 的形式化。砖 6 第三块的剩余硬核：一般 `X`-集下的后继
-  节点可实现性（任意容许标签形皆可由某 `X`-集实现）仍待证——需子节
-  点 `Seq` 集两两不交的基础设施，留待后续块。
+- **当前砖：砖 7（γ=3 组装，TSAL-3）——第二块已完成**。
+  **砖 6 已全部完成（2026-12-05 下午，见下）**。砖 7 第二块（本轮，
+  2026-12-05 晚）：博弈层迭代——`IterState`（对局＋强对局＋BuildState＋
+  Region＋数据表＋ladder＋`W_3` 树）与九条不变式、一步保持全部不变式
+  且取一账本步、任一不变态有有限步链终于完备不变态（以步可得性预言
+  为条件），完备终态由 (C2) 塌缩为无待建位置＋强不变式＋区域精确，
+  并有初始态满足全部不变式（新文件 `Erdos592/GameIter.lean`，45 条新
+  声明，审计恰三条标准公理或其子集）。下一步是砖 7 第三块： discharge
+  步预言——一般 `X`-集下的后继节点可实现性（任意容许标签形皆可由某
+  `X`-集实现），需子节点 `Seq` 集两两不交的基础设施（砖 6 第三块的剩余
+  硬核，仍待证）；然后是 TSAL-3 组装（砖 7）与三和族推广（砖 8）。
+- **砖 7 第二块（已完成，2026-12-05 晚）**：新文件
+  `Erdos592/GameIter.lean`——树层帮手 `Region.labelAt`／
+  `labelAt_of_atPath`／`label_lt_of_mem_children`（子节点标号严格小于
+  父节点，经 `isWTree_cases`：后继情形 `δ < δ+1`、极限情形 ladder rung
+  在极限之下）／`WTree.mem_children_of_atPath_snoc`（后代位置的节点是
+  父节点的子节点）／`memW_atPath`（位置处的子树是其标号处的 `W` 树）；
+  创建 API `BuildState.create`（创建位置＋父配额减一＋新节点配额）与
+  `create_quota_parent`／`_new`／`_other`／`create_mem_created`；
+  正配额条目 `PlayState.posEntries`／`BuildState.posEntries` 与账本
+  步公式 `posEntries_step`、对应 `tracksBuild_of_posEntries`（正配额
+  条目相等 ⟹ 账本跟踪构建态）；创建的账目 `create_quota`／
+  `create_filter_pos`／`posEntries_map_create_of_pos`／
+  `posEntries_map_erase_create`／主公式 `posEntries_create`（创建恰
+  删父节点一 copy、父配额未归零时留 `(α, r)`、新节点配额为正时记
+  `(label, qq)`）；账本步关系 `PlayState.LedgerStep`（对局可增长——
+  `StepRel` 要求对局不变，不适用于博弈步）与 `ledgerStep_phi_decrease`
+  ／`ledgerStep_wf`；迭代态 `IterState`（九条不变式：良形、对局一致、
+  强不变式、正配额条目对应、区域精确、树链接、前缀闭、逐父初始段、
+  全局数据可得）与一步函数 `IterState.step`（强对局扩张、创建指派
+  位置、新节点配额为其子节点数、区域在新位置记步标签、账本取对应焦点
+  步）及一步关系 `IterState.Step`（指派位置＋表供 `σ`-相容数据＋焦点
+  步合法精确＋标签由区域 `X`-数据回收——砖 6 残余作显式假设 `hrec`，
+  绝不讹称已证）；下一槽引理 `nextSlot_create_parent`（父下一槽恰增一）
+  ／`nextSlot_create_other`（他父下一槽不动）／`nextSlot_create_new`
+  （新节点下一槽为 0）与 (S4) 保持 `create_prefixClosed`／
+  `create_childrenInitial`（经列表引理 `append_singleton_inj_left`／
+  `isPrefix_append_singleton`）；主定理 `step_ledgerStep`（一步保持全
+  部九条不变式且取一账本步：`β < α` 经子节点标号严格小于父节点、
+  `β ≤ 3` 经良形、标号 0 的新义务配额为 0 经 `memW_zero`）／
+  `step_of_step`（关系层形态，标签等式由数据可得性导出）／
+  `exists_chain_to_complete_aux`／`exists_chain_to_complete`（`thm:completion`
+  博弈层一半：以步预言为条件，任一不变态有有限步链终于完备不变态，
+  经 `dm_wellFounded` 对 Φ 作良基归纳）／`complete_collapse`（(C2)
+  塌缩：完备不变态无待建位置＋强不变式＋区域精确）；初始态
+  `IterState.initial`（根已建、配额为子节点数、账本单条 `(3, 子节点数)`、
+  强对局为空）与 `initial_inv`（满足全部九条不变式）。本块新增 45 条
+  声明。
+- `lake build` 全绿（1100 jobs）；`Audit.lean` 现共 482 条声明：387 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、56 条为
+  `[propext, Quot.sound]`、18 条为 `[propext]`、1 条为 `[Quot.sound]`、
+  20 条零公理，无 sorryAx。
+- 技术点（砖 7 第二块，本次运行）：`GameState` 已是 `WGame.lean` 的两
+  人博弈状态（`archMoves`／`silent`），博弈层迭代态须另名
+  `IterState`；`where` 结构实例里字段值跨行写 `{ … with lab :=` 换行
+  后接值会报解析错（值须与 `:=` 同行）；本版无
+  `Function.update_same`（同点值改 `simp [Function.update]`）、无
+  `Function.update_noteq`（异点改 `Function.update_of_ne`）、无
+  `Multiset.filter_erase`（自证 `Multiset.filter_erase_of`，经计数）、
+  无 `Finset.val_erase`／`val_insert`（用 `Finset.erase_val`／
+  `insert_val_of_notMem`）、无 `List.append_eq_nil`（`p ++ t = []` 的化
+  简走 `simp`）；`Nat.find_min` 在本版是 `m < Nat.find H → ¬ p m`、
+  `Nat.find_min'` 是 `p m → Nat.find H ≤ m`；`Multiset` 的空集在本版
+  显示为 `∅`（`EmptyCollection`）而非 `0`（`Zero.zero`），两者 defeq
+  但 `rw [Multiset.map_zero]` 的模式只认 `0`——`∅` 上的映射用 `rfl`
+  闭合；`rcases`／`obtain` 会清掉被析构的假设（`step_of_step` 里
+  `hG` 须先 `have` 复制再析构），`subst` 消去等式右侧变元（其后名字
+  以存活者为准）；`simp`／`rw` 看不透 `IterState.initial` 的投影（成
+  员性、配额、标号须先 `have` 化成展开形再化简）；`IterState.Step`
+  的合取是右嵌套平链，`rcases` 模式须按 13 条平写（嵌套元组会错位）；
+  `Region.exact_empty` 的 `fund` 是 `h` 之后的显式参数。
 - **砖 7 第一块（已完成，2026-12-05 晚）**：新文件
   `Erdos592/Completion.lean`——一步关系 `PlayState.StepRel`（聚焦
   `(α, r+1)`、在严格更小标号 `β` 处记一新义务 `(β, q)`，且新义务须

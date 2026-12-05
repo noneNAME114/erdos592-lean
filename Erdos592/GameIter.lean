@@ -1,0 +1,1024 @@
+/-
+Brick 7 (part 2): the game-layer iteration of Theorem `thm:completion`.
+
+The ledger layer of brick 7 (part 1, `Erdos592/Completion.lean`) shows
+that a chain of ledger steps is finite and ends in a complete state.
+This file lifts that to the game layer: each ledger step is realised by
+an actual (EXT) focus step — via `exists_step_at_designated` — updating
+the strong play, the build state and the region in lockstep, so that
+the complete end state is a genuine completed play whose (C2) collapse
+(`no_pending_of_complete_of_tracksBuild`) yields the partition.
+
+The state carried here is a `IterState`: the play state (ledger), the
+strong play, the build state, the region, the data table, the ladder
+and the ambient `W_3` tree, together with the invariants that make the
+iteration run:
+
+* `WF` of the ledger;
+* the strong play carries the same partial play as the play state;
+* `Linked`: the positive part of the ledger is exactly the
+  `(label, quota)` pairs of the positive-quota created positions, read
+  through the region's tree — the positional form of `TracksBuild`;
+* `Region.Exact`: every written label is the `Δ`-label recovered from
+  the region's own `X`-data;
+* `Reachable`: every created position is a position of the tree;
+* `DataAvailable`: the table carries `σ`-compatible focus data at every
+  position of the tree (the (S5) attachment, as a global hypothesis).
+
+One step is available at an unfinished state modulo the recovery
+content: the (EXT) step's label must equal the `Δ`-label recovered from
+the region's `X`-sets at the designated position. That is the brick-6
+residual — successor-node realisability for a general `X`-set, still
+open — so it is carried here as an explicit hypothesis (`hrec`), never
+pretended proven. The iteration theorem is conditional on a
+step-availability oracle supplying such steps; it is discharged when
+the residual closes. What this file does prove unconditionally is the
+whole iteration machinery around that oracle: the build update and its
+quota accounting, the ledger/build correspondence under a step, the
+one-step preservation of every invariant, and the finite chain to a
+complete state with no pending position.
+
+Sources: our paper (`erdos592_paper.tex`, §4–§6, Theorems `thm:ext`
+and `thm:completion`) and Schipperus's thesis (`countable.tex`).
+-/
+
+import Erdos592.Completion
+
+namespace Erdos592
+
+section GameIterTree
+
+/-- The label of the node at position `p` of a region's tree, read off
+the tree (`0` when the position is absent — created positions are
+always present, see `IterState.Reachable`). -/
+def Region.labelAt (R : Region) (p : List ℕ) : Ordinal.{0} :=
+  (R.tree.atPath p).map WTree.label |>.getD 0
+
+/-- The label read-off is exact at a present position. -/
+theorem Region.labelAt_of_atPath {R : Region} {p : List ℕ} {n : WTree.{0}}
+    (h : R.tree.atPath p = some n) : R.labelAt p = n.label := by
+  simp [Region.labelAt, h]
+
+/-- In a genuine `W`-tree, a child node's label is strictly smaller than
+its parent's: a successor node `δ + 1` has children in `W_δ`, and a
+limit node's unique child sits on a ladder rung below it (the ladder
+hypothesis `IsFundSeq`). This is the label drop that makes a game step
+a legal ledger step (`β < α`). -/
+theorem label_lt_of_mem_children {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) {γ : Ordinal.{0}} {T : WTree.{0}}
+    (hT : MemW fund γ T) {c : WTree.{0}} (hc : c ∈ T.children) :
+    c.label < T.label := by
+  obtain ⟨hI, -⟩ := hT
+  rcases isWTree_cases hI with ⟨n, -, hT0⟩ | ⟨δ, cs, -, -, hTeq, hch⟩ |
+      ⟨δ, k, c', hδlim, -, hTeq, hc'⟩
+  · subst hT0
+    simp [WTree.children] at hc
+  · subst hTeq
+    have hcl : c.label = δ := isWTree_root_label (hch c hc)
+    rw [hcl]
+    show δ < (WTree.node (δ + 1) none cs).label
+    rw [WTree.label_node]
+    exact lt_add_of_pos_right _ one_pos
+  · subst hTeq
+    simp only [WTree.children_node, List.mem_singleton] at hc
+    subst hc
+    have hcl : c.label = fund δ k := isWTree_root_label hc'
+    rw [hcl]
+    show fund δ k < (WTree.node δ none [c]).label
+    rw [WTree.label_node]
+    exact hfund δ hδlim k
+
+/-- Unfolding a `bind` under `= some`: the bound computation yields `b`
+exactly when the option holds a value whose image yields `b`. -/
+theorem bind_eq_some {α β : Type*} {o : Option α} {f : α → Option β}
+    {b : β} : o.bind f = some b ↔ ∃ a, o = some a ∧ f a = some b := by
+  cases o <;> simp
+
+/-- A descendant position's node is a child of its parent's node: the
+node at `p ++ [k]` lies among the children of the node at `p`. -/
+theorem WTree.mem_children_of_atPath_snoc {T : WTree.{u}} {p : List ℕ}
+    {k : ℕ} {np nq : WTree.{u}} (hp : T.atPath p = some np)
+    (hq : T.atPath (p ++ [k]) = some nq) : nq ∈ np.children := by
+  induction p generalizing T with
+  | nil =>
+    rw [WTree.atPath_nil] at hp
+    obtain rfl : T = np := Option.some.inj hp
+    simp only [List.nil_append] at hq
+    rw [WTree.atPath_cons, bind_eq_some] at hq
+    obtain ⟨c, hc, hcat⟩ := hq
+    rw [WTree.atPath_nil] at hcat
+    obtain rfl : c = nq := Option.some.inj hcat
+    exact List.mem_of_getElem? hc
+  | cons a p ih =>
+    rw [List.cons_append] at hq
+    rw [WTree.atPath_cons, bind_eq_some] at hp hq
+    obtain ⟨c₁, hc₁, hcp⟩ := hp
+    obtain ⟨c₂, hc₂, hcq⟩ := hq
+    rw [hc₁] at hc₂
+    obtain rfl : c₁ = c₂ := Option.some.inj hc₂
+    exact ih hcp hcq
+
+/-- The subtree at a position of a `W`-tree is itself a `W`-tree at its
+own label (Schipperus's Proposition (ii), position form). -/
+theorem memW_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {γ : Ordinal.{u}} {T : WTree.{u}} (hT : MemW fund γ T) {p : List ℕ}
+    {n : WTree.{u}} (hp : T.atPath p = some n) : MemW fund n.label n := by
+  induction p generalizing T γ with
+  | nil =>
+    rw [WTree.atPath_nil] at hp
+    obtain rfl : T = n := Option.some.inj hp
+    rw [isWTree_root_label hT.1]
+    exact hT
+  | cons a p ih =>
+    rw [WTree.atPath_cons, bind_eq_some] at hp
+    obtain ⟨c, hc, hcp⟩ := hp
+    exact ih (memW_child hT (List.mem_of_getElem? hc)) hcp
+
+end GameIterTree
+
+section BuildCreate
+
+/-- Creating the pending successor `q` of a created node `p`: `q` joins
+the created set, `p`'s remaining quota drops by one, and `q` starts
+with the given quota `qq` (in the game step, the number of successors
+of the node at `q`). -/
+def BuildState.create (B : BuildState) (p q : List ℕ) (qq : ℕ) : BuildState where
+  created := insert q B.created
+  quota := Function.update (Function.update B.quota p (B.quota p - 1)) q qq
+
+/-- After creation, the parent's remaining quota has dropped by one. -/
+theorem BuildState.create_quota_parent {B : BuildState} {p q : List ℕ}
+    {qq : ℕ} (hpq : p ≠ q) :
+    (B.create p q qq).quota p = B.quota p - 1 := by
+  simp [BuildState.create, hpq]
+
+/-- After creation, the new node carries the given quota. -/
+theorem BuildState.create_quota_new {B : BuildState} {p q : List ℕ}
+    {qq : ℕ} : (B.create p q qq).quota q = qq := by
+  simp [BuildState.create]
+
+/-- Creation touches no other node's quota. -/
+theorem BuildState.create_quota_other {B : BuildState} {p q x : List ℕ}
+    {qq : ℕ} (hxp : x ≠ p) (hxq : x ≠ q) :
+    (B.create p q qq).quota x = B.quota x := by
+  simp [BuildState.create, hxp, hxq]
+
+/-- Membership in the created set after creation. -/
+theorem BuildState.create_mem_created {B : BuildState} {p q x : List ℕ}
+    {qq : ℕ} :
+    x ∈ (B.create p q qq).created ↔ x = q ∨ x ∈ B.created := by
+  simp [BuildState.create]
+
+end BuildCreate
+
+section PosEntries
+
+/-- The positive part of the ledger: unfinished entries with positive
+remaining quota, as a multiset of `(label, quota)` pairs. -/
+def PlayState.posEntries (S : PlayState) : Multiset (Ordinal.{0} × ℕ) :=
+  (S.entries : Multiset (Ordinal.{0} × ℕ)).filter fun e => 0 < e.2
+
+/-- The positive part of the build, read through a region: the
+`(label, quota)` pairs of the positive-quota created positions. -/
+def BuildState.posEntries (R : Region) (B : BuildState) :
+    Multiset (Ordinal.{0} × ℕ) :=
+  (B.created.val.filter (fun p => 0 < B.quota p)).map
+    fun p => (R.labelAt p, B.quota p)
+
+/-- Filtering commutes with erasing a point that passes the filter
+(the multiset form; Mathlib has only the `Finset` version). -/
+theorem Multiset.filter_erase_of {α : Type*} {p : α → Prop}
+    [DecidablePred p] [DecidableEq α] {s : Multiset α} {a : α} (ha : p a) :
+    (s.erase a).filter p = (s.filter p).erase a := by
+  ext x
+  by_cases hxa : x = a
+  · subst hxa
+    conv_lhs => rw [Multiset.count_filter_of_pos ha, Multiset.count_erase_self]
+    conv_rhs => rw [Multiset.count_erase_self, Multiset.count_filter_of_pos ha]
+  · conv_lhs => rw [Multiset.count_filter, Multiset.count_erase_of_ne hxa]
+    conv_rhs => rw [Multiset.count_erase_of_ne hxa, Multiset.count_filter]
+
+/-- The ledger side of the step accounting: a ledger focus step erases
+exactly one copy of the focused entry `(α, r+1)` from the positive
+entries, and books `(α, r)` (when `r > 0`) and `(β, qq)` (when
+`qq > 0`). -/
+theorem PlayState.posEntries_step (S : PlayState) {α β : Ordinal.{0}}
+    {r qq : ℕ} :
+    (S.step α r qq β).posEntries =
+      S.posEntries.erase (α, r + 1) +
+        (if r = 0 then 0 else {(α, r)}) +
+        (if qq = 0 then 0 else {(β, qq)}) := by
+  show ((S.step α r qq β).entries : Multiset (Ordinal.{0} × ℕ)).filter
+      (fun e => 0 < e.2) =
+    ((S.entries : Multiset (Ordinal.{0} × ℕ)).filter (fun e => 0 < e.2)).erase
+      (α, r + 1) +
+      (if r = 0 then 0 else {(α, r)}) +
+      (if qq = 0 then 0 else {(β, qq)})
+  have hcoe : ((S.step α r qq β).entries : Multiset (Ordinal.{0} × ℕ)) =
+      stepLedger (↑S.entries) α r qq β := ledgerStep_coe _ _ _ _ _
+  rw [hcoe]
+  simp only [stepLedger, Multiset.filter_add]
+  have hfe : (((S.entries : Multiset (Ordinal.{0} × ℕ)).erase
+      (α, r + 1)).filter (fun e => 0 < e.2)) =
+      (((S.entries : Multiset (Ordinal.{0} × ℕ)).filter
+        (fun e => 0 < e.2)).erase (α, r + 1)) :=
+    Multiset.filter_erase_of (show (0 : ℕ) < r + 1 by omega)
+  rw [hfe]
+  by_cases hr : r = 0
+  · subst hr
+    rw [if_pos rfl]
+    simp only [Multiset.filter_zero, add_zero]
+    by_cases hq : qq = 0
+    · subst hq
+      rw [if_pos rfl]
+      simp [Multiset.filter_singleton]
+    · rw [if_neg hq, Multiset.filter_singleton,
+        if_pos (Nat.pos_of_ne_zero hq)]
+  · have hrpos : 0 < r := Nat.pos_of_ne_zero hr
+    rw [if_neg hr, Multiset.filter_singleton, if_pos hrpos]
+    by_cases hq : qq = 0
+    · subst hq
+      rw [if_pos rfl]
+      simp [Multiset.filter_singleton]
+    · rw [if_neg hq, Multiset.filter_singleton,
+        if_pos (Nat.pos_of_ne_zero hq)]
+
+/-- The positive-quota multiset is the quota-projection of the positive
+entries. -/
+theorem PlayState.posQuotas_eq_map_posEntries (S : PlayState) :
+    S.posQuotas = S.posEntries.map Prod.snd :=
+  rfl
+
+/-- The build-side positive-quota multiset is the quota-projection of
+the positive entries. -/
+theorem BuildState.posQuotas_eq_map_posEntries (R : Region)
+    (B : BuildState) :
+    B.posQuotas = (B.posEntries R).map Prod.snd := by
+  show ((B.created.filter fun p => 0 < B.quota p).val.map B.quota :
+      Multiset ℕ) =
+    ((B.created.val.filter (fun p => 0 < B.quota p)).map
+      fun p => (R.labelAt p, B.quota p)).map Prod.snd
+  rw [Multiset.map_map, Finset.filter_val]
+  congr 1
+
+/-- The ledger/build correspondence at the quota level follows from the
+positive-entry correspondence. -/
+theorem PlayState.tracksBuild_of_posEntries {S : PlayState} {R : Region}
+    {B : BuildState} (h : S.posEntries = B.posEntries R) :
+    S.TracksBuild B := by
+  rw [PlayState.TracksBuild, S.posQuotas_eq_map_posEntries,
+    B.posQuotas_eq_map_posEntries R, h]
+
+end PosEntries
+
+section BuildAccounting
+
+/-- The updated quota function, read as nested conditionals. -/
+theorem BuildState.create_quota (B : BuildState) {p q x : List ℕ} {qq : ℕ}
+    (hpq : p ≠ q) :
+    (B.create p q qq).quota x =
+      if x = q then qq else if x = p then B.quota p - 1 else B.quota x := by
+  by_cases hxq : x = q
+  · subst hxq
+    rw [if_pos rfl, B.create_quota_new]
+  · rw [if_neg hxq]
+    by_cases hxp : x = p
+    · subst hxp
+      rw [if_pos rfl, B.create_quota_parent hpq]
+    · rw [if_neg hxp, B.create_quota_other hxp hxq]
+
+/-- The positive-quota created set after creation, at the `Finset`
+level: the parent drops out exactly when its quota hits zero, and the
+new node joins exactly when its quota is positive. -/
+theorem BuildState.create_filter_pos (B : BuildState) {p q : List ℕ}
+    {qq r : ℕ} (hp : p ∈ B.created) (hq : q ∉ B.created) (hpq : p ≠ q)
+    (hquota : B.quota p = r + 1) :
+    (B.create p q qq).created.filter (fun x => 0 < (B.create p q qq).quota x) =
+      if qq = 0 then
+        (if r = 0 then (B.created.filter (fun x => 0 < B.quota x)).erase p
+          else B.created.filter (fun x => 0 < B.quota x))
+      else
+        insert q
+          (if r = 0 then (B.created.filter (fun x => 0 < B.quota x)).erase p
+            else B.created.filter (fun x => 0 < B.quota x)) := by
+  have hqp : (B.create p q qq).quota p = r := by
+    rw [B.create_quota_parent hpq, hquota, Nat.add_sub_cancel]
+  have hqq : (B.create p q qq).quota q = qq := B.create_quota_new
+  have hB : B.created.filter (fun x => 0 < (B.create p q qq).quota x) =
+      if r = 0 then (B.created.filter (fun x => 0 < B.quota x)).erase p
+        else B.created.filter (fun x => 0 < B.quota x) := by
+    by_cases hr : r = 0
+    · rw [if_pos hr]
+      ext x
+      simp only [Finset.mem_filter, Finset.mem_erase]
+      constructor
+      · rintro ⟨hxmem, hxpos⟩
+        refine ⟨?_, hxmem, ?_⟩
+        · intro hxp
+          subst hxp
+          rw [hqp, hr] at hxpos
+          exact absurd hxpos (Nat.lt_irrefl 0)
+        · by_cases hxp : x = p
+          · subst hxp
+            rw [hqp, hr] at hxpos
+            exact absurd hxpos (Nat.lt_irrefl 0)
+          · have hxq : x ≠ q := fun h => hq (h ▸ hxmem)
+            rwa [B.create_quota_other hxp hxq] at hxpos
+      · rintro ⟨hxp, hxmem, hxpos⟩
+        refine ⟨hxmem, ?_⟩
+        have hxq : x ≠ q := fun h => hq (h ▸ hxmem)
+        rwa [B.create_quota_other hxp hxq]
+    · rw [if_neg hr]
+      apply Finset.filter_congr
+      intro x hxmem
+      by_cases hxp : x = p
+      · subst hxp
+        rw [hqp, hquota]
+        omega
+      · have hxq : x ≠ q := fun h => hq (h ▸ hxmem)
+        rw [B.create_quota_other hxp hxq]
+  show (insert q B.created).filter (fun x => 0 < (B.create p q qq).quota x) = _
+  simp only [Finset.filter_insert]
+  rw [B.create_quota_new]
+  by_cases hqq0 : qq = 0
+  · rw [if_neg (show ¬ (0 : ℕ) < qq by omega), if_pos hqq0, hB]
+  · rw [if_pos (Nat.pos_of_ne_zero hqq0), if_neg hqq0, hB]
+
+/-- Mapping the updated quota function over the old positive set, when
+the parent keeps positive quota: only the parent's image changes,
+from `(label, r+1)` to `(label, r)`. -/
+theorem BuildState.posEntries_map_create_of_pos (R : Region)
+    (B : BuildState) {p q : List ℕ} {qq r : ℕ}
+    (hp : p ∈ B.created) (hq : q ∉ B.created) (hpq : p ≠ q)
+    (hquota : B.quota p = r + 1) :
+    ((B.created.filter (fun x => 0 < B.quota x)).val.map
+      fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+    (B.posEntries R).erase (R.labelAt p, r + 1) + {(R.labelAt p, r)} := by
+  show ((B.created.filter (fun x => 0 < B.quota x)).val.map
+      fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+    ((B.created.val.filter (fun x => 0 < B.quota x)).map
+      fun x => (R.labelAt x, B.quota x)).erase (R.labelAt p, r + 1) +
+      {(R.labelAt p, r)}
+  have hpT : p ∈ B.created.filter (fun x => 0 < B.quota x) :=
+    Finset.mem_filter.mpr ⟨hp, by rw [hquota]; omega⟩
+  have hval : (B.created.filter (fun x => 0 < B.quota x)).val =
+      p ::ₘ ((B.created.filter (fun x => 0 < B.quota x)).erase p).val :=
+    (Multiset.cons_erase (by simpa using hpT)).symm
+  have hfp : (R.labelAt p, (B.create p q qq).quota p) = (R.labelAt p, r) := by
+    rw [B.create_quota_parent hpq, hquota, Nat.add_sub_cancel]
+  have hmap : ((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+        (fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+      ((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+        (fun x => (R.labelAt x, B.quota x)) := by
+    refine Multiset.map_congr rfl ?_
+    intro x hx
+    have hxmem : x ∈ (B.created.filter (fun x => 0 < B.quota x)).erase p :=
+      Finset.mem_val.mp hx
+    have hxp : x ≠ p := (Finset.mem_erase.mp hxmem).1
+    have hxcr : x ∈ B.created :=
+      (Finset.mem_filter.mp (Finset.mem_of_mem_erase hxmem)).1
+    have hxq : x ≠ q := fun h => hq (h ▸ hxcr)
+    rw [B.create_quota_other hxp hxq]
+  rw [hval, Multiset.map_cons, hfp, hmap, Finset.erase_val,
+    Multiset.map_erase_of_mem _ _ (by simpa using hpT), hquota,
+    Finset.filter_val, ← Multiset.singleton_add, add_comm]
+
+/-- Mapping the updated quota function over the old positive set with
+the parent erased: the map agrees with the old map, so one copy of the
+parent's pair is erased. -/
+theorem BuildState.posEntries_map_erase_create (R : Region)
+    (B : BuildState) {p q : List ℕ} {qq r : ℕ}
+    (hp : p ∈ B.created) (hq : q ∉ B.created) (_hpq : p ≠ q)
+    (hquota : B.quota p = r + 1) :
+    (((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+      fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+    (B.posEntries R).erase (R.labelAt p, r + 1) := by
+  show (((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+      fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+    ((B.created.val.filter (fun x => 0 < B.quota x)).map
+      fun x => (R.labelAt x, B.quota x)).erase (R.labelAt p, r + 1)
+  have hpT : p ∈ B.created.filter (fun x => 0 < B.quota x) :=
+    Finset.mem_filter.mpr ⟨hp, by rw [hquota]; omega⟩
+  have hmap : (((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+        (fun x => (R.labelAt x, (B.create p q qq).quota x))) =
+      (((B.created.filter (fun x => 0 < B.quota x)).erase p).val.map
+        (fun x => (R.labelAt x, B.quota x))) := by
+    refine Multiset.map_congr rfl ?_
+    intro x hx
+    have hxmem : x ∈ (B.created.filter (fun x => 0 < B.quota x)).erase p :=
+      Finset.mem_val.mp hx
+    have hxp : x ≠ p := (Finset.mem_erase.mp hxmem).1
+    have hxcr : x ∈ B.created :=
+      (Finset.mem_filter.mp (Finset.mem_of_mem_erase hxmem)).1
+    have hxq : x ≠ q := fun h => hq (h ▸ hxcr)
+    rw [B.create_quota_other hxp hxq]
+  rw [hmap, Finset.erase_val,
+    Multiset.map_erase_of_mem _ _ (by simpa using hpT), hquota,
+    Finset.filter_val]
+
+end BuildAccounting
+
+section BuildStepFormula
+
+/-- The build side of the step accounting: creating a successor erases
+exactly one copy of the parent's pair `(label, r+1)` from the positive
+entries, and books `(label, r)` (when `r > 0`) and the new node's pair
+(when its quota is positive). -/
+theorem BuildState.posEntries_create (R : Region) (B : BuildState)
+    {p q : List ℕ} {qq r : ℕ}
+    (hp : p ∈ B.created) (hq : q ∉ B.created) (hpq : p ≠ q)
+    (hquota : B.quota p = r + 1) :
+    (B.create p q qq).posEntries R =
+      (B.posEntries R).erase (R.labelAt p, r + 1) +
+        (if r = 0 then 0 else {(R.labelAt p, r)}) +
+        (if qq = 0 then 0 else {(R.labelAt q, qq)}) := by
+  show (((B.create p q qq).created.val.filter
+      (fun x => 0 < (B.create p q qq).quota x)).map
+      fun x => (R.labelAt x, (B.create p q qq).quota x)) =
+    (B.posEntries R).erase (R.labelAt p, r + 1) +
+      (if r = 0 then 0 else {(R.labelAt p, r)}) +
+      (if qq = 0 then 0 else {(R.labelAt q, qq)})
+  rw [← Finset.filter_val, B.create_filter_pos hp hq hpq hquota]
+  by_cases hr : r = 0 <;> by_cases hqq0 : qq = 0
+  · simp only [if_pos hr, if_pos hqq0]
+    rw [B.posEntries_map_erase_create R hp hq hpq hquota]
+    simp
+  · have hqT : q ∉ (B.created.filter (fun x => 0 < B.quota x)).erase p := by
+      intro hmem
+      exact hq (Finset.mem_filter.mp (Finset.mem_of_mem_erase hmem)).1
+    simp only [if_pos hr, if_neg hqq0]
+    rw [Finset.insert_val_of_notMem hqT, Multiset.map_cons, B.create_quota_new,
+      B.posEntries_map_erase_create R hp hq hpq hquota,
+      ← Multiset.singleton_add, add_comm, add_zero]
+  · simp only [if_neg hr, if_pos hqq0]
+    rw [B.posEntries_map_create_of_pos R hp hq hpq hquota, add_zero]
+  · have hqT : q ∉ B.created.filter (fun x => 0 < B.quota x) := by
+      intro hmem
+      exact hq (Finset.mem_filter.mp hmem).1
+    simp only [if_neg hr, if_neg hqq0]
+    rw [Finset.insert_val_of_notMem hqT, Multiset.map_cons, B.create_quota_new,
+      B.posEntries_map_create_of_pos R hp hq hpq hquota,
+      ← Multiset.singleton_add]
+    ac_rfl
+
+end BuildStepFormula
+
+section IterStateDef
+
+/-- A ledger step at the entries level (the play component may grow):
+`S₁` is reached from `S` by focusing an entry `(α, r+1)` and booking
+a fresh entry `(β, q)` at a strictly smaller label. This is the ledger
+image of a game step, whose play component is extended by the focus
+step — unlike `PlayState.StepRel`, which keeps the play fixed. -/
+def PlayState.LedgerStep (S S₁ : PlayState.{0}) : Prop :=
+  ∃ α β r q, (α, r + 1) ∈ S.entries ∧ β < α ∧ β ≤ 3 ∧ (β = 0 → q = 0) ∧
+    S₁.entries = ledgerStep S.entries α r q β
+
+/-- A ledger step strictly decreases Φ in the Dershowitz–Manna order. -/
+theorem PlayState.ledgerStep_phi_decrease {S S₁ : PlayState.{0}}
+    (h : PlayState.LedgerStep S S₁) :
+    Multiset.IsDershowitzMannaLT S₁.phi S.phi := by
+  obtain ⟨α, β, r, q, hmem, hβ, -, -, hent⟩ := h
+  have hphi : S₁.phi = (S.step α r q β).phi := by
+    show phiOf (↑S₁.entries) = phiOf (↑(ledgerStep S.entries α r q β))
+    rw [hent]
+  rw [hphi]
+  exact S.phi_step_decrease hmem hβ
+
+/-- A ledger step from a well-formed state stays well-formed. -/
+theorem PlayState.ledgerStep_wf {S S₁ : PlayState.{0}}
+    (h : PlayState.LedgerStep S S₁) (hS : S.WF) : S₁.WF := by
+  obtain ⟨α, β, r, q, hmem, -, hβ3, hq0, hent⟩ := h
+  intro p hp
+  rw [hent] at hp
+  exact S.step_wf hS hmem hβ3 hq0 p hp
+
+/-- The game state of the iteration: the play state (ledger), the strong
+play, the build state, the region, the data table, the ladder and the
+ambient `W_3` tree. -/
+structure IterState where
+  play : PlayState.{0}
+  strong : StrongPlay.{0}
+  build : BuildState
+  region : Region
+  tab : DataTable
+  fund : Ordinal.{0} → ℕ → Ordinal.{0}
+  hfund : IsFundSeq fund
+  htree : MemW fund 3 region.tree
+
+/-- The tree linkage: every created position is a position of the tree,
+and the node's successor count is exactly its remaining quota plus the
+number of successors already created (`nextSlot`). -/
+def IterState.TreeLinked (G : IterState) : Prop :=
+  ∀ p ∈ G.build.created, ∃ n, G.region.tree.atPath p = some n ∧
+    n.children.length = G.build.quota p + G.build.nextSlot p
+
+/-- The invariants maintained along the game-layer iteration. -/
+def IterState.Inv (G : IterState) : Prop :=
+  G.play.WF ∧
+  G.strong.play = G.play.play ∧
+  G.strong.StrongInvariant ∧
+  G.play.posEntries = G.build.posEntries G.region ∧
+  G.region.Exact G.fund ∧
+  G.TreeLinked ∧
+  G.build.PrefixClosed ∧
+  G.build.ChildrenInitial ∧
+  (∀ q n, G.region.tree.atPath q = some n →
+    ∃ F : FocusData, G.tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+      (F.label : Ordinal) = n.label)
+
+/-- One game step, from the step data: the designated position `q` is
+the next slot of the created parent `p`; the focus step `Tp` focalizes
+the node `nq` at `q`. The strong play is extended, the build creates
+`q` with the quota of its node, the region records the step's label at
+`q`, and the ledger takes the corresponding focus step. -/
+noncomputable def IterState.step (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) : IterState where
+  play := ⟨(G.strong.extend Tp).play,
+    ledgerStep G.play.entries (G.region.labelAt p) (G.build.quota p - 1)
+      nq.children.length (F.label : Ordinal)⟩
+  strong := G.strong.extend Tp
+  build := G.build.create p (p ++ [G.build.nextSlot p]) nq.children.length
+  region := { G.region with lab := Function.update G.region.lab (p ++ [G.build.nextSlot p]) (some Tp.label) }
+  tab := G.tab
+  fund := G.fund
+  hfund := G.hfund
+  htree := G.htree
+
+/-- One game step, as a relation: the designated position is the next
+slot of a created parent with positive quota; the table supplies
+`σ`-compatible focus data there; the focus step is legal and exact;
+and the step's label is recovered from the region's `X`-data at the
+new node — the brick-6 residual, carried here as an explicit
+hypothesis. -/
+def IterState.Step (G G' : IterState) : Prop :=
+  ∃ p F Tp nq,
+    p ∈ G.build.created ∧ 0 < G.build.quota p ∧
+    G.build.IsDesignated (p ++ [G.build.nextSlot p]) ∧
+    G.tab (p ++ [G.build.nextSlot p]) = some F ∧ F.Legal ∧
+    G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+    F.pos.1 = nq ∧
+    Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound ∧
+    (↑Tp.label.Δi : Set ℕ) =
+      deltaLabel G.fund (G.region.Xi (p ++ [G.build.nextSlot p])) nq ∧
+    (↑Tp.label.Δj : Set ℕ) =
+      deltaLabel G.fund (G.region.Xj (p ++ [G.build.nextSlot p])) nq ∧
+    G' = G.step p F Tp nq
+
+end IterStateDef
+
+section BuildMaint
+
+/-- Appending a single slot cannot equal a longer position: if
+`x ++ [k] = p ++ [j]` then `x = p` (and `k = j`). -/
+theorem List.append_singleton_inj_left {x p : List ℕ} {k j : ℕ}
+    (h : x ++ [k] = p ++ [j]) : x = p := by
+  have hlen : x.length = p.length := by
+    have h1 := congrArg List.length h
+    simp only [List.length_append, List.length_singleton] at h1
+    omega
+  exact (List.append_inj h hlen).1
+
+/-- Prefixes of `p ++ [k]` are prefixes of `p`, `p` itself, or the whole
+list. -/
+theorem List.isPrefix_append_singleton {p : List ℕ} {k : ℕ} {y : List ℕ}
+    (h : y <+: p ++ [k]) : y <+: p ∨ y = p ∨ y = p ++ [k] := by
+  induction p generalizing y with
+  | nil =>
+    obtain ⟨t, ht⟩ := h
+    simp only [List.nil_append] at ht
+    cases y with
+    | nil => exact Or.inl ⟨[], by simp⟩
+    | cons a t' =>
+      simp only [List.cons_append] at ht
+      have ha : a = k := (List.cons.inj ht).1
+      have ht0 : t' = [] := by
+        have h2 := (List.cons.inj ht).2
+        simp at h2
+        exact h2.1
+      subst ha; subst ht0
+      exact Or.inr (Or.inr rfl)
+  | cons a p ih =>
+    obtain ⟨t, ht⟩ := h
+    cases y with
+    | nil => exact Or.inl ⟨a :: p, by simp⟩
+    | cons b t' =>
+      simp only [List.cons_append] at ht
+      have hb : b = a := (List.cons.inj ht).1
+      have ht' : t' ++ t = p ++ [k] := (List.cons.inj ht).2
+      subst hb
+      rcases ih ⟨t, ht'⟩ with h1 | h1 | h1
+      · obtain ⟨s, hs⟩ := h1
+        exact Or.inl ⟨s, by rw [List.cons_append, hs]⟩
+      · exact Or.inr (Or.inl (by rw [h1]))
+      · exact Or.inr (Or.inr (by rw [List.cons_append, h1]))
+
+/-- After creating the parent's next slot, the parent's next slot
+advances by exactly one. -/
+theorem BuildState.nextSlot_create_parent (B : BuildState) {p : List ℕ} {qq : ℕ}
+    (hchild : B.ChildrenInitial) :
+    (B.create p (p ++ [B.nextSlot p]) qq).nextSlot p = B.nextSlot p + 1 := by
+  show Nat.find (exists_missing_slot (B.create p (p ++ [B.nextSlot p]) qq) p) =
+    B.nextSlot p + 1
+  rw [Nat.find_eq_iff]
+  constructor
+  · rw [BuildState.create_mem_created]
+    rintro (h | h)
+    · have h2 : B.nextSlot p + 1 = B.nextSlot p :=
+        (List.cons.inj (List.append_inj h rfl).2).1
+      omega
+    · exact absurd (B.lt_nextSlot_of_mem hchild h) (by omega)
+  · intro m hm
+    have hmem : p ++ [m] ∈ (B.create p (p ++ [B.nextSlot p]) qq).created := by
+      rw [BuildState.create_mem_created]
+      rcases Nat.lt_or_ge m (B.nextSlot p) with h | h
+      · exact Or.inr (B.nextSlot_mem_of_lt p h)
+      · have hm0 : m = B.nextSlot p := by omega
+        exact Or.inl (by rw [hm0])
+    exact fun hn => hn hmem
+
+/-- Creating a slot under a different parent does not move that parent's
+next slot. -/
+theorem BuildState.nextSlot_create_other (B : BuildState) {p x : List ℕ} {qq : ℕ}
+    (hx : x ≠ p) :
+    (B.create p (p ++ [B.nextSlot p]) qq).nextSlot x = B.nextSlot x := by
+  apply le_antisymm
+  · show Nat.find (exists_missing_slot (B.create p (p ++ [B.nextSlot p]) qq) x) ≤
+      B.nextSlot x
+    apply Nat.find_min'
+    rw [BuildState.create_mem_created]
+    rintro (h | h)
+    · exact hx (List.append_singleton_inj_left h)
+    · exact B.nextSlot_not_mem x h
+  · by_contra hlt
+    push Not at hlt
+    have hmem : x ++ [(B.create p (p ++ [B.nextSlot p]) qq).nextSlot x] ∉
+        (B.create p (p ++ [B.nextSlot p]) qq).created :=
+      (B.create p (p ++ [B.nextSlot p]) qq).nextSlot_not_mem x
+    have hmem2 : x ++ [(B.create p (p ++ [B.nextSlot p]) qq).nextSlot x] ∈
+        B.created := by
+      have h3 := Nat.find_min (exists_missing_slot B x) hlt
+      exact not_not.mp h3
+    exact hmem (Finset.mem_insert_of_mem hmem2)
+
+/-- The fresh node's next slot is `0`: no successor of it is created yet
+(under prefix-closure, a created child would force the node itself to
+be created). -/
+theorem BuildState.nextSlot_create_new (B : BuildState) {p : List ℕ} {qq : ℕ}
+    (hpre : B.PrefixClosed) (hqnot : p ++ [B.nextSlot p] ∉ B.created) :
+    (B.create p (p ++ [B.nextSlot p]) qq).nextSlot (p ++ [B.nextSlot p]) = 0 := by
+  show Nat.find (exists_missing_slot (B.create p (p ++ [B.nextSlot p]) qq)
+      (p ++ [B.nextSlot p])) = 0
+  rw [Nat.find_eq_iff]
+  constructor
+  · rw [BuildState.create_mem_created]
+    rintro (h | h)
+    · have hlen := congrArg List.length h
+      simp only [List.length_append, List.length_singleton] at hlen
+      omega
+    · exact hqnot (hpre _ h _ ⟨[0], rfl⟩)
+  · intro m hm
+    omega
+
+/-- Creation preserves prefix-closure. -/
+theorem BuildState.create_prefixClosed (B : BuildState) {p : List ℕ} {qq : ℕ}
+    (hpre : B.PrefixClosed) (hp : p ∈ B.created) :
+    (B.create p (p ++ [B.nextSlot p]) qq).PrefixClosed := by
+  intro x hx y hy
+  rw [BuildState.create_mem_created] at hx ⊢
+  rcases hx with rfl | hx
+  · rcases List.isPrefix_append_singleton hy with h1 | h1 | h1
+    · exact Or.inr (hpre p hp y h1)
+    · subst h1; exact Or.inr hp
+    · exact Or.inl h1
+  · exact Or.inr (hpre x hx y hy)
+
+/-- Creation preserves the per-parent initial-segment invariant. -/
+theorem BuildState.create_childrenInitial (B : BuildState) {p : List ℕ} {qq : ℕ}
+    (hchild : B.ChildrenInitial) :
+    (B.create p (p ++ [B.nextSlot p]) qq).ChildrenInitial := by
+  intro x k hxk j hj
+  rw [BuildState.create_mem_created] at hxk ⊢
+  rcases hxk with h | h
+  · have hxp : x = p := List.append_singleton_inj_left h
+    have hlen : x.length = p.length := congrArg List.length hxp
+    have hk : k = B.nextSlot p := (List.cons.inj (List.append_inj h hlen).2).1
+    have hmem : p ++ [j] ∈ B.created := by
+      have hj' : j < B.nextSlot p := by rw [← hk]; exact hj
+      exact B.nextSlot_mem_of_lt p hj'
+    rw [hxp]
+    exact Or.inr hmem
+  · exact Or.inr (hchild x k h j hj)
+
+end BuildMaint
+
+section IterStep
+
+/-- One game step preserves every invariant and takes a ledger step.
+The step data: the designated position is the next slot of a created
+parent with positive quota; the table supplies `σ`-compatible focus
+data there; the focus step is legal and exact; and the step's label is
+recovered from the region's `X`-data at the new node (the brick-6
+residual, carried as an explicit hypothesis). -/
+theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}}
+    (hG : G.Inv)
+    (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
+    (_hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
+    (_htab : G.tab (p ++ [G.build.nextSlot p]) = some F) (_hF : F.Legal)
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (_hFpos : F.pos.1 = nq)
+    (hFlabel : (F.label : Ordinal) = nq.label)
+    (hTp : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound)
+    (hrecI : (↑Tp.label.Δi : Set ℕ) =
+      deltaLabel G.fund (G.region.Xi (p ++ [G.build.nextSlot p])) nq)
+    (hrecJ : (↑Tp.label.Δj : Set ℕ) =
+      deltaLabel G.fund (G.region.Xj (p ++ [G.build.nextSlot p])) nq) :
+    PlayState.LedgerStep G.play (G.step p F Tp nq).play ∧
+      (G.step p F Tp nq).Inv := by
+  obtain ⟨hWF, _hPlay, hSI, hLink, hExact, hTree, hPre, hChild, hData⟩ := hG
+  have hpq : p ≠ p ++ [G.build.nextSlot p] := by
+    intro h
+    have h1 := congrArg List.length h
+    simp only [List.length_append, List.length_singleton] at h1
+    omega
+  have hqnot : p ++ [G.build.nextSlot p] ∉ G.build.created :=
+    G.build.nextSlot_not_mem p
+  obtain ⟨np, hatp, hchp⟩ := hTree p hp
+  have hα : G.region.labelAt p = np.label := Region.labelAt_of_atPath hatp
+  have hβlabel : G.region.labelAt (p ++ [G.build.nextSlot p]) = nq.label :=
+    Region.labelAt_of_atPath hat
+  have hchild : nq ∈ np.children :=
+    WTree.mem_children_of_atPath_snoc hatp hat
+  have hβlt : nq.label < np.label :=
+    label_lt_of_mem_children G.hfund (memW_atPath G.htree hatp) hchild
+  have hmem0 : (G.region.labelAt p, G.build.quota p) ∈ G.play.entries := by
+    have hpair : (G.region.labelAt p, G.build.quota p) ∈
+        G.build.posEntries G.region := by
+      show (G.region.labelAt p, G.build.quota p) ∈
+        (Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+          (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val))
+      exact Multiset.mem_map.mpr ⟨p, by
+        rw [Multiset.mem_filter, Finset.mem_val]
+        exact ⟨hp, hqpos⟩, rfl⟩
+    have h1 : (G.region.labelAt p, G.build.quota p) ∈ G.play.posEntries := by
+      rw [hLink]; exact hpair
+    exact (Multiset.mem_filter.mp h1).1
+  have hα3 : np.label ≤ 3 := by
+    have hwf : G.region.labelAt p ≤ 3 := (hWF _ hmem0).1
+    rwa [hα] at hwf
+  have hβ3 : (F.label : Ordinal) ≤ 3 := by
+    rw [hFlabel]
+    exact le_of_lt (lt_of_lt_of_le hβlt hα3)
+  have hβ0 : (F.label : Ordinal) = 0 → nq.children.length = 0 := by
+    intro hβ
+    have hlab0 : nq.label = 0 := by rw [← hFlabel]; exact hβ
+    obtain ⟨n, hn⟩ := memW_zero (hlab0 ▸ memW_atPath G.htree hat)
+    rw [hn]
+    rfl
+  have hr1 : G.build.quota p - 1 + 1 = G.build.quota p := by omega
+  have hmem : (G.region.labelAt p, G.build.quota p - 1 + 1) ∈ G.play.entries := by
+    rw [hr1]; exact hmem0
+  have hledger : PlayState.LedgerStep G.play (G.step p F Tp nq).play := by
+    refine ⟨G.region.labelAt p, (F.label : Ordinal), G.build.quota p - 1,
+      nq.children.length, hmem, ?_, hβ3, hβ0, rfl⟩
+    rw [hFlabel, hα]
+    exact hβlt
+  refine ⟨hledger, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact PlayState.ledgerStep_wf hledger hWF
+  · exact G.strong.extend_preserves Tp hSI hTp.2.1
+  · have hA := PlayState.posEntries_step G.play (α := G.region.labelAt p)
+      (β := (F.label : Ordinal)) (r := G.build.quota p - 1)
+      (qq := nq.children.length)
+    have hB := BuildState.posEntries_create G.region G.build
+      (p := p) (q := p ++ [G.build.nextSlot p]) (qq := nq.children.length)
+      (r := G.build.quota p - 1) hp hqnot hpq (by omega)
+    show (G.play.step (G.region.labelAt p) (G.build.quota p - 1)
+        nq.children.length (F.label : Ordinal)).posEntries =
+      (G.build.create p (p ++ [G.build.nextSlot p])
+        nq.children.length).posEntries G.region
+    rw [hA, hB, hLink,
+      show G.region.labelAt (p ++ [G.build.nextSlot p]) = (F.label : Ordinal) from
+        hβlabel.trans hFlabel.symm]
+  · intro p' n' L' hat' hlab'
+    by_cases hp'q : p' = p ++ [G.build.nextSlot p]
+    · subst hp'q
+      have hL : L' = Tp.label := by
+        have h1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some Tp.label)) (p ++ [G.build.nextSlot p]) = some L' := hlab'
+        rw [show (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some Tp.label)) (p ++ [G.build.nextSlot p]) = some Tp.label from by
+          simp [Function.update]] at h1
+        exact (Option.some.inj h1).symm
+      subst hL
+      have hn' : n' = nq := Option.some.inj (hat'.symm.trans hat)
+      rw [hn']
+      exact ⟨hrecI, hrecJ⟩
+    · have hlab : G.region.lab p' = some L' := by
+        have h1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+            (some Tp.label)) p' = some L' := hlab'
+        rwa [Function.update_of_ne hp'q] at h1
+      exact hExact p' n' L' hat' hlab
+  · show ∀ x ∈ (G.build.create p (p ++ [G.build.nextSlot p])
+        nq.children.length).created, ∃ n,
+      G.region.tree.atPath x = some n ∧
+        n.children.length =
+          (G.build.create p (p ++ [G.build.nextSlot p])
+            nq.children.length).quota x +
+          (G.build.create p (p ++ [G.build.nextSlot p])
+            nq.children.length).nextSlot x
+    intro x hx
+    rw [BuildState.create_mem_created] at hx
+    rcases hx with rfl | hx
+    · refine ⟨nq, hat, ?_⟩
+      rw [BuildState.create_quota_new,
+        BuildState.nextSlot_create_new G.build hPre hqnot]
+      simp
+    · obtain ⟨nx, hatx, hchx⟩ := hTree x hx
+      refine ⟨nx, hatx, ?_⟩
+      by_cases hxp : x = p
+      · rw [hxp] at hchx ⊢
+        rw [BuildState.create_quota_parent hpq,
+          BuildState.nextSlot_create_parent G.build hChild]
+        omega
+      · have hxq : x ≠ p ++ [G.build.nextSlot p] := by
+          intro hxx
+          exact hqnot (hxx ▸ hx)
+        rw [BuildState.create_quota_other hxp hxq,
+          BuildState.nextSlot_create_other G.build hxp]
+        exact hchx
+  · exact G.build.create_prefixClosed hPre hp
+  · exact G.build.create_childrenInitial hChild
+  · exact hData
+
+/-- A step in the relation preserves the invariants and takes a ledger
+step. -/
+theorem IterState.step_of_step {G G₂ : IterState} (hG : G.Inv)
+    (hstep : IterState.Step G G₂) :
+    PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
+  obtain ⟨p, F, Tp, nq, hp, hqpos, hdes, htab, hF, hat, hFpos,
+    hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩ := hstep
+  have hInv := hG
+  obtain ⟨-, -, -, -, -, -, -, -, hData⟩ := hInv
+  obtain ⟨F', htab', -, -, hFlabel'⟩ := hData _ _ hat
+  have hFeq : F' = F := Option.some.inj (htab'.symm.trans htab)
+  rw [hFeq] at hFlabel'
+  have hTp' : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound :=
+    ⟨hTpD, hTpL, hTpE⟩
+  exact IterState.step_ledgerStep hG hp hqpos hdes htab hF hat hFpos
+    hFlabel' hTp' hrecI hrecJ
+
+/-- The iteration, conditional on a step-availability oracle: from any
+invariant state there is a finite chain of game steps ending in a
+complete state — Φ strictly decreases along the chain in the
+Dershowitz–Manna order, so the chain terminates. -/
+theorem IterState.exists_chain_to_complete_aux
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∃ G₂, IterState.Step G₁ G₂ ∧ G₂.Inv)
+    (M : Multiset Ordinal.{0}) :
+    ∀ G : IterState, G.Inv → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.Step G G' ∧ G'.play.Complete ∧
+        G'.Inv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ G : IterState, G.Inv → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.Step G G' ∧ G'.play.Complete ∧
+        G'.Inv) M ?_
+  intro M ih G hG hphi
+  rcases Classical.em G.play.Complete with hcomp | hcomp
+  · exact ⟨G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · have hunf : G.play.Unfinished := by
+      rw [PlayState.complete_iff_not_unfinished] at hcomp
+      exact not_not.mp hcomp
+    obtain ⟨G₂, hstep, hG₂⟩ := oracle G hG hunf
+    have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
+      rw [← hphi]
+      exact PlayState.ledgerStep_phi_decrease (IterState.step_of_step hG hstep).1
+    obtain ⟨G', hchain, hcomp', hG'⟩ := ih G₂.play.phi hdec G₂ hG₂ rfl
+    exact ⟨G', Relation.ReflTransGen.head hstep hchain, hcomp', hG'⟩
+
+/-- Theorem `thm:completion`, game-layer form: from any invariant state
+there is a finite chain of game steps ending in a complete invariant
+state. -/
+theorem IterState.exists_chain_to_complete
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∃ G₂, IterState.Step G₁ G₂ ∧ G₂.Inv)
+    (G : IterState) (hG : G.Inv) :
+    ∃ G', Relation.ReflTransGen IterState.Step G G' ∧ G'.play.Complete ∧
+      G'.Inv :=
+  IterState.exists_chain_to_complete_aux oracle G.play.phi G hG rfl
+
+/-- The (C2) collapse at the game layer: at a complete invariant state
+no position is pending, the strong play satisfies the strong invariant,
+and the region is exact. -/
+theorem IterState.complete_collapse {G' : IterState} (hG' : G'.Inv)
+    (hcomp : G'.play.Complete) :
+    G'.build.pending = ∅ ∧ G'.strong.StrongInvariant ∧
+      G'.region.Exact G'.fund := by
+  obtain ⟨-, -, hSI, hLink, hExact, -, -, -, -⟩ := hG'
+  refine ⟨?_, hSI, hExact⟩
+  exact PlayState.no_pending_of_complete_of_tracksBuild G'.play G'.build
+    (PlayState.tracksBuild_of_posEntries hLink) hcomp
+
+/-- The initial iteration state for a `W_3` tree: the root is created
+with the full successor quota, the ledger holds the single entry
+`(3, children.length)`, and the strong play is empty. -/
+def IterState.initial (T : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
+    (_hdata : ∀ q n, T.atPath q = some n →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) : IterState where
+  play := ⟨StrongPlay.empty.play, [(3, T.children.length)]⟩
+  strong := StrongPlay.empty
+  build := ⟨{[]}, fun p => if p = [] then T.children.length else 0⟩
+  region := ⟨T, fun _ => ∅, fun _ => ∅, fun _ => none⟩
+  tab := tab
+  fund := fund
+  hfund := hfund
+  htree := hT
+
+/-- The initial state satisfies every invariant. -/
+theorem IterState.initial_inv (T : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
+    (hdata : ∀ q n, T.atPath q = some n →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) :
+    (IterState.initial T fund hfund hT tab hdata).Inv := by
+  refine ⟨?_, rfl, StrongPlay.empty_strongInvariant, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro p hp
+    have hp' : p ∈ [(3, T.children.length)] := hp
+    simp only [List.mem_singleton] at hp'
+    subst hp'
+    exact ⟨le_refl 3, by simp⟩
+  · have hlab : (IterState.initial T fund hfund hT tab hdata).region.labelAt [] = 3 := by
+      rw [Region.labelAt_of_atPath (WTree.atPath_nil T)]
+      exact isWTree_root_label hT.1
+    have hq0 : (IterState.initial T fund hfund hT tab hdata).build.quota [] =
+        T.children.length := by
+      show (if ([] : List ℕ) = [] then T.children.length else 0) =
+        T.children.length
+      exact if_pos rfl
+    have h1 : (IterState.initial T fund hfund hT tab hdata).play.posEntries =
+        if 0 < T.children.length then {(3, T.children.length)} else 0 := by
+      show ((List.filter (fun e => 0 < e.2) [(3, T.children.length)] :
+          List (Ordinal.{0} × ℕ)) : Multiset (Ordinal.{0} × ℕ)) = _
+      by_cases h0 : 0 < T.children.length <;> simp [h0]
+    have h2 : (IterState.initial T fund hfund hT tab hdata).build.posEntries
+        (IterState.initial T fund hfund hT tab hdata).region =
+        if 0 < T.children.length then {(3, T.children.length)} else 0 := by
+      show (Multiset.map (fun x => ((IterState.initial T fund hfund hT tab hdata).region.labelAt x,
+              (IterState.initial T fund hfund hT tab hdata).build.quota x))
+            (Multiset.filter (fun x => 0 <
+              (IterState.initial T fund hfund hT tab hdata).build.quota x)
+              (({[]} : Finset (List ℕ)).val))) = _
+      rw [show (({[]} : Finset (List ℕ)).val) =
+          ({([] : List ℕ)} : Multiset (List ℕ)) from rfl,
+        Multiset.filter_singleton]
+      by_cases h0 : 0 < T.children.length
+      · have hq : 0 < (IterState.initial T fund hfund hT tab hdata).build.quota [] := by
+          rw [hq0]; exact h0
+        rw [if_pos hq, Multiset.map_singleton, hlab, hq0, if_pos h0]
+      · have hq : ¬ 0 < (IterState.initial T fund hfund hT tab hdata).build.quota [] := by
+          rw [hq0]; exact h0
+        rw [if_neg hq, if_neg h0]
+        rfl
+    rw [h1, h2]
+  · have hlab0 : (IterState.initial T fund hfund hT tab hdata).region.lab =
+      fun _ => none := rfl
+    exact Region.exact_empty hlab0 _
+  · intro x hx
+    have hx' : x ∈ ({[]} : Finset (List ℕ)) := hx
+    simp only [Finset.mem_singleton] at hx'
+    subst hx'
+    refine ⟨T, WTree.atPath_nil T, ?_⟩
+    have hns : (IterState.initial T fund hfund hT tab hdata).build.nextSlot [] = 0 := by
+      show Nat.find (exists_missing_slot
+        (IterState.initial T fund hfund hT tab hdata).build []) = 0
+      rw [Nat.find_eq_iff]
+      constructor
+      · show [0] ∉ ({[]} : Finset (List ℕ))
+        decide
+      · intro m hm
+        omega
+    rw [hns]
+    show T.children.length =
+      (if ([] : List ℕ) = [] then T.children.length else 0) + 0
+    simp
+  · intro x hx y hy
+    have hx' : x ∈ ({[]} : Finset (List ℕ)) := hx
+    simp only [Finset.mem_singleton] at hx'
+    subst hx'
+    show y ∈ ({[]} : Finset (List ℕ))
+    obtain ⟨t, ht⟩ := hy
+    simp at ht
+    exact Finset.mem_singleton.mpr ht.1
+  · intro x k hxk j hj
+    have hxk' : x ++ [k] ∈ ({[]} : Finset (List ℕ)) := hxk
+    simp only [Finset.mem_singleton] at hxk'
+    simp at hxk'
+  · exact hdata
+
+end IterStep
+
+end Erdos592

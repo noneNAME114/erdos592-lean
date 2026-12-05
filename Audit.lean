@@ -13,6 +13,7 @@ import Erdos592.WGame
 import Erdos592.Phi
 import Erdos592.PlayLedger
 import Erdos592.Completion
+import Erdos592.GameIter
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -541,3 +542,59 @@ import Erdos592.Completion
 #print axioms Erdos592.PlayState.exists_chain_to_complete_aux
 #print axioms Erdos592.PlayState.exists_chain_to_complete
 #print axioms Erdos592.PlayState.no_infinite_step_chain
+
+-- Brick 7 (part 2): the game-layer iteration — the tree helpers and the
+-- build-state creation API, the ledger/build positive-entry
+-- correspondence, the build accounting under creation, the ledger-step
+-- relation (play may grow) with its Φ decrease and WF preservation, the
+-- iteration state with its nine invariants, the next-slot lemmas and the
+-- (S4) maintenance under creation, the one-step preservation of every
+-- invariant, the finite chain to a complete state conditional on a
+-- step-availability oracle, the (C2) collapse, and the initial state.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each,
+-- or a subset, or no axioms.
+#print axioms Erdos592.Region.labelAt
+#print axioms Erdos592.Region.labelAt_of_atPath
+#print axioms Erdos592.label_lt_of_mem_children
+#print axioms Erdos592.bind_eq_some
+#print axioms Erdos592.WTree.mem_children_of_atPath_snoc
+#print axioms Erdos592.memW_atPath
+#print axioms Erdos592.BuildState.create
+#print axioms Erdos592.BuildState.create_quota_parent
+#print axioms Erdos592.BuildState.create_quota_new
+#print axioms Erdos592.BuildState.create_quota_other
+#print axioms Erdos592.BuildState.create_mem_created
+#print axioms Erdos592.PlayState.posEntries
+#print axioms Erdos592.BuildState.posEntries
+#print axioms Erdos592.Multiset.filter_erase_of
+#print axioms Erdos592.PlayState.posEntries_step
+#print axioms Erdos592.PlayState.posQuotas_eq_map_posEntries
+#print axioms Erdos592.BuildState.posQuotas_eq_map_posEntries
+#print axioms Erdos592.PlayState.tracksBuild_of_posEntries
+#print axioms Erdos592.BuildState.create_quota
+#print axioms Erdos592.BuildState.create_filter_pos
+#print axioms Erdos592.BuildState.posEntries_map_create_of_pos
+#print axioms Erdos592.BuildState.posEntries_map_erase_create
+#print axioms Erdos592.BuildState.posEntries_create
+#print axioms Erdos592.PlayState.LedgerStep
+#print axioms Erdos592.PlayState.ledgerStep_phi_decrease
+#print axioms Erdos592.PlayState.ledgerStep_wf
+#print axioms Erdos592.IterState
+#print axioms Erdos592.IterState.TreeLinked
+#print axioms Erdos592.IterState.Inv
+#print axioms Erdos592.IterState.step
+#print axioms Erdos592.IterState.Step
+#print axioms Erdos592.List.append_singleton_inj_left
+#print axioms Erdos592.List.isPrefix_append_singleton
+#print axioms Erdos592.BuildState.nextSlot_create_parent
+#print axioms Erdos592.BuildState.nextSlot_create_other
+#print axioms Erdos592.BuildState.nextSlot_create_new
+#print axioms Erdos592.BuildState.create_prefixClosed
+#print axioms Erdos592.BuildState.create_childrenInitial
+#print axioms Erdos592.IterState.step_ledgerStep
+#print axioms Erdos592.IterState.step_of_step
+#print axioms Erdos592.IterState.exists_chain_to_complete_aux
+#print axioms Erdos592.IterState.exists_chain_to_complete
+#print axioms Erdos592.IterState.complete_collapse
+#print axioms Erdos592.IterState.initial
+#print axioms Erdos592.IterState.initial_inv

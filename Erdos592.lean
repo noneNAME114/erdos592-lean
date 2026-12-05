@@ -13,6 +13,7 @@ import Erdos592.WGame
 import Erdos592.Phi
 import Erdos592.PlayLedger
 import Erdos592.Completion
+import Erdos592.GameIter
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -87,8 +88,14 @@ Brick 6 complete. Brick 7 (part 1, done): the completion theorem at the
 ledger level (`thm:completion`: the ledger-step relation, strict Φ
 decrease, no infinite step chain, and a finite chain from any
 well-formed state to a complete state). See `Erdos592/Completion.lean`.
-Brick 7 (next): the game-level iteration — each ledger step realised by
-an actual (EXT) focus step, updating play, build state and region in
-lockstep — toward `Erdos592GammaThree`.
+Brick 7 (part 2, done): the game-level iteration — the iteration state
+with its nine invariants, the one-step preservation of every invariant,
+and a finite chain from any invariant state to a complete invariant
+state, conditional on a step-availability oracle (the step's label must
+be recovered from the region's `X`-data at the new node — the brick-6
+residual, carried as an explicit hypothesis), plus the (C2) collapse and
+the initial state. See `Erdos592/GameIter.lean`.
+Brick 7 (next): discharge the step oracle (successor-node realisability
+for general `X`-sets) and assemble `Erdos592GammaThree`.
 -/
 
