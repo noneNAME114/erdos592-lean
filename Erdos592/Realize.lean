@@ -796,8 +796,12 @@ theorem roomCounts_room_focusData {B : ℕ} {ss : List ℕ} {i : ℕ}
     (hs : ss[i] = F.boundA + F.boundB) :
     (roomBounds B ss)[i]'(roomBounds_lt_length hi) + F.boundA + F.boundB + 1 <
       (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
-  rw [← hs]
-  exact roomCounts_room B ss i hi
+  -- `rw [← hs]` fails here: `X + A + B + 1` is left-associated, so the
+  -- subterm `A + B` never occurs. Rewrite in the hypothesis instead
+  -- and let `omega` sort out the association.
+  have h := roomCounts_room B ss i hi
+  rw [hs] at h
+  omega
 
 end RoomSchedule
 
