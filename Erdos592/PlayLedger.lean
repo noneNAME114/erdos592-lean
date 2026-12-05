@@ -43,6 +43,18 @@ Formalisation decisions:
   nested targets below one focus node share the single successor slot
   leading toward them — needs the tree-position machinery of (S4) and
   is the next block's work.
+
+Brick 6 (part 3): the partition half of the recovery bridge — a built
+region carries one `X`-set per position for each game, and fulfilled
+exactness (E) is the statement that every written label equals the
+`Δ`-label recovered from the region's own data (`Region.Exact`, with
+leaf / successor / limit characterizations and the empty-`X` base case
+in which the written label is forced to be the singleton terminal
+index) — and the ledger/build-state correspondence: a play state is
+unfinished exactly when the build state has a pending position, read
+through the multiset of positive remaining quotas on both sides
+(`PlayState.TracksBuild`), with the completion-facing collapse that a
+completed play under the correspondence has no pending position.
 -/
 
 import Erdos592.Phi
@@ -613,5 +625,296 @@ theorem FocusData.exists_step_writing_induced (F : FocusData) (hlegal : F.Legal)
     hφimem, hφimono, hφjmem, hφjmono⟩
 
 end RecoveryBridge
+
+section RecoveryPartition
+
+/-- A built region, carrying its own partition data: the tree, one `X`-set
+per position for each of the two games (the `X(T,D)` data of brick 3,
+recorded position by position), and the written simultaneous label at
+each position, when present. This is the state that carries the
+partition half of the recovery bridge (paper §5, (E)): the written
+label at a node is exactly the `Δ`-label recovered from the region's
+own induced data. -/
+structure Region where
+  tree : WTree.{0}
+  Xi : List ℕ → Finset ℕ
+  Xj : List ℕ → Finset ℕ
+  lab : List ℕ → Option SimLabel
+
+/-- Fulfilled exactness (E) at the state layer (paper §5): at every
+position carrying a written label, the label's two components are
+exactly the `Δ`-labels recovered from the region's own `X`-sets at
+that node — the first from `Xi`, the second from `Xj`. -/
+def Region.Exact (R : Region) (fund : Ordinal.{0} → ℕ → Ordinal.{0}) : Prop :=
+  ∀ p n L, R.tree.atPath p = some n → R.lab p = some L →
+    (↑L.Δi : Set ℕ) = deltaLabel fund (R.Xi p) n ∧
+    (↑L.Δj : Set ℕ) = deltaLabel fund (R.Xj p) n
+
+/-- The empty region — no written label anywhere — is exact, vacuously. -/
+theorem Region.exact_empty {R : Region} (h : R.lab = fun _ => none)
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0}) : R.Exact fund := by
+  intro p n L _ hlab
+  rw [h] at hlab
+  simp at hlab
+
+/-- Exactness at a terminal node: the recovered label is the singleton
+terminal value, so both written components are that singleton. -/
+theorem Region.exact_leaf {R : Region} {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hex : R.Exact fund) {p : List ℕ} {n : ℕ} {L : SimLabel}
+    (hat : R.tree.atPath p = some (WTree.node 0 (some n) []))
+    (hlab : R.lab p = some L) : L.Δi = {n} ∧ L.Δj = {n} := by
+  obtain ⟨hi, hj⟩ := hex p _ L hat hlab
+  rw [deltaLabel_leaf, ← Finset.coe_singleton] at hi hj
+  exact ⟨Finset.coe_inj.mp hi, Finset.coe_inj.mp hj⟩
+
+/-- Exactness at a successor node: the written components are the
+`succDelta` sets of the region's `X`-sets at that node. -/
+theorem Region.exact_succ {R : Region} {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hex : R.Exact fund) {p : List ℕ} {n : WTree.{0}} {δ : Ordinal.{0}}
+    {L : SimLabel} (hδ : n.label = δ + 1)
+    (hat : R.tree.atPath p = some n) (hlab : R.lab p = some L) :
+    (↑L.Δi : Set ℕ) = ↑(succDelta (R.Xi p) n) ∧
+    (↑L.Δj : Set ℕ) = ↑(succDelta (R.Xj p) n) := by
+  obtain ⟨hi, hj⟩ := hex p n L hat hlab
+  rw [deltaLabel_of_label_succ hδ] at hi hj
+  exact ⟨hi, hj⟩
+
+/-- Exactness at a limit node: the written components are the `δ`-set
+together with the ladder position of the node's unique successor. -/
+theorem Region.exact_lim {R : Region} {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hex : R.Exact fund) {p : List ℕ} {n : WTree.{0}} {L : SimLabel}
+    (hlim : Order.IsSuccLimit n.label)
+    (hat : R.tree.atPath p = some n) (hlab : R.lab p = some L) :
+    (↑L.Δi : Set ℕ) = deltaSet fund (R.Xi p) n ∪
+        {m | ∃ c, n.children = [c] ∧ c.label = fund n.label m} ∧
+    (↑L.Δj : Set ℕ) = deltaSet fund (R.Xj p) n ∪
+        {m | ∃ c, n.children = [c] ∧ c.label = fund n.label m} := by
+  obtain ⟨hi, hj⟩ := hex p n L hat hlab
+  rw [deltaLabel_of_label_lim hlim] at hi hj
+  exact ⟨hi, hj⟩
+
+/-- Exactness at a successor node pins the common maximum: both written
+components have maximum equal to the terminal index, the number of
+successors minus one. -/
+theorem Region.exact_succ_max {R : Region}
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hex : R.Exact fund) {p : List ℕ} {n : WTree.{0}} {δ : Ordinal.{0}}
+    {L : SimLabel} (hδ : n.label = δ + 1)
+    (hat : R.tree.atPath p = some n) (hlab : R.lab p = some L) :
+    L.Δi.max' L.hi = n.children.length - 1 ∧
+    L.Δj.max' L.hj = n.children.length - 1 := by
+  obtain ⟨hi, hj⟩ := R.exact_succ hex hδ hat hlab
+  have hi' : L.Δi = succDelta (R.Xi p) n := Finset.coe_inj.mp hi
+  have hj' : L.Δj = succDelta (R.Xj p) n := Finset.coe_inj.mp hj
+  have key : ∀ (s : Finset ℕ) (hs : s.Nonempty) (X : Finset ℕ),
+      s = succDelta X n → s.max' hs = n.children.length - 1 := by
+    intro s hs X hsX
+    apply le_antisymm
+    · refine Finset.max'_le s hs (n.children.length - 1) ?_
+      intro x hx
+      rw [hsX, mem_succDelta_iff] at hx
+      rcases hx with ⟨j, hji, -⟩ | hlast
+      · have hjlt := j.isLt
+        rw [← hji]
+        omega
+      · exact hlast.le
+    · exact Finset.le_max' s _ (by rw [hsX]; exact last_mem_succDelta)
+  exact ⟨key L.Δi L.hi _ hi', key L.Δj L.hj _ hj'⟩
+
+/-- With no `X`-data at a successor node, the recovered label is just
+the terminal index: no successor lies in `G`, so nothing else is
+recorded. This is the base case of recovery — a written label with no
+forced splitting is a singleton. -/
+theorem succDelta_empty {S : WTree.{u}} :
+    succDelta ∅ S = {S.children.length - 1} := by
+  ext i
+  simp only [mem_succDelta_iff, Finset.mem_singleton]
+  constructor
+  · rintro (⟨j, hji, hgj⟩ | hlast)
+    · exfalso
+      rw [gmem_iff] at hgj
+      obtain ⟨m, -, hmX⟩ := hgj
+      exact Finset.notMem_empty m hmX
+    · exact hlast
+  · intro h
+    exact Or.inr h
+
+/-- Recovery, empty-`X` instance: at a successor node whose region
+carries no `X`-data on either side, exactness forces both written
+components to be the singleton terminal index. -/
+theorem Region.exact_singleton_of_emptyX {R : Region}
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hex : R.Exact fund)
+    {p : List ℕ} {n : WTree.{0}} {δ : Ordinal.{0}} {L : SimLabel}
+    (hδ : n.label = δ + 1)
+    (hXi : R.Xi p = ∅) (hXj : R.Xj p = ∅)
+    (hat : R.tree.atPath p = some n) (hlab : R.lab p = some L) :
+    L.Δi = {n.children.length - 1} ∧ L.Δj = {n.children.length - 1} := by
+  obtain ⟨hi, hj⟩ := R.exact_succ hex hδ hat hlab
+  rw [hXi, succDelta_empty] at hi
+  rw [hXj, succDelta_empty] at hj
+  exact ⟨Finset.coe_inj.mp hi, Finset.coe_inj.mp hj⟩
+
+/-- Exactness is preserved when the region's data are replaced by
+pointwise-equal data: it is a property of the data, not of the
+particular functions carrying them. -/
+theorem Region.exact_congr_lab {R R' : Region}
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hT : R.tree = R'.tree) (hXi : R.Xi = R'.Xi) (hXj : R.Xj = R'.Xj)
+    (hlab : ∀ p, R.lab p = R'.lab p) (hex : R.Exact fund) :
+    R'.Exact fund := by
+  intro p n L hat hlab'
+  have hat' : R.tree.atPath p = some n := by rw [hT]; exact hat
+  have hlab'' : R.lab p = some L := by rw [hlab]; exact hlab'
+  obtain ⟨hi, hj⟩ := hex p n L hat' hlab''
+  rw [hXi] at hi
+  rw [hXj] at hj
+  exact ⟨hi, hj⟩
+
+end RecoveryPartition
+
+section LedgerPending
+
+/-- A play state is unfinished when its ledger still carries an
+obligation with positive remaining quota — a node of the built region
+still has successors to create. -/
+def PlayState.Unfinished (S : PlayState) : Prop :=
+  ∃ p ∈ S.entries, 0 < p.2
+
+/-- Unfinished is exactly non-vanishing Φ: the ledger is empty as a
+multiset iff every quota is zero. -/
+theorem PlayState.unfinished_iff_phi_ne_zero (S : PlayState) :
+    S.Unfinished ↔ S.phi ≠ 0 := by
+  constructor
+  · rintro ⟨p, hp, hpos⟩ hzero
+    rw [PlayState.phi_eq_zero_iff] at hzero
+    exact (Nat.ne_of_gt hpos) (hzero p hp)
+  · intro hne
+    by_contra hno
+    apply hne
+    rw [PlayState.phi_eq_zero_iff]
+    intro p hp
+    by_contra hpos
+    exact hno ⟨p, hp, Nat.pos_of_ne_zero hpos⟩
+
+/-- A focus step that books a fresh obligation with positive quota
+leaves the stepped state unfinished. -/
+theorem PlayState.step_unfinished_of_new_quota (S : PlayState)
+    {α β : Ordinal.{u}} {r q : ℕ} (hq : 0 < q) :
+    (S.step α r q β).Unfinished := by
+  refine ⟨(β, q), ?_, hq⟩
+  rw [PlayState.mem_step_entries]
+  exact Or.inr (Or.inr (by simp))
+
+/-- A build state is incomplete exactly when some created node still
+has positive remaining quota — the pending positions are the next
+slots of exactly those nodes. -/
+theorem BuildState.incomplete_iff_exists_pos_quota (B : BuildState) :
+    B.Incomplete ↔ ∃ p ∈ B.created, 0 < B.quota p := by
+  constructor
+  · rintro ⟨q, hq⟩
+    rw [BuildState.mem_pending] at hq
+    obtain ⟨p, hp, hpos, -⟩ := hq
+    exact ⟨p, hp, hpos⟩
+  · rintro ⟨p, hp, hpos⟩
+    exact ⟨p ++ [B.nextSlot p], BuildState.mem_pending.mpr ⟨p, hp, hpos, rfl⟩⟩
+
+/-- The multiset of positive remaining quotas in the ledger: the
+obligation side of the ledger/build-state correspondence. -/
+def PlayState.posQuotas (S : PlayState) : Multiset ℕ :=
+  ((S.entries.filter fun p => 0 < p.2).map Prod.snd : Multiset ℕ)
+
+/-- The multiset of positive remaining quotas over the created
+positions: the build-state side of the correspondence. -/
+def BuildState.posQuotas (B : BuildState) : Multiset ℕ :=
+  (B.created.filter fun p => 0 < B.quota p).val.map B.quota
+
+/-- The ledger tracks the build state when the two positive-quota
+multisets agree — the ledger's unfinished obligations are exactly
+the build state's unfinished nodes, with the same remaining quotas. -/
+def PlayState.TracksBuild (S : PlayState) (B : BuildState) : Prop :=
+  S.posQuotas = B.posQuotas
+
+/-- A play state is unfinished exactly when its positive-quota
+multiset is nonzero. -/
+theorem PlayState.unfinished_iff_posQuotas_ne_zero (S : PlayState) :
+    S.Unfinished ↔ S.posQuotas ≠ 0 := by
+  have hcard : S.posQuotas.card = (S.entries.filter fun p => 0 < p.2).length := by
+    simp [PlayState.posQuotas]
+  rw [← Multiset.card_pos, hcard]
+  constructor
+  · rintro ⟨p, hp, hpos⟩
+    exact List.length_pos_of_mem (List.mem_filter.mpr ⟨hp, by simpa using hpos⟩)
+  · intro h
+    have hne : (S.entries.filter fun p => 0 < p.2) ≠ [] := by
+      intro hnil
+      rw [hnil] at h
+      simp at h
+    obtain ⟨p, as, hcon⟩ := List.exists_cons_of_ne_nil hne
+    have hp : p ∈ S.entries.filter fun q => 0 < q.2 := by
+      rw [hcon]
+      exact List.mem_cons_self
+    rw [List.mem_filter] at hp
+    exact ⟨p, hp.1, by simpa using hp.2⟩
+
+/-- A build state is incomplete exactly when its positive-quota
+multiset is nonzero. -/
+theorem BuildState.incomplete_iff_posQuotas_ne_zero (B : BuildState) :
+    B.Incomplete ↔ B.posQuotas ≠ 0 := by
+  have hcard : B.posQuotas.card = (B.created.filter fun p => 0 < B.quota p).card :=
+    Multiset.card_map _ _
+  rw [← Multiset.card_pos, hcard, BuildState.incomplete_iff_exists_pos_quota]
+  constructor
+  · rintro ⟨p, hp, hpos⟩
+    exact Finset.card_pos.mpr ⟨p, Finset.mem_filter.mpr ⟨hp, hpos⟩⟩
+  · intro h
+    rw [Finset.card_pos] at h
+    obtain ⟨p, hp⟩ := h
+    rw [Finset.mem_filter] at hp
+    exact ⟨p, hp.1, hp.2⟩
+
+/-- The correspondence itself: when the ledger tracks the build
+state, the ledger is unfinished exactly when the build state has a
+pending position. -/
+theorem PlayState.unfinished_iff_incomplete_of_tracksBuild (S : PlayState)
+    (B : BuildState) (ht : S.TracksBuild B) :
+    S.Unfinished ↔ B.Incomplete := by
+  have ht' : S.posQuotas = B.posQuotas := ht
+  rw [S.unfinished_iff_posQuotas_ne_zero,
+    B.incomplete_iff_posQuotas_ne_zero, ht']
+
+/-- A play state is complete when Φ vanishes — no unfinished
+obligation remains. This is the end state of Theorem
+`thm:termination` at the play level. -/
+def PlayState.Complete (S : PlayState) : Prop := S.phi = 0
+
+/-- Complete is exactly not unfinished. -/
+theorem PlayState.complete_iff_not_unfinished (S : PlayState) :
+    S.Complete ↔ ¬ S.Unfinished := by
+  show S.phi = 0 ↔ ¬ S.Unfinished
+  rw [PlayState.unfinished_iff_phi_ne_zero]
+  exact not_not.symm
+
+/-- Complete is exactly every remaining quota being zero. -/
+theorem PlayState.complete_iff_forall_quota_zero (S : PlayState) :
+    S.Complete ↔ ∀ p ∈ S.entries, p.2 = 0 := by
+  show S.phi = 0 ↔ _
+  exact PlayState.phi_eq_zero_iff S
+
+/-- At completion, under the ledger/build-state correspondence, no
+position is pending: the build is finished exactly when the ledger
+is. This is the (C2) collapse at the state layer — a completed play
+has no continuation, so exactness there is exact equality with its
+own final induced partitions. -/
+theorem PlayState.no_pending_of_complete_of_tracksBuild (S : PlayState)
+    (B : BuildState) (ht : S.TracksBuild B) (hc : S.Complete) :
+    B.pending = ∅ := by
+  have ht' : S.posQuotas = B.posQuotas := ht
+  rw [← Finset.not_nonempty_iff_eq_empty]
+  intro hinc
+  have hunf : S.Unfinished :=
+    (S.unfinished_iff_incomplete_of_tracksBuild B ht').mpr hinc
+  exact (S.complete_iff_not_unfinished.mp hc) hunf
+
+end LedgerPending
 
 end Erdos592

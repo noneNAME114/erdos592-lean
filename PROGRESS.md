@@ -5,14 +5,54 @@
 
 ## 当前状态（2026-12-05 下午）
 
-- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——第一块、第二块已完成，第三块进行中**。
-  **砖 5 已全部完成（2026-12-05 中午，见下）**：DM 多重集序、Φ 义务账本
-  与一帐步严格下降（第一块），以及 γ=3 计数向量与 DM 序等价于降序字典序
-  （第二块）。砖 6 第二块已完成（2026-12-05 下午，见下）：`lem:nested`
-  的位置级一半、(S5) 数据挂接与完整的 (EXT)、恢复桥的焦点数据一半。
-  下一步是砖 6 第三块：恢复桥的分区一半（region 携带每节点 X-集，书面
-  标签＝`deltaLabel` 诱导标签）、PlayState 账本"未完成"与 BuildState
-  pending 的对应，以及走向 γ=3 组装（TSAL-3 的形式化）。
+- **当前砖：砖 7（γ=3 组装，TSAL-3）——待开始**。
+  **砖 6 已全部完成（2026-12-05 下午，见下）**：`lem:nested` 的账目一半与
+  位置级一半、(S5) 数据挂接与完整的 (EXT)、恢复桥的焦点数据一半与分区
+  一半、账本"未完成"与 BuildState pending 的对应。下一步是砖 7：极大链
+  完备定理（`thm:completion`：反复 (EXT)＋Φ 严格下降得有限极大链，终于
+  完备态）与 (C2) 塌缩、TSAL-3 的形式化。砖 6 第三块的剩余硬核：一般
+  `X`-集下的后继节点可实现性（任意容许标签形皆可由某 `X`-集实现）仍待
+  证——需子节点 `Seq` 集两两不交的基础设施，留待后续块。
+- **砖 6 第三块（已完成，2026-12-05 下午）**：恢复桥的分区一半——`Region`
+  （树＋每位置两局 `X`-集 `Xi`／`Xj`＋书面标签表 `lab`）与 `Region.Exact`
+  （(E) fulfilled exactness 的状态层形态：每书面标签的两分量恰为该节点处
+  由本区域 `X`-集诱导的 `deltaLabel`）；`exact_empty`（空区域空虚精确）／
+  `exact_leaf`（终端节点两分量皆为单点终值）／`exact_succ`（后继节点两分
+  量即 `succDelta`）／`exact_lim`（极限节点两分量即 `deltaSet` ∪ 梯位
+  置）／`exact_succ_max`（后继节点处公共极大值即终端下标 `length - 1`）／
+  `succDelta_empty`（无 `X` 数据时 `succDelta` 恰为单点终端下标）／
+  `exact_singleton_of_emptyX`（两局皆无 `X` 数据时精确性强制书面标签为
+  单点终端下标——恢复的基例）／`exact_congr_lab`（逐点相等的数据替换保持
+  精确性）。账本"未完成"与 BuildState pending 的对应——
+  `PlayState.Unfinished`（账本仍有正配额义务）与
+  `unfinished_iff_phi_ne_zero`（未完成 ⟺ Φ 非零）／
+  `step_unfinished_of_new_quota`（记入正配额新义务的步保持未完成）／
+  `BuildState.incomplete_iff_exists_pos_quota`（未完成 ⟺ 有正配额已建节
+  点）；正配额多重集 `PlayState.posQuotas`／`BuildState.posQuotas` 与对应
+  谓词 `PlayState.TracksBuild`，以及
+  `unfinished_iff_posQuotas_ne_zero`／`incomplete_iff_posQuotas_ne_zero`
+  与主对应 `unfinished_iff_incomplete_of_tracksBuild`（跟踪时账本未完成
+  ⟺ 构建态有待建位置）；完备态 `PlayState.Complete`（Φ 为零）与
+  `complete_iff_not_unfinished`／`complete_iff_forall_quota_zero`，以及
+  (C2) 塌缩的状态层形态 `no_pending_of_complete_of_tracksBuild`（完备＋
+  跟踪 ⟹ 无待建位置）。本块新增 24 条声明。**砖 6 至此全部完成**。
+- `lake build` 全绿（1098 jobs）；`Audit.lean` 现共 429 条声明：346 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、46 条为
+  `[propext, Quot.sound]`、17 条为 `[propext]`、1 条为 `[Quot.sound]`、
+  19 条零公理，无 sorryAx。
+- 技术点（砖 6 第三块，本次运行）：`Finset.val` 是 `Multiset` 而非
+  `List`（`BuildState.posQuotas` 须直接用 `Multiset.map`）；
+  本版 `List.filter` 的谓词经 `decide` 化为 `Bool`，`List.mem_filter`
+  的第二分量是 `decide … = true`，证明里用 `by simpa using h` 桥接；
+  本版无 `List.length_pos` 与 `Multiset.nonempty_iff_ne_zero`（配额非零
+  改走 `Multiset.card_pos`＋长度／基数路线；
+  `List.exists_cons_of_ne_nil` 可用）；`rw [a, b] at h₁ h₂` 要求每条改
+  写在每个假设里都找得到模式（`exact_congr_lab` 的
+  `rw [hXi, hXj] at hi hj` 因此失败，须分开改写）；`Finset.le_max'` 的
+  第二显式参数是元素本身而非 `Nonempty` 证明（与 `Finset.max'_le`
+  不同）；`List.mem_cons_self` 在本版取隐式参数；`Finset.card` 定义上
+  即 `val.card`，故 `Multiset.card_map _ _` 可直接 `exact` 为
+  `posQuotas.card = (filter …).card`（defeq 直通）。
 - **砖 6 第二块（已完成，2026-12-05 下午）**：`lem:nested` 位置级一半——
   `childToward`（焦点位置 `p` 通向目标位置 `t` 的后继槽，即 `t` 在深度
   `|p|` 处的子下标）／`childToward_eq_some_of_prefix`／`nested_share_slot`
