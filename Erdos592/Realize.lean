@@ -293,7 +293,10 @@ be a limit ordinal, hence `≥ ω`, while every label below the root is
 theorem IterState.exists_anyStep_of_unfinished {G : IterState}
     (hG : G.Inv) (hroom : G.Room) (hunf : G.play.Unfinished) :
     ∃ G₂, IterState.AnyStep G G₂ ∧ G₂.Inv := by
-  obtain ⟨hWF, _hPlay, _hSI, hLink, _hExact, hTree, _hPre, _hChild, hData⟩ := hG
+  -- `obtain` clears the destructured hypothesis, so keep a copy of `hG`
+  -- for the step-preservation calls below.
+  have hGinv := hG
+  obtain ⟨hWF, _hPlay, _hSI, hLink, _hExact, hTree, _hPre, _hChild, hData⟩ := hGinv
   -- From an unfinished ledger, a created parent with positive quota.
   obtain ⟨e, he, hpos⟩ := hunf
   have hmem0 : e ∈ G.play.posEntries := by
@@ -326,7 +329,9 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
     obtain ⟨F, htab, hF, hFpos, hFlabel⟩ := hData _ _ hat hnq0
     have hroom' := hroom p F hp hqpos htab hF nq hat hnq0
     have hmemW := memW_atPath G.htree hat
-    rcases isWTree_cases hmemW.1 with ⟨n, h0, -⟩ | ⟨δ, cs, hδ, hne, rfl, hch⟩ |
+    -- Do not `subst` the node equation in the successor branch: it
+    -- would eliminate `nq`, which the rest of the branch still names.
+    rcases isWTree_cases hmemW.1 with ⟨n, h0, -⟩ | ⟨δ, cs, hδ, hne, -, hch⟩ |
         ⟨δ, k, c, hδlim, hδ, -, -⟩
     · exact absurd h0 hnq0
     · have hS : MemW G.fund (δ + 1) nq := hδ ▸ hmemW
@@ -366,8 +371,9 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
       have hlt3 : δ < 3 := by
         rw [← hδ]
         exact lt_of_lt_of_le hβlt hα3
-      have hω : ω ≤ δ := Ordinal.omega0_le_of_isSuccLimit hδlim
-      have h3ω : (3 : Ordinal.{0}) < ω := Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
+      have hω : Ordinal.omega0 ≤ δ := Ordinal.omega0_le_of_isSuccLimit hδlim
+      have h3ω : (3 : Ordinal.{0}) < Ordinal.omega0 :=
+        Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
       exact absurd (le_trans hω hlt3.le) (not_le_of_gt h3ω)
 
 /-- The iteration over either step, conditional on room holding at
