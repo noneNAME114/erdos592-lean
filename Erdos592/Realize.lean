@@ -39,14 +39,18 @@ inequality (`room_necessary_of_step`, and its state form
 `IterState.room_of_step`) — so the conditional oracle is sharp, and
 discharging room needs the growing-tree refactor (A) or a tree built
 to fit the table, not a better proof of the same fixed-tree statement.
-The final section (`RoomSchedule`) formalises the arithmetic design
-(2) for the (B′) route: child counts chosen along the assignment
-order from the table-bound sums, each exceeding every earlier count
-plus its own table bound, so that room holds at every successor step
-(`roomCounts_room_focusData`). The remaining assembly work (3) —
-wiring the schedule to the `levelThree` tables, the designated
-positions, and the leaf-step terminal values — is still open (see
-`PROGRESS.md`).
+The final sections formalise the arithmetic design (2) for the (B′)
+route (`RoomSchedule`: child counts chosen along the assignment order
+from the table-bound sums, each exceeding every earlier count plus its
+own table bound, so that room holds at every successor step via
+`roomCounts_room_focusData`) and its bound evolution (`BoundEvolution`:
+a successor step leaves the bound at the terminal index just written,
+so the bound follows `roomBounds` along the schedule; a leaf step
+whose terminal value lies within the bound leaves the bound unchanged,
+so the schedule index counts successor steps only). The remaining
+assembly work (3) — wiring the schedule to the `levelThree` tables
+and the designated positions, and proving `Room` at every reachable
+state from the scheduled tree — is still open (see `PROGRESS.md`).
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -135,7 +139,8 @@ theorem exists_succStep_realizing {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     (F : FocusData) (hF : F.Legal) (B : ℕ)
     (hroom : B + F.boundA + F.boundB + 1 < S.children.length) :
     ∃ Xi Xj : Finset ℕ, ∃ Tp : FocusStep, Tp.data = F ∧ Tp.IsLegal B ∧
-      Tp.Exact B ∧ (↑Tp.label.Δi : Set ℕ) = ↑(succDelta Xi S) ∧
+      Tp.Exact B ∧ Tp.label.commonMax = S.children.length - 1 ∧
+      (↑Tp.label.Δi : Set ℕ) = ↑(succDelta Xi S) ∧
       (↑Tp.label.Δj : Set ℕ) = ↑(succDelta Xj S) := by
   classical
   have hFi : F.Fi.card ≤ F.boundA := hF.1
@@ -272,7 +277,7 @@ theorem exists_succStep_realizing {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     · rw [h]
       omega
     · omega) hMemJ
-  refine ⟨Xi, Xj, ⟨F, Lbl, φi, φj⟩, rfl, hlegal, hexact, ?_, ?_⟩
+  refine ⟨Xi, Xj, ⟨F, Lbl, φi, φj⟩, rfl, hlegal, hexact, hcm, ?_, ?_⟩
   · rw [hXi]
   · rw [hXj]
 
@@ -349,7 +354,7 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
         ⟨δ, k, c, hδlim, hδ, -, -⟩
     · exact absurd h0 hnq0
     · have hS : MemW G.fund (δ + 1) nq := hδ ▸ hmemW
-      obtain ⟨Xi, Xj, Tp, hTpD, hTpL, hTpE, hXi, hXj⟩ :=
+      obtain ⟨Xi, Xj, Tp, hTpD, hTpL, hTpE, _hcm, hXi, hXj⟩ :=
         exists_succStep_realizing hS F hF G.strong.bound hroom'
       have hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq := by
         rw [deltaLabel_of_label_succ hδ]
@@ -804,5 +809,77 @@ theorem roomCounts_room_focusData {B : ℕ} {ss : List ℕ} {i : ℕ}
   omega
 
 end RoomSchedule
+
+section BoundEvolution
+
+/-- The bound after a successor step is the maximum of the old bound
+and the step label's common maximum — by definition of
+`StrongPlay.extend`. -/
+theorem step_bound_eq (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).strong.bound =
+      max G.strong.bound Tp.label.commonMax := rfl
+
+/-- At a successor step whose label's common maximum is the node's
+terminal index, the bound after the step is exactly that terminal
+index: room forces the old bound strictly below it, so the `max`
+resolves to the new value. This is the bound half of the schedule:
+`roomBounds_succ` says the scheduled bound after step `i` is the
+count just chosen minus one. -/
+theorem step_bound_eq_of_terminal {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    (hroom : G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length)
+    (hcm : Tp.label.commonMax = nq.children.length - 1) :
+    (G.step p F Tp nq Xi Xj).strong.bound = nq.children.length - 1 := by
+  rw [step_bound_eq, hcm]
+  exact Nat.max_eq_right (by omega)
+
+/-- The bound after a leaf step is the maximum of the old bound and
+the leaf's terminal value — by definition of `StrongPlay.extendLeaf`
+and `leafLabel_commonMax`. -/
+theorem leafStep_bound_eq (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).strong.bound = max G.strong.bound n := by
+  rw [show (G.leafStep p n nq).strong.bound =
+      max G.strong.bound (SimLabel.leafLabel n).commonMax from rfl,
+    SimLabel.leafLabel_commonMax]
+
+/-- A leaf step whose terminal value lies within the current bound
+leaves the bound unchanged — the flat-terminal-value control the
+assembly needs: leaf steps do not advance the schedule, so the
+schedule index counts successor steps only. -/
+theorem leafStep_bound_eq_of_le {G : IterState} {p : List ℕ} {n : ℕ}
+    {nq : WTree.{0}} (hn : n ≤ G.strong.bound) :
+    (G.leafStep p n nq).strong.bound = G.strong.bound := by
+  rw [leafStep_bound_eq]
+  exact Nat.max_eq_left hn
+
+/-- The bound follows the schedule across a successor step: if the
+bound before the step is the scheduled bound at index `i`, the
+designated node's count is the scheduled count at `i`, and the
+step's datum has the scheduled table-bound sum, then the bound
+after the step is the scheduled bound at `i + 1` — the step that
+`roomCounts_room_focusData` discharges. Together with
+`leafStep_bound_eq_of_le`, this is the assembly wiring for the bound:
+successor steps advance the schedule by one, leaf steps (with flat
+terminal values) leave it in place. -/
+theorem step_bound_scheduled {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i < ss.length) (hi' : i + 1 < ss.length)
+    (hB : G.strong.bound = (roomBounds B ss)[i]'(roomBounds_lt_length hi))
+    (hL : nq.children.length =
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi))
+    (hs : ss[i] = F.boundA + F.boundB)
+    (hcm : Tp.label.commonMax = nq.children.length - 1) :
+    (G.step p F Tp nq Xi Xj).strong.bound =
+      (roomBounds B ss)[i + 1]'(roomBounds_lt_length hi') := by
+  have hroom : G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length := by
+    rw [hB, hL]
+    exact roomCounts_room_focusData hi F hs
+  rw [step_bound_eq_of_terminal hroom hcm, hL,
+    roomBounds_succ B ss i hi hi']
+
+end BoundEvolution
 
 end Erdos592

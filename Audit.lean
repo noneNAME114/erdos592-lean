@@ -720,3 +720,8 @@ import Erdos592.Realize
 #print axioms Erdos592.roomCounts_exceeds_prev
 #print axioms Erdos592.roomCounts_strictMono
 #print axioms Erdos592.roomCounts_room_focusData
+#print axioms Erdos592.step_bound_eq
+#print axioms Erdos592.step_bound_eq_of_terminal
+#print axioms Erdos592.leafStep_bound_eq
+#print axioms Erdos592.leafStep_bound_eq_of_le
+#print axioms Erdos592.step_bound_scheduled
