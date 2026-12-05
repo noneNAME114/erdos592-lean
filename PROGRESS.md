@@ -5,6 +5,32 @@
 
 ## 当前状态（2026-12-06 凌晨）
 
+- **砖 7 第三块·房间计数算术设计 (2)（本轮，PC 验证）**：`Erdos592/Realize.lean`
+  新增 `RoomSchedule` 节——`roomCounts`（步 `i` 的子节点数 `Lᵢ = Bᵢ + sᵢ + 2`，
+  `sᵢ` 为该步表界和 `boundA + boundB`）／`roomBounds`（步前 bound 列表，
+  `Bᵢ₊₁ = Bᵢ + sᵢ + 1 = Lᵢ - 1`，恰为 `StrongPlay.extend` 在后继步后留下的
+  bound）＋长度／`getElem` 归约引理（`cons_succ`／`cons_zero` 三组，皆 `rfl`；
+  计算列表上的 `getElem` 须写 `a[i]'h` 显式给有效性证明，仅 `i < ss.length`
+  合成不到）＋主定理 `roomCounts_getElem_eq`（逐项等式）／
+  `roomCounts_room`（每步房间）／`roomBounds_ge`／`roomBounds_head`／
+  `roomBounds_cons`／`roomBounds_succ`（步后 bound 即刚选之数减一）／
+  `roomCounts_exceeds_prev`（每步之数超过此前各步之数极大值＋本步表界）／
+  `roomCounts_strictMono`（沿指派序严格递增）／桥接推论
+  `roomCounts_room_focusData`（表界和对上时调度直接 discharge
+  `IterState.Room` 的不等式）。`Audit.lean` 补 21 条新声明（576 → 597 条）。
+  本轮验证（PC）：`lake build` 全绿（1101 jobs，仅既有 linter 警告；
+  首轮红构建一处：`roomCounts_room_focusData` 里 `rw [← hs]` 找不到
+  `F.boundA + F.boundB` 模式——`X + A + B + 1` 是左结合，`A + B` 不是子项——
+  改在假设上 `rw [hs]` 后 `omega` 处理结合律，修后一次通过，commit
+  31dec35）；`lake env lean Audit.lean` 597 条声明、0 sorryAx：489 条恰为
+  [propext, Classical.choice, Quot.sound]、64 条 [propext, Quot.sound]、
+  22 条 [propext]、1 条 [Quot.sound]、21 条零公理；新 21 条皆在三条标准
+  公理或其子集内（2 条零公理为两 `def` 本身）。下一步：(3) 组装接线。
+  组装设计注记：叶步经 `StrongPlay.extendLeaf` 会把 bound 抬到
+  `max B n`（`n` 为叶终值），调度本身只覆盖后继步——组装时须控制终值
+  选取（使每叶步的终值 ≤ 当时 bound；扁平终值表与叶步顺序同为指派序，
+  须论证界）或把叶跳变吸收入调度；根计数不在调度内（定顶层组数）。
+  房间仍是砖 7 第三块唯一剩余阻塞，但算术一半已落地。
 - **砖 7 第三块·level 树 `atPath` API（本轮，PC 验证）**：`Erdos592/PlayLedger.lean`
   新增 `LevelAtPath` 节（`atPath` 本身定义于此文件，`WTree.lean` 不导入
   它，故 API 落在此处）——`atPath_succNode`／`[i]`／`[i,j]`／`[i,j,k]`
