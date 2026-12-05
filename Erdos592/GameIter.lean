@@ -147,7 +147,7 @@ theorem exists_leaf_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
   | succ hne h ih =>
     obtain ⟨c, cs', hcs⟩ := List.exists_cons_of_ne_nil hne
     subst hcs
-    obtain ⟨q, n, hq, h0⟩ := ih c (List.mem_cons_self _ _)
+    obtain ⟨q, n, hq, h0⟩ := ih c List.mem_cons_self
     refine ⟨0 :: q, n, ?_, h0⟩
     rw [WTree.atPath_cons]
     exact hq
