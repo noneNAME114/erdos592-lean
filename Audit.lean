@@ -611,3 +611,6 @@ import Erdos592.Realize
 #print axioms Erdos592.succStepLabelI_max
 #print axioms Erdos592.succStepLabelJ_max
 #print axioms Erdos592.exists_succStep_realizing
+#print axioms Erdos592.exists_leaf_atPath
+#print axioms Erdos592.IterState.inv_label_ne_zero
+#print axioms Erdos592.IterState.not_inv

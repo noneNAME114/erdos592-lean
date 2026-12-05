@@ -134,6 +134,29 @@ theorem memW_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
     obtain ⟨c, hc, hcp⟩ := hp
     exact ih (memW_child hT (List.mem_of_getElem? hc)) hcp
 
+/-- Every `W`-tree has a leaf position: a position whose node is labelled
+`0`. The first-child path down from the root reaches one — a successor
+node has a nonempty child list, a limit node a single child — so the
+leaf obstruction to `DataAvailable` (see `IterState.not_inv`) is not an
+artefact of a bad example: it is present in every genuine `W_3` tree. -/
+theorem exists_leaf_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {γ : Ordinal.{u}} {T : WTree.{u}} (h : IsWTree fund γ T) :
+    ∃ q n, T.atPath q = some n ∧ n.label = 0 := by
+  induction h with
+  | leaf => exact ⟨[], _, rfl, rfl⟩
+  | succ hne h ih =>
+    obtain ⟨c, cs', hcs⟩ := List.exists_cons_of_ne_nil hne
+    subst hcs
+    obtain ⟨q, n, hq, h0⟩ := ih c (List.mem_cons_self _ _)
+    refine ⟨0 :: q, n, ?_, h0⟩
+    rw [WTree.atPath_cons]
+    exact hq
+  | lim hγ hc ih =>
+    obtain ⟨q, n, hq, h0⟩ := ih
+    refine ⟨0 :: q, n, ?_, h0⟩
+    rw [WTree.atPath_cons]
+    exact hq
+
 end GameIterTree
 
 section BuildCreate
@@ -1018,6 +1041,39 @@ theorem IterState.initial_inv (T : WTree.{0})
     simp only [Finset.mem_singleton] at hxk'
     simp at hxk'
   · exact hdata
+
+section InvLeaf
+
+/-- `DataAvailable` forces every reachable node to have a nonzero label:
+the table's focus datum at a position carries the node's label, and a
+focus datum's label lies in `1 … 3`. -/
+theorem IterState.inv_label_ne_zero {G : IterState} (h : G.Inv)
+    {q : List ℕ} {n : WTree.{0}} (hq : G.region.tree.atPath q = some n) :
+    n.label ≠ 0 := by
+  obtain ⟨F, -, -, -, hFlab⟩ := h.2.2.2.2.2.2.2.2 q n hq
+  intro h0
+  have h1 : (0 : Ordinal.{0}) < (F.label : Ordinal.{0}) := by
+    exact_mod_cast F.hlabel.1
+  rw [hFlab, h0] at h1
+  exact lt_irrefl _ h1
+
+/-- The nine invariants are jointly unsatisfiable for a genuine `W_3`
+tree: every such tree has a leaf position (label `0`, see
+`exists_leaf_atPath`), while `DataAvailable` forces every reachable
+node to have a nonzero label. Hence the step oracle cannot be
+discharged as stated — `IterState.initial`'s `_hdata` hypothesis and
+`initial_inv`'s `hdata` hypothesis can never be instantiated — and the
+design fix must touch `DataAvailable` itself (leaf positions must be
+exempted, e.g. via separately legislated leaf steps), not the step
+construction. The iteration machinery (`step_ledgerStep`,
+`exists_chain_to_complete`) is unaffected: it is conditional on the
+oracle, hence vacuously applicable, and becomes live once the invariant
+is repaired. -/
+theorem IterState.not_inv {G : IterState} (h : G.Inv) : False := by
+  obtain ⟨q, n, hq, h0⟩ := exists_leaf_atPath G.htree.1
+  exact G.inv_label_ne_zero h hq h0
+
+end InvLeaf
 
 end IterStep
 
