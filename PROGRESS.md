@@ -5,6 +5,27 @@
 
 ## 当前状态（2026-12-06 凌晨）
 
+- **砖 7 第三块·level 树 `atPath` API（本轮，PC 验证）**：`Erdos592/PlayLedger.lean`
+  新增 `LevelAtPath` 节（`atPath` 本身定义于此文件，`WTree.lean` 不导入
+  它，故 API 落在此处）——`atPath_succNode`／`[i]`／`[i,j]`／`[i,j,k]`
+  六条等式（位置读表：`levelOne` 的 `[i]` 是叶、`levelTwo` 的 `[i]`
+  是 `levelOne`、`[i,j]` 是叶、`levelThree` 的 `[i]`／`[i,j]`／`[i,j,k]`
+  依次是 `levelTwo`／`levelOne`／叶）＋六条 `of_getElem?` 形＋六条标号形
+  （`[i]` 标号 2、`[i,j]` 标号 1、`[i,j,k]` 标号 0，`Region.labelAt` 与之
+  相符）＋六条 `IsWTree` 形＋六条 `MemW` 形（`[i]` 处为 `W_2`、`[i,j]`
+  处为 `W_1`、`[i,j,k]` 处为 `W_0`）。`Audit.lean` 补 31 条新声明
+  （545 → 576 条）。本轮验证（PC）：`lake build` 全绿（1101 jobs，仅既有
+  linter 警告），`lake env lean Audit.lean` 576 条声明、0 sorryAx：
+  481 条恰为 [propext, Classical.choice, Quot.sound]、57 条
+  [propext, Quot.sound]、18 条 [propext]、1 条 [Quot.sound]、19 条零公理；
+  新 31 条皆恰为三条标准公理。VM 单文件检查
+  `lake env lean Erdos592/PlayLedger.lean` 全绿（两轮纠错：VM 的
+  `WTree.olean` 陈旧（2026-12-04，早于构造子）致 `levelOne` 未知——先
+  `lake build Erdos592.WTree` 刷新后通过；`show … = _` 的 `_` 会保留未归约
+  的 RHS——成对／三元等式改写显式 RHS；`of_getElem?` 的表参数改隐式，否
+  则 `simp [thm h]` 会把 `h` 喂给表参数）。下一步：(2) 计数沿指派序递增
+  的算术设计（每步子节点数超过此前各步子节点数极大值＋表界）；(3) 组装
+  接线。房间仍是砖 7 第三块唯一剩余阻塞。
 - **砖 7 第三块·(B′) 构造子工具箱（本轮，PC 验证）**：`Erdos592/WTree.lean`
   新增 `LevelConstructors` 节——`succNode`（标号写 `↑k + 1` 的后继节点，
   使 `IsWTree.succ` 可直接适用）／`levelOne`／`levelTwo`／`levelThree`
@@ -22,9 +43,8 @@
   原地加胖须把新鲜终值塞进既有终值表的间隙（新子节点终值须大于同块
   先行终值、小于后块终值），间隙未必存在；而 (B′) 从头按严格递增终值
   表造树，终值间距由组装方自选，无此障碍。房间仍是砖 7 第三块唯一剩余
-  阻塞；下一步：(1) level 树的 `atPath` API（位置 `[i]`／`[i,j]`／
-  `[i,j,k]` 取子节点）；(2) 计数沿指派序递增的算术设计（每步子节点数
-  超过此前各步子节点数极大值＋表界）；(3) 组装接线。
+  阻塞；下一步（(1) 已由本轮做完，见上）：(2) 计数沿指派序递增的算术
+  设计（每步子节点数超过此前各步子节点数极大值＋表界）；(3) 组装接线。
 - **当前砖：砖 7（γ=3 组装，TSAL-3）——第三块进行中**。
   **砖 6 已全部完成（2026-12-05 下午）**。砖 7 第三块前半（2026-12-06
   凌晨，commit 90f1c84＋546ed2b 修复）：子节点 `Seq` 集两两不交（砖 6
