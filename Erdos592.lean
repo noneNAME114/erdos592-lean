@@ -11,6 +11,7 @@ import Erdos592.WDelta
 import Erdos592.WLex
 import Erdos592.WGame
 import Erdos592.Phi
+import Erdos592.PlayLedger
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -62,7 +63,16 @@ infinite descending chain) and Φ on the obligation ledger (`phiOf`,
 the ledger step `stepLedger`, the net account `phiOf_stepLedger` and
 `phi_count_step_*`, the strict decrease `phi_step_decrease`, and the
 termination `phi_no_infinite_chain`). See `Erdos592/Phi.lean`.
-Brick 5 (next): the γ=3 count-vector form of Φ and the attachment of
-the ledger to a concrete partial play (brick 6).
+Brick 5 (part 2, done): the γ=3 count-vector form of Φ (the DM order is
+the descending lexicographic order on `(c_3,c_2,c_1,c_0)`). See
+`Erdos592/Phi.lean`.
+Brick 6 (part 1, done): the Φ ledger attached to a concrete partial play
+(`PlayState`, the ledger step and its Φ-account, strict decrease,
+completeness, well-formedness, the γ=3 count-vector form) and the
+accounting half of Lemma `lem:nested` (distinct declaration targets
+charge once). See `Erdos592/PlayLedger.lean`.
+Brick 6 (next): the (S5) data attachment and the recovery bridge (written
+labels = labels recovered from the induced partition), the position-level
+half of Lemma `lem:nested`, and the full (EXT), toward the γ=3 assembly.
 -/
 

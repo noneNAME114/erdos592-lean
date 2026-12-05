@@ -11,6 +11,7 @@ import Erdos592.WDelta
 import Erdos592.WLex
 import Erdos592.WGame
 import Erdos592.Phi
+import Erdos592.PlayLedger
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -441,3 +442,34 @@ import Erdos592.Phi
 #print axioms Erdos592.dm_iff_countVecLT
 #print axioms Erdos592.supported3_phiOf_stepLedger
 #print axioms Erdos592.countVecLT_stepLedger
+-- Brick 6, play ledger attachment (part 1): the Φ ledger read off a
+-- partial play (`PlayState`, the ledger step and its Φ-account, strict
+-- decrease, completeness, well-formedness, the γ=3 count-vector form)
+-- and the accounting half of Lemma `lem:nested` (`reservedTargets`).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] for each,
+-- or a subset, or no axioms.
+#print axioms Erdos592.PlayState
+#print axioms Erdos592.PlayState.ledger
+#print axioms Erdos592.PlayState.phi
+#print axioms Erdos592.PlayState.WF
+#print axioms Erdos592.ledgerStep
+#print axioms Erdos592.PlayState.step
+#print axioms Erdos592.list_coe_append
+#print axioms Erdos592.ledgerStep_coe
+#print axioms Erdos592.PlayState.step_ledger
+#print axioms Erdos592.PlayState.phi_step
+#print axioms Erdos592.PlayState.phi_step_decrease
+#print axioms Erdos592.PlayState.phi_count_step_self
+#print axioms Erdos592.PlayState.phi_count_step_new
+#print axioms Erdos592.PlayState.phi_count_step_other
+#print axioms Erdos592.PlayState.phi_eq_zero_iff
+#print axioms Erdos592.PlayState.mem_phi_of_mem
+#print axioms Erdos592.PlayState.mem_step_entries
+#print axioms Erdos592.PlayState.empty
+#print axioms Erdos592.PlayState.phi_empty
+#print axioms Erdos592.PlayState.step_wf
+#print axioms Erdos592.PlayState.supported3_phi_step
+#print axioms Erdos592.PlayState.countVecLT_step
+#print axioms Erdos592.FocusData.reservedTargets
+#print axioms Erdos592.FocusData.reservedTargets_card_le_declCount
+#print axioms Erdos592.FocusData.reservation_le_targets

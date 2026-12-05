@@ -3,14 +3,42 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-05 中午）
+## 当前状态（2026-12-05 下午）
 
-- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——尚未开始**。
+- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——第一块已完成，第二块进行中**。
   **砖 5 已全部完成（2026-12-05 中午，见下）**：DM 多重集序、Φ 义务账本
   与一帐步严格下降（第一块），以及 γ=3 计数向量与 DM 序等价于降序字典序
-  （第二块）。下一步是砖 6：把账本挂到具体 partial play 上（从已建区域
-  读出标号与配额）与恢复桥（已写标签＝诱导数据恢复的标签），即论文
-  §6 的 `thm:completion` 从账本层落到对局层。
+  （第二块）。下一步是砖 6 第二块：(S5) 数据挂接与恢复桥（已写标签＝
+  诱导数据恢复的标签）、`lem:nested` 的位置级一半、以及完整的 (EXT)，
+  走向 γ=3 组装。
+- **砖 6 第一块（已完成，2026-12-05 下午）**：新文件
+  `Erdos592/PlayLedger.lean`——`PlayState`（partial play＋未完成节点
+  的 `(label, quota)` 列表读出）、`ledger`／`phi`（即砖 5 的 `phiOf`）
+  ／`WF`（γ=3 良形：标号在 `{0,1,2,3}` 上、标号 0 的配额为 0）；
+  `ledgerStep`（焦点步的账本像：聚焦 `(α, r+1)` 配额减一、归零出账、
+  并记一新义务 `(β, q)`，`β < α`）与 `PlayState.step`；
+  `ledgerStep_coe`（列表步＝多重集账本步）与 `PlayState.step_ledger`；
+  `phi_step`（`lem:netacct` 的对局层形态：恰删一 copy `α`、恰增 `q` 份
+  `β`）／`phi_step_decrease`（`lem:decrease` 对局层）／
+  `phi_count_step_self`／`phi_count_step_new`／`phi_count_step_other`
+  （计数版净账）／`phi_eq_zero_iff`（Φ 为空 ⟺ 全部配额归零）／
+  `mem_phi_of_mem`／`mem_step_entries`／`PlayState.empty`／`phi_empty`／
+  `step_wf`（焦点步保持良形）／`supported3_phi_step`／`countVecLT_step`
+  （γ=3 计数向量字典序严格下降，对局层）。`lem:nested` 的账目一半：
+  `FocusData.reservedTargets`（两博弈声明目标的并集，相异目标只计一次）
+  ／`reservedTargets_card_le_declCount`（相异目标数 ≤ 声明数 `φ(x)`）／
+  `reservation_le_targets`（经 `lem:onestep` 的预留不等式）。本块新增
+  25 条声明。
+- `lake build` 全绿（1098 jobs）；`Audit.lean` 现共 379 条声明：312 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、33 条为
+  `[propext, Quot.sound]`、14 条为 `[propext]`、1 条为 `[Quot.sound]`、
+  19 条零公理，无 sorryAx。
+- 技术点（砖 6 第一块，本次运行）：`ledgerStep` 的 `List.erase` 须用
+  `@List.erase _ instBEqOfDecidableEq` 钉死实例，否则与
+  `Multiset.coe_erase` 的实例不一致（默认合成会取 `instBEqProd`）；`List.erase`
+  在 `Ordinal × ℕ` 上的 `BEq` 实例与多重集侧的 `DecidableEq` 实例须
+  对齐，否则 `ledgerStep_coe` 的 `simp` 无法闭合；`step_wf` 中
+  `List.mem_of_mem_erase` 须显式给实例参数。
 - **砖 5 第二块（已完成，2026-12-05 中午）**：`Erdos592/Phi.lean` 新增
   `CountVector` 节——`countVec3`（γ=3 计数向量 `(c_3,c_2,c_1,c_0)`，
   `noncomputable`，因 `Ordinal` 的 `DecidableEq` 非计算）与
