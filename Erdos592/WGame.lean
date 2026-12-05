@@ -1470,9 +1470,9 @@ theorem StrongPlay.extendLeaf_preserves (S : StrongPlay) (n : WTree.{u})
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmem
       constructor
       · intro x hx
-        exact le_trans (L.le_commonMax_i hx) (Nat.le_max_right _ _)
+        exact le_trans (L'.le_commonMax_i hx) (Nat.le_max_right _ _)
       · intro x hx
-        exact le_trans (L.le_commonMax_j hx) (Nat.le_max_right _ _)
+        exact le_trans (L'.le_commonMax_j hx) (Nat.le_max_right _ _)
   · intro π hπ
     exact hQ π hπ
 
