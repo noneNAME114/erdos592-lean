@@ -5,12 +5,57 @@
 
 ## 当前状态（2026-12-05 下午）
 
-- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——第一块已完成，第二块进行中**。
+- **当前砖：砖 6（保持引理＋(S3)/(S4) 机器）——第一块、第二块已完成，第三块进行中**。
   **砖 5 已全部完成（2026-12-05 中午，见下）**：DM 多重集序、Φ 义务账本
   与一帐步严格下降（第一块），以及 γ=3 计数向量与 DM 序等价于降序字典序
-  （第二块）。下一步是砖 6 第二块：(S5) 数据挂接与恢复桥（已写标签＝
-  诱导数据恢复的标签）、`lem:nested` 的位置级一半、以及完整的 (EXT)，
-  走向 γ=3 组装。
+  （第二块）。砖 6 第二块已完成（2026-12-05 下午，见下）：`lem:nested`
+  的位置级一半、(S5) 数据挂接与完整的 (EXT)、恢复桥的焦点数据一半。
+  下一步是砖 6 第三块：恢复桥的分区一半（region 携带每节点 X-集，书面
+  标签＝`deltaLabel` 诱导标签）、PlayState 账本"未完成"与 BuildState
+  pending 的对应，以及走向 γ=3 组装（TSAL-3 的形式化）。
+- **砖 6 第二块（已完成，2026-12-05 下午）**：`lem:nested` 位置级一半——
+  `childToward`（焦点位置 `p` 通向目标位置 `t` 的后继槽，即 `t` 在深度
+  `|p|` 处的子下标）／`childToward_eq_some_of_prefix`／`nested_share_slot`
+  （嵌套目标同槽：`t₁` 在 `p` 下、`t₂` 在 `t₁` 下 ⟹ `p` 通向两者的是同一
+  槽）／`prefix_cons_of_get?`（槽 `k` 已定时后继位置 `p ++ [k]` 在通向目
+  标的路上）／`reserved_slot_leads_to_descendant`（祖先优先序列化：祖先目
+  标那步恰好预留通向后代目标的那一个后继位置）／`FocusData.reservedSlots`
+  （经目标–位置指派 `τ`，每声明目标按 `childToward` 计一槽，嵌套目标计
+  同一槽；`biUnion`＋`Option.toFinset` 形态）／
+  `reservedSlots_card_le_declCount`（被收费槽数 ≤ 声明数 `φ(x)`）／
+  `nested_declarations_single_slot`（两嵌套声明目标合起来只计一槽，且预
+  留位置在通向后代的路上）／`nested_declarations_card_le_one`（嵌套不产
+  生额外需求）。(S5) 数据挂接与完整 (EXT)——`WTree.atPath`（沿位置路径
+  取子树，桥接 (S4) 的 `List ℕ` 位置语言与 (S5) 的焦点节点）与
+  `atPath_nil`／`atPath_cons`／`atPath_some_of_prefix`（后代位置可达 ⟹
+  祖先位置可达）及 `isSome_bind_iff`；`DataTable`（位置 → 焦点数据的表）
+  与 `BuildState.Incomplete`（pending 非空即未完成）；主定理
+  `exists_step_at_designated`（完整 (EXT)，论文定理 `thm:ext` 在当前状态
+  层的形态：未完成的 build state＋数据表在指派位置上给出 `σ`-相容焦点数
+  据＋强状态 ⟹ 该位置上有合法且精确的焦点步）。恢复桥焦点数据一半——
+  `FocusData.inducedLabel`（由焦点数据诱导的规范标签：规定基数、新鲜公
+  共极大值 `M = B + a + b + 1`、强制集由新鲜值初始段实现、(J1) 上下分块）
+  与 `inducedLabel_card_i`／`_card_j`／`_commonMax`／`_fresh_i`／
+  `_fresh_j`／`_sep` 及 `inducedLabel_realizes_forced`（强制集按相对次序
+  实现）与主定理 `exists_step_writing_induced`（规范一步构造写出的正是
+  其焦点数据诱导的标签）。本块新增 26 条声明。
+- `lake build` 全绿（1098 jobs）；`Audit.lean` 现共 405 条声明：327 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、41 条为
+  `[propext, Quot.sound]`、17 条为 `[propext]`、1 条为 `[Quot.sound]`、
+  19 条零公理，无 sorryAx。
+- 技术点（砖 6 第二块，本次运行）：本版无 `List.get?` 函数（已移除），
+  用 `t[i]?` 记号（`List.getElem?`）；`List.getElem?_eq_getElem`／
+  `List.getElem?_eq_none_iff`／`List.getElem?_append_left` 均存在；
+  `rw` 不能在 `getElem` 的证明参数里改写下标（motive 不 type correct，
+  `nested_share_slot` 的第一版因此失败），`getElem?` 无证明参数故可用
+  `rw`；本版 `Finset.filterMap` 要求单射性证明（不能用于多目标同槽的
+  `reservedSlots`），改 `biUnion`＋`Option.toFinset` 形态，基数界经
+  `Finset.card_biUnion_le`＋每目标至多一槽；`FocusData` 是单宇宙的
+  （`Type 1`，`F.pos.1 : WTree.{0}`），而 `PartialPlay`／`StrongPlay`
+  是宇宙多态的——(S5) 挂接定理里的树须取 `WTree.{0}`，
+  `FocusData.{u}` 会报 "too many explicit universe levels"；
+  `Finset.not_mem_empty` 已改名 `Finset.notMem_empty`；`Finset.filterMap`
+  的基数引理 `Finset.card_filterMap_le` 在本版不存在。
 - **砖 6 第一块（已完成，2026-12-05 下午）**：新文件
   `Erdos592/PlayLedger.lean`——`PlayState`（partial play＋未完成节点
   的 `(label, quota)` 列表读出）、`ledger`／`phi`（即砖 5 的 `phiOf`）

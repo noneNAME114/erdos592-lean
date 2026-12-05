@@ -473,3 +473,38 @@ import Erdos592.PlayLedger
 #print axioms Erdos592.FocusData.reservedTargets
 #print axioms Erdos592.FocusData.reservedTargets_card_le_declCount
 #print axioms Erdos592.FocusData.reservation_le_targets
+-- Brick 6 (part 2): the position-level half of Lemma `lem:nested`
+-- (`childToward`, nested targets share one slot, ancestor-first
+-- reservation, charged slots bounded by the declaration count), the (S5)
+-- data attachment and the complete (EXT) at the state layer
+-- (`WTree.atPath`, `DataTable`, `exists_step_at_designated`), and the
+-- recovery bridge in its focus-data half (`FocusData.inducedLabel` and
+-- the canonical step writing exactly it). Expected: exactly
+-- [propext, Classical.choice, Quot.sound] for each, or a subset, or no
+-- axioms.
+#print axioms Erdos592.childToward
+#print axioms Erdos592.childToward_eq_some_of_prefix
+#print axioms Erdos592.nested_share_slot
+#print axioms Erdos592.prefix_cons_of_get?
+#print axioms Erdos592.reserved_slot_leads_to_descendant
+#print axioms Erdos592.FocusData.reservedSlots
+#print axioms Erdos592.FocusData.reservedSlots_card_le_declCount
+#print axioms Erdos592.FocusData.nested_declarations_single_slot
+#print axioms Erdos592.FocusData.nested_declarations_card_le_one
+#print axioms Erdos592.WTree.atPath
+#print axioms Erdos592.WTree.atPath_nil
+#print axioms Erdos592.WTree.atPath_cons
+#print axioms Erdos592.isSome_bind_iff
+#print axioms Erdos592.WTree.atPath_some_of_prefix
+#print axioms Erdos592.DataTable
+#print axioms Erdos592.BuildState.Incomplete
+#print axioms Erdos592.exists_step_at_designated
+#print axioms Erdos592.FocusData.inducedLabel
+#print axioms Erdos592.FocusData.inducedLabel_card_i
+#print axioms Erdos592.FocusData.inducedLabel_card_j
+#print axioms Erdos592.FocusData.inducedLabel_commonMax
+#print axioms Erdos592.FocusData.inducedLabel_fresh_i
+#print axioms Erdos592.FocusData.inducedLabel_fresh_j
+#print axioms Erdos592.FocusData.inducedLabel_sep
+#print axioms Erdos592.FocusData.inducedLabel_realizes_forced
+#print axioms Erdos592.FocusData.exists_step_writing_induced
