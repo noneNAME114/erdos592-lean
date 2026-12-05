@@ -613,8 +613,7 @@ noncomputable def IterState.leafStep (G : IterState) (p : List ℕ) (n : ℕ)
       0 0⟩
   strong := G.strong.extendLeaf nq (SimLabel.leafLabel n)
   build := G.build.create p (p ++ [G.build.nextSlot p]) 0
-  region := { G.region with lab := Function.update G.region.lab
-    (p ++ [G.build.nextSlot p]) (some (SimLabel.leafLabel n)) }
+  region := { G.region with lab := Function.update G.region.lab (p ++ [G.build.nextSlot p]) (some (SimLabel.leafLabel n)) }
   tab := G.tab
   fund := G.fund
   hfund := G.hfund
