@@ -124,6 +124,29 @@ theorem WTree.mem_children_of_atPath_snoc {T : WTree.{u}} {p : List ℕ}
     obtain rfl : c₁ = c₂ := Option.some.inj hc₂
     exact ih hcp hcq
 
+/-- A child slot below the successor count is a genuine position: if
+the node at `p` exists and `k` is below its successor count, the
+position `p ++ [k]` holds a node. -/
+theorem WTree.atPath_snoc_some_of_lt {T : WTree.{u}} {p : List ℕ}
+    {np : WTree.{u}} {k : ℕ} (hat : T.atPath p = some np)
+    (hk : k < np.children.length) :
+    ∃ nq, T.atPath (p ++ [k]) = some nq := by
+  induction p generalizing T np with
+  | nil =>
+    rw [WTree.atPath_nil] at hat
+    obtain rfl : T = np := Option.some.inj hat
+    refine ⟨T.children[k], ?_⟩
+    show (T.children[k]?).bind (fun c => c.atPath []) = some T.children[k]
+    rw [List.getElem?_eq_getElem hk]
+    rfl
+  | cons a p ih =>
+    rw [WTree.atPath_cons, bind_eq_some] at hat
+    obtain ⟨c, hc, hcp⟩ := hat
+    obtain ⟨nq, hnq⟩ := ih hcp hk
+    refine ⟨nq, ?_⟩
+    rw [List.cons_append, WTree.atPath_cons, bind_eq_some]
+    exact ⟨c, hc, hnq⟩
+
 /-- The subtree at a position of a `W`-tree is itself a `W`-tree at its
 own label (Schipperus's Proposition (ii), position form). -/
 theorem memW_atPath {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
@@ -562,15 +585,18 @@ def IterState.Inv (G : IterState) : Prop :=
 the next slot of the created parent `p`; the focus step `Tp` focalizes
 the node `nq` at `q`. The strong play is extended, the build creates
 `q` with the quota of its node, the region records the step's label at
-`q`, and the ledger takes the corresponding focus step. -/
+`q` together with the `X`-sets `Xi`/`Xj` that realise it (the Builder
+chooses the `Δ`-data at the step — paper §4 — so the label is
+recovered from the region's own data at `q` by construction), and the
+ledger takes the corresponding focus step. -/
 noncomputable def IterState.step (G : IterState) (p : List ℕ) (F : FocusData)
-    (Tp : FocusStep) (nq : WTree.{0}) : IterState where
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) : IterState where
   play := ⟨(G.strong.extend Tp).play,
     ledgerStep G.play.entries (G.region.labelAt p) (G.build.quota p - 1)
       nq.children.length (F.label : Ordinal)⟩
   strong := G.strong.extend Tp
   build := G.build.create p (p ++ [G.build.nextSlot p]) nq.children.length
-  region := { G.region with lab := Function.update G.region.lab (p ++ [G.build.nextSlot p]) (some Tp.label) }
+  region := { G.region with Xi := Function.update G.region.Xi (p ++ [G.build.nextSlot p]) Xi, Xj := Function.update G.region.Xj (p ++ [G.build.nextSlot p]) Xj, lab := Function.update G.region.lab (p ++ [G.build.nextSlot p]) (some Tp.label) }
   tab := G.tab
   fund := G.fund
   hfund := G.hfund
@@ -580,11 +606,15 @@ noncomputable def IterState.step (G : IterState) (p : List ℕ) (F : FocusData)
 slot of a created parent with positive quota; the node there is not a
 leaf (leaf positions take `IterState.LeafStep` instead); the table
 supplies `σ`-compatible focus data there; the focus step is legal and
-exact; and the step's label is recovered from the region's `X`-data at
-the new node — the brick-6 residual, carried here as an explicit
-hypothesis. -/
+exact; and the step chooses `X`-sets `Xi`/`Xj` whose `Δ`-labels at the
+new node are exactly the step's two labels — the Builder's choice of
+`Δ_x` (paper §4), recorded in the region at the new position, so the
+exactness invariant holds by construction. Design decision (D): the
+step chooses its `X`-sets; the earlier form demanded recovery from
+the region's pre-existing `X`-data, which no step can supply — the
+realising sets of `exists_succStep_realizing` are chosen, not found. -/
 def IterState.Step (G G' : IterState) : Prop :=
-  ∃ p F Tp nq,
+  ∃ p F Tp nq Xi Xj,
     p ∈ G.build.created ∧ 0 < G.build.quota p ∧
     G.build.IsDesignated (p ++ [G.build.nextSlot p]) ∧
     G.tab (p ++ [G.build.nextSlot p]) = some F ∧ F.Legal ∧
@@ -592,11 +622,9 @@ def IterState.Step (G G' : IterState) : Prop :=
     nq.label ≠ 0 ∧
     F.pos.1 = nq ∧
     Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound ∧
-    (↑Tp.label.Δi : Set ℕ) =
-      deltaLabel G.fund (G.region.Xi (p ++ [G.build.nextSlot p])) nq ∧
-    (↑Tp.label.Δj : Set ℕ) =
-      deltaLabel G.fund (G.region.Xj (p ++ [G.build.nextSlot p])) nq ∧
-    G' = G.step p F Tp nq
+    (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq ∧
+    (↑Tp.label.Δj : Set ℕ) = deltaLabel G.fund Xj nq ∧
+    G' = G.step p F Tp nq Xi Xj
 
 /-- One leaf step, from the step data: the designated position `q` is
 the next slot of the created parent `p`, and the node `nq` there is a
@@ -783,10 +811,10 @@ section IterStep
 The step data: the designated position is the next slot of a created
 parent with positive quota; the table supplies `σ`-compatible focus
 data there; the focus step is legal and exact; and the step's label is
-recovered from the region's `X`-data at the new node (the brick-6
-residual, carried as an explicit hypothesis). -/
+recovered from the `X`-sets the step itself chooses and records at
+the new node. -/
 theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
-    {Tp : FocusStep} {nq : WTree.{0}}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
     (hG : G.Inv)
     (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
     (_hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
@@ -795,12 +823,10 @@ theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
     (_hFpos : F.pos.1 = nq)
     (hFlabel : (F.label : Ordinal) = nq.label)
     (hTp : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound)
-    (hrecI : (↑Tp.label.Δi : Set ℕ) =
-      deltaLabel G.fund (G.region.Xi (p ++ [G.build.nextSlot p])) nq)
-    (hrecJ : (↑Tp.label.Δj : Set ℕ) =
-      deltaLabel G.fund (G.region.Xj (p ++ [G.build.nextSlot p])) nq) :
-    PlayState.LedgerStep G.play (G.step p F Tp nq).play ∧
-      (G.step p F Tp nq).Inv := by
+    (hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq)
+    (hrecJ : (↑Tp.label.Δj : Set ℕ) = deltaLabel G.fund Xj nq) :
+    PlayState.LedgerStep G.play (G.step p F Tp nq Xi Xj).play ∧
+      (G.step p F Tp nq Xi Xj).Inv := by
   obtain ⟨hWF, _hPlay, hSI, hLink, hExact, hTree, hPre, hChild, hData⟩ := hG
   have hpq : p ≠ p ++ [G.build.nextSlot p] := by
     intro h
@@ -844,7 +870,7 @@ theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
   have hr1 : G.build.quota p - 1 + 1 = G.build.quota p := by omega
   have hmem : (G.region.labelAt p, G.build.quota p - 1 + 1) ∈ G.play.entries := by
     rw [hr1]; exact hmem0
-  have hledger : PlayState.LedgerStep G.play (G.step p F Tp nq).play := by
+  have hledger : PlayState.LedgerStep G.play (G.step p F Tp nq Xi Xj).play := by
     refine ⟨G.region.labelAt p, (F.label : Ordinal), G.build.quota p - 1,
       nq.children.length, hmem, ?_, hβ3, hβ0, rfl⟩
     rw [hFlabel, hα]
@@ -878,11 +904,29 @@ theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
       subst hL
       have hn' : n' = nq := Option.some.inj (hat'.symm.trans hat)
       rw [hn']
+      have hXi : (G.step p F Tp nq Xi Xj).region.Xi (p ++ [G.build.nextSlot p]) = Xi := by
+        show Function.update G.region.Xi (p ++ [G.build.nextSlot p]) Xi
+          (p ++ [G.build.nextSlot p]) = Xi
+        simp [Function.update]
+      have hXj : (G.step p F Tp nq Xi Xj).region.Xj (p ++ [G.build.nextSlot p]) = Xj := by
+        show Function.update G.region.Xj (p ++ [G.build.nextSlot p]) Xj
+          (p ++ [G.build.nextSlot p]) = Xj
+        simp [Function.update]
+      rw [hXi, hXj]
       exact ⟨hrecI, hrecJ⟩
     · have hlab : G.region.lab p' = some L' := by
         have h1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
             (some Tp.label)) p' = some L' := hlab'
         rwa [Function.update_of_ne hp'q] at h1
+      have hXi : (G.step p F Tp nq Xi Xj).region.Xi p' = G.region.Xi p' := by
+        show Function.update G.region.Xi (p ++ [G.build.nextSlot p]) Xi p' =
+          G.region.Xi p'
+        rw [Function.update_of_ne hp'q]
+      have hXj : (G.step p F Tp nq Xi Xj).region.Xj p' = G.region.Xj p' := by
+        show Function.update G.region.Xj (p ++ [G.build.nextSlot p]) Xj p' =
+          G.region.Xj p'
+        rw [Function.update_of_ne hp'q]
+      rw [hXi, hXj]
       exact hExact p' n' L' hat' hlab
   · show ∀ x ∈ (G.build.create p (p ++ [G.build.nextSlot p])
         nq.children.length).created, ∃ n,
@@ -921,7 +965,7 @@ step. -/
 theorem IterState.step_of_step {G G₂ : IterState} (hG : G.Inv)
     (hstep : IterState.Step G G₂) :
     PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
-  obtain ⟨p, F, Tp, nq, hp, hqpos, hdes, htab, hF, hat, hnq, hFpos,
+  obtain ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hdes, htab, hF, hat, hnq, hFpos,
     hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩ := hstep
   have hInv := hG
   obtain ⟨-, -, -, -, -, -, -, -, hData⟩ := hInv
@@ -1073,6 +1117,60 @@ theorem IterState.leafStep_of_leafStep {G G₂ : IterState} (hG : G.Inv)
     PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
   obtain ⟨p, n, nq, hp, hqpos, hdes, hat, hnq, rfl⟩ := hstep
   exact IterState.leafStep_ledgerStep hG hp hqpos hdes hat hnq
+
+/-- Either step relation: a focus step or a leaf step. The iteration
+runs on this union — a designated position is either a leaf (built by
+a leaf step) or a genuine successor/limit node (built by a focus
+step). -/
+def IterState.AnyStep (G G' : IterState) : Prop :=
+  IterState.Step G G' ∨ IterState.LeafStep G G'
+
+/-- Either step preserves every invariant and takes a ledger step. -/
+theorem IterState.anyStep_ledgerStep {G G₂ : IterState} (hG : G.Inv)
+    (h : IterState.AnyStep G G₂) :
+    PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
+  rcases h with h | h
+  · exact IterState.step_of_step hG h
+  · exact IterState.leafStep_of_leafStep hG h
+
+/-- The iteration over either step, conditional on a step-availability
+oracle: from any invariant state there is a finite chain of game
+steps ending in a complete state — Φ strictly decreases along the
+chain in the Dershowitz–Manna order, so the chain terminates. -/
+theorem IterState.exists_chain_to_complete_any_aux
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∃ G₂, IterState.AnyStep G₁ G₂ ∧ G₂.Inv)
+    (M : Multiset Ordinal.{0}) :
+    ∀ G : IterState, G.Inv → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ G : IterState, G.Inv → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv) M ?_
+  intro M ih G hG hphi
+  rcases Classical.em G.play.Complete with hcomp | hcomp
+  · exact ⟨G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · have hunf : G.play.Unfinished := by
+      rw [PlayState.complete_iff_not_unfinished] at hcomp
+      exact not_not.mp hcomp
+    obtain ⟨G₂, hstep, hG₂⟩ := oracle G hG hunf
+    have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
+      rw [← hphi]
+      exact PlayState.ledgerStep_phi_decrease (IterState.anyStep_ledgerStep hG hstep).1
+    obtain ⟨G', hchain, hcomp', hG'⟩ := ih G₂.play.phi hdec G₂ hG₂ rfl
+    exact ⟨G', Relation.ReflTransGen.head hstep hchain, hcomp', hG'⟩
+
+/-- Theorem `thm:completion`, game-layer form over either step: from
+any invariant state there is a finite chain of game steps ending in a
+complete invariant state. -/
+theorem IterState.exists_chain_to_complete_any
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∃ G₂, IterState.AnyStep G₁ G₂ ∧ G₂.Inv)
+    (G : IterState) (hG : G.Inv) :
+    ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+      G'.Inv :=
+  IterState.exists_chain_to_complete_any_aux oracle G.play.phi G hG rfl
 
 /-- The iteration, conditional on a step-availability oracle: from any
 invariant state there is a finite chain of game steps ending in a
@@ -1234,7 +1332,17 @@ history) is superseded by the repair: `DataAvailable` is weakened to
 non-leaf positions, `IterState.Step` carries the non-leaf side
 condition, and leaf positions are built by `IterState.LeafStep`. The
 step oracle's remaining obstruction after this repair is the room
-condition alone (see `PROGRESS.md`). -/
+condition alone (see `PROGRESS.md`).
+
+Design decision (D), 2026-12-06: a focus step now chooses its `X`-sets
+and records them in the region at the new position (`IterState.step`
+takes `Xi`/`Xj`; `IterState.Step` carries them existentially). The
+earlier form demanded the label be recovered from the region's
+pre-existing `X`-data, which the realising sets of
+`exists_succStep_realizing` cannot supply — they are chosen, not
+found (paper §4: Builder chooses `Δ_x`). The oracle discharge
+(`exists_anyStep_of_unfinished`, `Erdos592/Realize.lean`) is
+conditional on the room hypothesis alone. -/
 
 end IterStep
 

@@ -19,20 +19,20 @@ focus step and realises both of its labels by `X`-sets, via
 `exists_succDelta_eq` (which rests on the pairwise disjointness of
 child `Seq` sets, `seq_disjoint_of_children_get`).
 
-What this file does NOT do (recorded as the remaining design gap in
-`PROGRESS.md`): discharge the oracle itself. One obstruction that used
-to sit outside the successor case — the leaf case (a designated leaf
-admits no `FocusData`, whose label range is `1 ≤ label ≤ 3`, so the
-`DataAvailable` invariant as stated was unsatisfiable for a genuine
-tree) — is now repaired in `Erdos592/GameIter.lean`: `DataAvailable`
-is weakened to non-leaf positions and leaf positions are built by
-separately legislated leaf steps (`IterState.LeafStep`, with
-`leafStep_ledgerStep` preserving every invariant). The remaining
-obstruction is the room invariant (the bound grows to the last step's
-terminal index, so room at every step is a global property of the
-tree and the table, not a local one). The oracle discharge needs a
-design decision there; the lemmas here are the part of it that is
-already provable, and they pin down exactly what "room" means.
+The oracle itself is discharged below, conditionally on the room
+hypothesis (`IterState.Room`): at an unfinished invariant state, the
+designated position is either a leaf — built by a leaf step
+(`leafStep_ledgerStep`) — or a successor node — built by a focus step
+whose labels are realised by `exists_succStep_realizing` — while a
+limit node is impossible in a `W_3` tree (a limit label is `≥ ω`).
+The discharge needs design decision (D) from `Erdos592/GameIter.lean`:
+a focus step chooses its `X`-sets and records them in the region, so
+the realising sets are chosen, not found. What remains open is the
+room invariant itself: the bound grows to the last step's terminal
+index, so room at every step is a global property of the tree and the
+table, not a local one (recorded as the remaining design gap in
+`PROGRESS.md`). The completion theorem below is therefore stated
+conditionally on room holding at every reachable invariant state.
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -41,6 +41,7 @@ Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 
 import Erdos592.WGame
 import Erdos592.WDelta
+import Erdos592.GameIter
 
 namespace Erdos592
 
@@ -262,5 +263,159 @@ theorem exists_succStep_realizing {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
   · rw [hXj]
 
 end SuccStepRealize
+
+section OracleDischarge
+
+/-- The room condition at a state: at every designated successor
+position of a positive-quota created parent, the node's successor
+count exceeds the current bound plus the two prescribed capacities of
+the table's focus datum there. This is the one obstruction the
+successor realisability of `exists_succStep_realizing` cannot supply
+by itself: the bound grows to the last step's terminal index, so room
+at every step is a global property of the tree and the table, not a
+local one — it is carried here as an explicit hypothesis, and its
+preservation (or a growing-tree refactor) is the remaining design
+problem. -/
+def IterState.Room (G : IterState) : Prop :=
+  ∀ p F, p ∈ G.build.created → 0 < G.build.quota p →
+    G.tab (p ++ [G.build.nextSlot p]) = some F → F.Legal →
+    ∀ nq, G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq →
+      nq.label ≠ 0 →
+      G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length
+
+/-- The step-availability oracle, discharged conditionally on room: at
+an unfinished invariant state there is always a next game step — a
+leaf step at a designated leaf, a focus step at a designated
+successor node — and the stepped state satisfies every invariant. A
+designated limit node is impossible in a `W_3` tree: its label would
+be a limit ordinal, hence `≥ ω`, while every label below the root is
+`≤ 3`. -/
+theorem IterState.exists_anyStep_of_unfinished {G : IterState}
+    (hG : G.Inv) (hroom : G.Room) (hunf : G.play.Unfinished) :
+    ∃ G₂, IterState.AnyStep G G₂ ∧ G₂.Inv := by
+  obtain ⟨hWF, _hPlay, _hSI, hLink, _hExact, hTree, _hPre, _hChild, hData⟩ := hG
+  -- From an unfinished ledger, a created parent with positive quota.
+  obtain ⟨e, he, hpos⟩ := hunf
+  have hmem0 : e ∈ G.play.posEntries := by
+    show e ∈ (G.play.entries : Multiset (Ordinal.{0} × ℕ)).filter (fun e => 0 < e.2)
+    exact Multiset.mem_filter.mpr ⟨he, hpos⟩
+  have hmem1 : e ∈ G.build.posEntries G.region := hLink ▸ hmem0
+  have hmem2 : e ∈ Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+      (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val) := hmem1
+  obtain ⟨x, hx, -⟩ := Multiset.mem_map.mp hmem2
+  rw [Multiset.mem_filter, Finset.mem_val] at hx
+  obtain ⟨hxcreated, hxpos⟩ := hx
+  -- The designated position of a positive-quota parent.
+  have hpend : G.build.pending.Nonempty :=
+    ⟨x ++ [G.build.nextSlot x],
+      BuildState.mem_pending.mpr ⟨x, hxcreated, hxpos, rfl⟩⟩
+  obtain ⟨q, hqdes⟩ := BuildState.exists_designated G.build hpend
+  obtain ⟨p, hp, hqpos, rfl⟩ := BuildState.mem_pending.mp hqdes.1
+  obtain ⟨np, hatp, hchp⟩ := hTree p hp
+  have hk : G.build.nextSlot p < np.children.length := by omega
+  obtain ⟨nq, hat⟩ := WTree.atPath_snoc_some_of_lt hatp hk
+  have hchild : nq ∈ np.children :=
+    WTree.mem_children_of_atPath_snoc hatp hat
+  by_cases hnq0 : nq.label = 0
+  · -- Leaf case: build by a leaf step.
+    obtain ⟨n, hn⟩ := memW_zero (hnq0 ▸ memW_atPath G.htree hat)
+    refine ⟨G.leafStep p n nq,
+      Or.inr ⟨p, n, nq, hp, hqpos, hqdes, hat, hn, rfl⟩, ?_⟩
+    exact (IterState.leafStep_ledgerStep hG hp hqpos hqdes hat hn).2
+  · -- Focus case: table data + room + successor realisability.
+    obtain ⟨F, htab, hF, hFpos, hFlabel⟩ := hData _ _ hat hnq0
+    have hroom' := hroom p F hp hqpos htab hF nq hat hnq0
+    have hmemW := memW_atPath G.htree hat
+    rcases isWTree_cases hmemW.1 with ⟨n, h0, -⟩ | ⟨δ, cs, hδ, hne, rfl, hch⟩ |
+        ⟨δ, k, c, hδlim, hδ, -, -⟩
+    · exact absurd h0 hnq0
+    · have hS : MemW G.fund (δ + 1) nq := hδ ▸ hmemW
+      obtain ⟨Xi, Xj, Tp, hTpD, hTpL, hTpE, hXi, hXj⟩ :=
+        exists_succStep_realizing hS F hF G.strong.bound hroom'
+      have hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq := by
+        rw [deltaLabel_of_label_succ hδ]
+        exact hXi
+      have hrecJ : (↑Tp.label.Δj : Set ℕ) = deltaLabel G.fund Xj nq := by
+        rw [deltaLabel_of_label_succ hδ]
+        exact hXj
+      refine ⟨G.step p F Tp nq Xi Xj,
+        Or.inl ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hqdes, htab, hF, hat, hnq0,
+          hFpos, hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩, ?_⟩
+      exact (IterState.step_ledgerStep hG hp hqpos hqdes htab hF hat hFpos
+        hFlabel ⟨hTpD, hTpL, hTpE⟩ hrecI hrecJ).2
+    · -- Limit case: impossible in a `W_3` tree — a limit label is `≥ ω`.
+      exfalso
+      have hα : G.region.labelAt p = np.label := Region.labelAt_of_atPath hatp
+      have hmem0 : (G.region.labelAt p, G.build.quota p) ∈ G.play.entries := by
+        have hpair : (G.region.labelAt p, G.build.quota p) ∈
+            G.build.posEntries G.region := by
+          show (G.region.labelAt p, G.build.quota p) ∈
+            (Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+              (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val))
+          exact Multiset.mem_map.mpr ⟨p, by
+            rw [Multiset.mem_filter, Finset.mem_val]
+            exact ⟨hp, hqpos⟩, rfl⟩
+        have h1 : (G.region.labelAt p, G.build.quota p) ∈ G.play.posEntries := by
+          rw [hLink]; exact hpair
+        exact (Multiset.mem_filter.mp h1).1
+      have hα3 : np.label ≤ 3 := by
+        have hwf : G.region.labelAt p ≤ 3 := (hWF _ hmem0).1
+        rwa [hα] at hwf
+      have hβlt : nq.label < np.label :=
+        label_lt_of_mem_children G.hfund (memW_atPath G.htree hatp) hchild
+      have hlt3 : δ < 3 := by
+        rw [← hδ]
+        exact lt_of_lt_of_le hβlt hα3
+      have hω : ω ≤ δ := Ordinal.omega0_le_of_isSuccLimit hδlim
+      have h3ω : (3 : Ordinal.{0}) < ω := Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
+      exact absurd (le_trans hω hlt3.le) (not_le_of_gt h3ω)
+
+/-- The iteration over either step, conditional on room holding at
+every reachable invariant state: from any invariant state there is a
+finite chain of game steps ending in a complete invariant state. -/
+theorem IterState.exists_chain_to_complete_any_aux_of_room
+    (M : Multiset Ordinal.{0}) :
+    ∀ G : IterState, G.Inv →
+      (∀ G₁ : IterState, Relation.ReflTransGen IterState.AnyStep G G₁ →
+        G₁.Inv → G₁.Room) → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ G : IterState, G.Inv →
+      (∀ G₁ : IterState, Relation.ReflTransGen IterState.AnyStep G G₁ →
+        G₁.Inv → G₁.Room) → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv) M ?_
+  intro M ih G hG hroom hphi
+  rcases Classical.em G.play.Complete with hcomp | hcomp
+  · exact ⟨G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · have hunf : G.play.Unfinished := by
+      rw [PlayState.complete_iff_not_unfinished] at hcomp
+      exact not_not.mp hcomp
+    obtain ⟨G₂, hstep, hG₂⟩ := IterState.exists_anyStep_of_unfinished hG
+      (hroom G Relation.ReflTransGen.refl hG) hunf
+    have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
+      rw [← hphi]
+      exact PlayState.ledgerStep_phi_decrease (IterState.anyStep_ledgerStep hG hstep).1
+    have hroom₂ : ∀ G₁ : IterState, Relation.ReflTransGen IterState.AnyStep G₂ G₁ →
+        G₁.Inv → G₁.Room :=
+      fun G₁ hreach hG₁ => hroom G₁ (Relation.ReflTransGen.head hstep hreach) hG₁
+    obtain ⟨G', hchain, hcomp', hG'⟩ := ih G₂.play.phi hdec G₂ hG₂ hroom₂ rfl
+    exact ⟨G', Relation.ReflTransGen.head hstep hchain, hcomp', hG'⟩
+
+/-- Theorem `thm:completion`, game-layer form, conditional on room:
+from any invariant state, if room holds at every reachable invariant
+state, there is a finite chain of game steps ending in a complete
+invariant state. The remaining open problem is room itself — its
+preservation along a chain, or a growing-tree refactor. -/
+theorem IterState.exists_chain_to_complete_of_room
+    (G : IterState) (hG : G.Inv)
+    (hroom : ∀ G₁ : IterState, Relation.ReflTransGen IterState.AnyStep G G₁ →
+      G₁.Inv → G₁.Room) :
+    ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+      G'.Inv :=
+  IterState.exists_chain_to_complete_any_aux_of_room G.play.phi G hG hroom rfl
+
+end OracleDischarge
 
 end Erdos592

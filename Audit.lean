@@ -622,3 +622,12 @@ import Erdos592.Realize
 #print axioms Erdos592.succStepLabelJ_max
 #print axioms Erdos592.exists_succStep_realizing
 #print axioms Erdos592.exists_leaf_atPath
+#print axioms Erdos592.WTree.atPath_snoc_some_of_lt
+#print axioms Erdos592.IterState.AnyStep
+#print axioms Erdos592.IterState.anyStep_ledgerStep
+#print axioms Erdos592.IterState.exists_chain_to_complete_any_aux
+#print axioms Erdos592.IterState.exists_chain_to_complete_any
+#print axioms Erdos592.IterState.Room
+#print axioms Erdos592.IterState.exists_anyStep_of_unfinished
+#print axioms Erdos592.IterState.exists_chain_to_complete_any_aux_of_room
+#print axioms Erdos592.IterState.exists_chain_to_complete_of_room
