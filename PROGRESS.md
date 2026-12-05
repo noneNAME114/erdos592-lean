@@ -5,6 +5,24 @@
 
 ## 当前状态（2026-12-06 凌晨）
 
+- **砖 7 第三块·(B′) 构造子工具箱（本轮，待 PC 验证）**：`Erdos592/WTree.lean`
+  新增 `LevelConstructors` 节——`succNode`（标号写 `↑k + 1` 的后继节点，
+  使 `IsWTree.succ` 可直接适用）／`levelOne`／`levelTwo`／`levelThree`
+  （由嵌套终值表直接造 `W_1`／`W_2`／`W_3` 树）＋`terminals`／
+  `children`／`children.length`／`label`／`IsWTree`／`MemW`／`Seq`
+  全套 API（主定理 `memW_levelOne`／`memW_levelTwo`／
+  `memW_levelThree`：终值表非空＋展平后严格递增 ⟹ `MemW fund 1／2／3`）。
+  `Audit.lean` 补 29 条新声明（516 → 545 条，待 PC 审计确认）。VM 单文件
+  检查 `lake env lean Erdos592/WTree.lean` 全绿（两轮纠错：label 引理的
+  `show` 撞上定理自动绑定宇宙名 `u_1`——改 `simp only` 展开后
+  `norm_cast`；`List.map_eq_nil` 不存在——实为 `List.map_eq_nil_iff`）。
+  **设计裁定 (E)**：走 (B′) 按表造树为工作方向，(A) 原地加胖暂缓——
+  原地加胖须把新鲜终值塞进既有终值表的间隙（新子节点终值须大于同块
+  先行终值、小于后块终值），间隙未必存在；而 (B′) 从头按严格递增终值
+  表造树，终值间距由组装方自选，无此障碍。房间仍是砖 7 第三块唯一剩余
+  阻塞；下一步：(1) level 树的 `atPath` API（位置 `[i]`／`[i,j]`／
+  `[i,j,k]` 取子节点）；(2) 计数沿指派序递增的算术设计（每步子节点数
+  超过此前各步子节点数极大值＋表界）；(3) 组装接线。
 - **当前砖：砖 7（γ=3 组装，TSAL-3）——第三块进行中**。
   **砖 6 已全部完成（2026-12-05 下午）**。砖 7 第三块前半（2026-12-06
   凌晨，commit 90f1c84＋546ed2b 修复）：子节点 `Seq` 集两两不交（砖 6
@@ -40,6 +58,15 @@
   Quot.sound]、57 条 [propext, Quot.sound]、18 条 [propext]、1 条
   [Quot.sound]、19 条零公理，无 sorryAx；PC `lake build` 全绿（1101
   jobs），本轮构建一次通过、无红构建。`Realize.lean` 头注同步更新。
+- 技术点（砖 7 第三块·(B′) 构造子，本轮）：序数加法在字面量上非定义相等——
+  `(0 : Ordinal) + 1 = 1` 不是 `rfl`（VM 实测），构造子标号须写 `↑k + 1`
+  形才能直接喂 `IsWTree.succ`，字面标号 1／2／3 靠 `by simp`
+  （`↑0 + 1 = 1`）／`by norm_cast`（`↑1 + 1 = 2`、`↑2 + 1 = 3`）桥接；
+  `by simp` 证不了 `(1 : Ordinal) + 1 = 2`；定理陈述若未提及 `Ordinal.{u}`，
+  宇宙由 Lean 自动绑定为 `u_1`，`show` 里写文件级 `u` 会宇宙名失配——
+  label 引理改 `simp only` 展开后桥接；`List.map_eq_nil` 不存在，实为
+  `List.map_eq_nil_iff`；`terminals` 的 `node _ none cs` 分支可由
+  `simp [WTree.terminals]` 展开（与 `WOrderSucc.terminals_node` 同法）。
 - 技术点（砖 7 第三块·房间必要性，本轮）：`obtain` 可直接析构 `def`
   定义的合取（如 `FocusStep.IsLegal`，`exact_of_legal` 已有此用法）；
   `(s.erase a).card = s.card - 1` 走 `Finset.card_erase_of_mem`（需

@@ -379,4 +379,185 @@ theorem seq_disjoint_of_children_get {fund : Ordinal.{u} → ℕ → Ordinal.{u}
 
 end SeqDisjoint
 
+section LevelConstructors
+
+/-- A successor node labelled one above `k` (`k : ℕ` cast to an ordinal),
+with the given children. The label is written as `↑k + 1` rather than a
+literal: ordinal addition is not definitional on literals, so a node
+written with a literal label cannot be fed to the `IsWTree.succ`
+constructor directly (see the note at the head of this file). -/
+def succNode (k : ℕ) (cs : List WTree.{u}) : WTree.{u} :=
+  WTree.node (((k : ℕ) : Ordinal.{u}) + 1) none cs
+
+/-- A `W_1` node: its successors are leaves carrying the given terminal
+values, in order. -/
+def levelOne (ns : List ℕ) : WTree.{u} :=
+  succNode 0 (ns.map fun n => WTree.node 0 (some n) [])
+
+/-- A `W_2` node: its successors are the `W_1` nodes built from the
+given groups of terminal values. -/
+def levelTwo (groups : List (List ℕ)) : WTree.{u} :=
+  succNode 1 (groups.map levelOne)
+
+/-- A `W_3` node: its successors are the `W_2` nodes built from the
+given nested groups of terminal values. This is the (B′) construction
+kit for brick 7: a `W_3` tree is determined, up to the choice of
+terminal values, by the nested list of counts, and the counts can be
+chosen along the assignment order so that every step has room — the
+alternative (A), fattening a fixed tree in place, would have to fit
+fresh terminal values into gaps that need not exist. -/
+def levelThree (groups : List (List (List ℕ))) : WTree.{u} :=
+  succNode 2 (groups.map levelTwo)
+
+/-- Cast bridges between the `↑k + 1` labels used above and the literal
+labels `1`, `2` used by the rest of the development. -/
+theorem natCast_one_eq_zero_add_one :
+    ((1 : ℕ) : Ordinal.{u}) = ((0 : ℕ) : Ordinal.{u}) + 1 := by
+  rw [Nat.cast_one, Nat.cast_zero, zero_add]
+
+theorem natCast_two_eq_one_add_one :
+    ((2 : ℕ) : Ordinal.{u}) = ((1 : ℕ) : Ordinal.{u}) + 1 := by
+  norm_cast
+
+/-- The terminals of a successor node are the concatenation of its
+children's terminals. -/
+theorem terminals_succNode (k : ℕ) (cs : List WTree.{u}) :
+    (succNode k cs).terminals = cs.flatMap WTree.terminals := by
+  simp [succNode, WTree.terminals]
+
+theorem terminals_levelOne (ns : List ℕ) : (levelOne ns).terminals = ns := by
+  show (succNode 0 (ns.map fun n => WTree.node 0 (some n) [])).terminals = ns
+  rw [terminals_succNode]
+  induction ns with
+  | nil => rfl
+  | cons n ns ih => simp [List.flatMap_cons, ih]
+
+theorem terminals_levelTwo (groups : List (List ℕ)) :
+    (levelTwo groups).terminals = groups.flatten := by
+  show (succNode 1 (groups.map levelOne)).terminals = groups.flatten
+  rw [terminals_succNode]
+  induction groups with
+  | nil => rfl
+  | cons g groups ih => simp [List.flatMap_cons, terminals_levelOne, ih]
+
+theorem terminals_levelThree (groups : List (List (List ℕ))) :
+    (levelThree groups).terminals = groups.flatten.flatten := by
+  show (succNode 2 (groups.map levelTwo)).terminals = groups.flatten.flatten
+  rw [terminals_succNode]
+  induction groups with
+  | nil => rfl
+  | cons g groups ih => simp [List.flatMap_cons, terminals_levelTwo, ih]
+
+theorem children_levelOne (ns : List ℕ) :
+    (levelOne ns).children = ns.map fun n => WTree.node 0 (some n) [] := rfl
+
+theorem children_levelTwo (groups : List (List ℕ)) :
+    (levelTwo groups).children = groups.map levelOne := rfl
+
+theorem children_levelThree (groups : List (List (List ℕ))) :
+    (levelThree groups).children = groups.map levelTwo := rfl
+
+@[simp] theorem children_length_levelOne (ns : List ℕ) :
+    (levelOne ns).children.length = ns.length := by
+  rw [children_levelOne, List.length_map]
+
+@[simp] theorem children_length_levelTwo (groups : List (List ℕ)) :
+    (levelTwo groups).children.length = groups.length := by
+  rw [children_levelTwo, List.length_map]
+
+@[simp] theorem children_length_levelThree (groups : List (List (List ℕ))) :
+    (levelThree groups).children.length = groups.length := by
+  rw [children_levelThree, List.length_map]
+
+theorem label_levelOne (ns : List ℕ) : (levelOne ns).label = 1 := by
+  simp [levelOne, succNode]
+
+theorem label_levelTwo (groups : List (List ℕ)) :
+    (levelTwo groups).label = 2 := by
+  simp only [levelTwo, succNode, WTree.label_node]
+  norm_cast
+
+theorem label_levelThree (groups : List (List (List ℕ))) :
+    (levelThree groups).label = 3 := by
+  simp only [levelThree, succNode, WTree.label_node]
+  norm_cast
+
+theorem isWTree_succNode {fund : Ordinal.{u} → ℕ → Ordinal.{u}} {k : ℕ}
+    {cs : List WTree.{u}} (hne : cs ≠ [])
+    (h : ∀ c ∈ cs, IsWTree fund ((k : ℕ) : Ordinal.{u}) c) :
+    IsWTree fund (((k : ℕ) : Ordinal.{u}) + 1) (succNode k cs) :=
+  IsWTree.succ hne h
+
+theorem isWTree_levelOne {fund : Ordinal.{u} → ℕ → Ordinal.{u}} {ns : List ℕ}
+    (hne : ns ≠ []) :
+    IsWTree fund (((0 : ℕ) : Ordinal.{u}) + 1) (levelOne ns) := by
+  apply isWTree_succNode
+  · exact fun h => hne (List.map_eq_nil_iff.mp h)
+  · intro c hc
+    rw [List.mem_map] at hc
+    obtain ⟨n, -, rfl⟩ := hc
+    simpa using IsWTree.leaf
+
+theorem isWTree_levelTwo {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {groups : List (List ℕ)}
+    (hne : ∀ g ∈ groups, g ≠ []) (hgroups : groups ≠ []) :
+    IsWTree fund (((1 : ℕ) : Ordinal.{u}) + 1) (levelTwo groups) := by
+  apply isWTree_succNode
+  · exact fun h => hgroups (List.map_eq_nil_iff.mp h)
+  · intro c hc
+    rw [List.mem_map] at hc
+    obtain ⟨g, hg, rfl⟩ := hc
+    rw [natCast_one_eq_zero_add_one]
+    exact isWTree_levelOne (hne g hg)
+
+theorem isWTree_levelThree {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {groups : List (List (List ℕ))}
+    (hne : ∀ g ∈ groups, g ≠ [] ∧ ∀ h ∈ g, h ≠ []) (hgroups : groups ≠ []) :
+    IsWTree fund (((2 : ℕ) : Ordinal.{u}) + 1) (levelThree groups) := by
+  apply isWTree_succNode
+  · exact fun h => hgroups (List.map_eq_nil_iff.mp h)
+  · intro c hc
+    rw [List.mem_map] at hc
+    obtain ⟨g, hg, rfl⟩ := hc
+    rw [natCast_two_eq_one_add_one]
+    exact isWTree_levelTwo (fun h hh => (hne g hg).2 h hh) (hne g hg).1
+
+theorem memW_levelOne {fund : Ordinal.{u} → ℕ → Ordinal.{u}} {ns : List ℕ}
+    (hne : ns ≠ []) (hp : ns.Pairwise (· < ·)) :
+    MemW fund 1 (levelOne ns) := by
+  have h : (((0 : ℕ) : Ordinal.{u}) + 1) = 1 := by simp
+  rw [← h]
+  exact ⟨isWTree_levelOne hne, by rw [terminals_levelOne]; exact hp⟩
+
+theorem memW_levelTwo {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {groups : List (List ℕ)}
+    (hne : ∀ g ∈ groups, g ≠ []) (hgroups : groups ≠ [])
+    (hp : groups.flatten.Pairwise (· < ·)) :
+    MemW fund 2 (levelTwo groups) := by
+  have h : (((1 : ℕ) : Ordinal.{u}) + 1) = 2 := by norm_cast
+  rw [← h]
+  exact ⟨isWTree_levelTwo hne hgroups, by rw [terminals_levelTwo]; exact hp⟩
+
+theorem memW_levelThree {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    {groups : List (List (List ℕ))}
+    (hne : ∀ g ∈ groups, g ≠ [] ∧ ∀ h ∈ g, h ≠ []) (hgroups : groups ≠ [])
+    (hp : groups.flatten.flatten.Pairwise (· < ·)) :
+    MemW fund 3 (levelThree groups) := by
+  have h : (((2 : ℕ) : Ordinal.{u}) + 1) = 3 := by norm_cast
+  rw [← h]
+  exact ⟨isWTree_levelThree hne hgroups, by rw [terminals_levelThree]; exact hp⟩
+
+theorem seq_levelOne (ns : List ℕ) : (levelOne ns).Seq = ns.toFinset := by
+  simp [WTree.Seq, terminals_levelOne]
+
+theorem seq_levelTwo (groups : List (List ℕ)) :
+    (levelTwo groups).Seq = groups.flatten.toFinset := by
+  simp [WTree.Seq, terminals_levelTwo]
+
+theorem seq_levelThree (groups : List (List (List ℕ))) :
+    (levelThree groups).Seq = groups.flatten.flatten.toFinset := by
+  simp [WTree.Seq, terminals_levelThree]
+
+end LevelConstructors
+
 end Erdos592
