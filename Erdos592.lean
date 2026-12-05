@@ -12,6 +12,7 @@ import Erdos592.WLex
 import Erdos592.WGame
 import Erdos592.Phi
 import Erdos592.PlayLedger
+import Erdos592.Completion
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -71,8 +72,23 @@ Brick 6 (part 1, done): the Φ ledger attached to a concrete partial play
 completeness, well-formedness, the γ=3 count-vector form) and the
 accounting half of Lemma `lem:nested` (distinct declaration targets
 charge once). See `Erdos592/PlayLedger.lean`.
-Brick 6 (next): the (S5) data attachment and the recovery bridge (written
-labels = labels recovered from the induced partition), the position-level
-half of Lemma `lem:nested`, and the full (EXT), toward the γ=3 assembly.
+Brick 6 (part 2, done): the position-level half of Lemma `lem:nested`
+(nested targets share one successor slot; nesting creates no additional
+demand), the (S5) data attachment and the complete (EXT) at the state
+layer, and the recovery bridge in its focus-data half (the canonical step
+writes exactly the label induced by its focus data). See
+`Erdos592/PlayLedger.lean`.
+Brick 6 (part 3, done): the partition half of the recovery bridge
+(`Region`/`Region.Exact`, leaf/successor/limit characterisations, the
+empty-`X` base case) and the ledger/build-state correspondence
+(`TracksBuild`, unfinished ⟺ pending, and the (C2) collapse of a
+completed play). See `Erdos592/PlayLedger.lean`.
+Brick 6 complete. Brick 7 (part 1, done): the completion theorem at the
+ledger level (`thm:completion`: the ledger-step relation, strict Φ
+decrease, no infinite step chain, and a finite chain from any
+well-formed state to a complete state). See `Erdos592/Completion.lean`.
+Brick 7 (next): the game-level iteration — each ledger step realised by
+an actual (EXT) focus step, updating play, build state and region in
+lockstep — toward `Erdos592GammaThree`.
 -/
 

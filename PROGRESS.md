@@ -5,14 +5,44 @@
 
 ## 当前状态（2026-12-05 下午）
 
-- **当前砖：砖 7（γ=3 组装，TSAL-3）——待开始**。
-  **砖 6 已全部完成（2026-12-05 下午，见下）**：`lem:nested` 的账目一半与
-  位置级一半、(S5) 数据挂接与完整的 (EXT)、恢复桥的焦点数据一半与分区
-  一半、账本"未完成"与 BuildState pending 的对应。下一步是砖 7：极大链
-  完备定理（`thm:completion`：反复 (EXT)＋Φ 严格下降得有限极大链，终于
-  完备态）与 (C2) 塌缩、TSAL-3 的形式化。砖 6 第三块的剩余硬核：一般
-  `X`-集下的后继节点可实现性（任意容许标签形皆可由某 `X`-集实现）仍待
-  证——需子节点 `Seq` 集两两不交的基础设施，留待后续块。
+- **当前砖：砖 7（γ=3 组装，TSAL-3）——第一块已完成**。
+  **砖 6 已全部完成（2026-12-05 下午，见下）**。砖 7 第一块（本轮，
+  2026-12-05 晚）：`thm:completion` 的账本层一半——一步关系
+  `PlayState.StepRel`、每步 Φ 严格下降、无无限步链、任一良形态有有
+  限步链终于完备态（新文件 `Erdos592/Completion.lean`，8 条新声明，
+  审计恰三条标准公理）。下一步是砖 7 第二块：博弈层迭代——每一步账
+  本步由真实 (EXT) 焦点步实现（经 `exists_step_at_designated`），
+  同步更新对局、BuildState 与 Region，使完备终态成为真正的完备对
+  局，再由 (C2) 塌缩（`no_pending_of_complete_of_tracksBuild`）收束，
+  走向 TSAL-3 的形式化。砖 6 第三块的剩余硬核：一般 `X`-集下的后继
+  节点可实现性（任意容许标签形皆可由某 `X`-集实现）仍待证——需子节
+  点 `Seq` 集两两不交的基础设施，留待后续块。
+- **砖 7 第一块（已完成，2026-12-05 晚）**：新文件
+  `Erdos592/Completion.lean`——一步关系 `PlayState.StepRel`（聚焦
+  `(α, r+1)`、在严格更小标号 `β` 处记一新义务 `(β, q)`，且新义务须
+  良形可采纳：`β ≤ 3`、标号 0 的新义务配额为 0）与构造子
+  `stepRel_of_step`；`stepRel_phi_decrease`（每步 Φ 在 DM 序下严格
+  下降，砖 6 的 `phi_step_decrease` 的关系层形态）／`stepRel_wf`
+  （良形态在步下保持）；`exists_step_of_unfinished`（未完成良形态
+  总有下一步：聚焦任一正配额义务，记空新义务 `β = 0, q = 0`——良形
+  性迫使被聚焦标号非零，故 0 是严格更小标号）；主定理
+  `exists_chain_to_complete`（`thm:completion` 账本层一半：任一良形
+  态有有限步链终于完备态，终态仍良形——经 `dm_wellFounded` 对 Φ 作
+  良基归纳，辅引理 `exists_chain_to_complete_aux`）；
+  `no_infinite_step_chain`（极大链皆有限：无无限步链，经砖 5 的
+  `dm_no_descending_chain`）。本块新增 8 条声明。
+- `lake build` 全绿（1099 jobs）；`Audit.lean` 现共 437 条声明：354 条
+  审计为 `[propext, Classical.choice, Quot.sound]`、46 条为
+  `[propext, Quot.sound]`、17 条为 `[propext]`、1 条为 `[Quot.sound]`、
+  19 条零公理，无 sorryAx。
+- 技术点（砖 7 第一块，本次运行）：定理 binder 写裸 `PlayState`
+  时宇宙元变量不自动钉到文件 `universe u` 上（未完成态里取出的标号
+  会成 `Ordinal.{u_1}`，与显式 `Ordinal.{u}` 冲突）——binder 须写
+  `PlayState.{u}`；本版 `WellFounded.induction` 的 motive 参数名是
+  `C` 不是 `motive`；`Ordinal.pos_iff_ne_zero` 不存在（Mathlib 里裸用
+  的那个是根命名空间的另一同名引理，不在 `Ordinal` 下）——`(0:Ordinal) < α`
+  改走 `lt_of_le_of_ne zero_le (Ne.symm hα0)`；本版 `zero_le` 不取显
+  式参数（`zero_le _` 报 "Function expected"）。
 - **砖 6 第三块（已完成，2026-12-05 下午）**：恢复桥的分区一半——`Region`
   （树＋每位置两局 `X`-集 `Xi`／`Xj`＋书面标签表 `lab`）与 `Region.Exact`
   （(E) fulfilled exactness 的状态层形态：每书面标签的两分量恰为该节点处

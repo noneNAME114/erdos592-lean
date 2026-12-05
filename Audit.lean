@@ -12,6 +12,7 @@ import Erdos592.WLex
 import Erdos592.WGame
 import Erdos592.Phi
 import Erdos592.PlayLedger
+import Erdos592.Completion
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -532,3 +533,11 @@ import Erdos592.PlayLedger
 #print axioms Erdos592.PlayState.complete_iff_not_unfinished
 #print axioms Erdos592.PlayState.complete_iff_forall_quota_zero
 #print axioms Erdos592.PlayState.no_pending_of_complete_of_tracksBuild
+#print axioms Erdos592.PlayState.StepRel
+#print axioms Erdos592.PlayState.stepRel_of_step
+#print axioms Erdos592.PlayState.stepRel_phi_decrease
+#print axioms Erdos592.PlayState.stepRel_wf
+#print axioms Erdos592.PlayState.exists_step_of_unfinished
+#print axioms Erdos592.PlayState.exists_chain_to_complete_aux
+#print axioms Erdos592.PlayState.exists_chain_to_complete
+#print axioms Erdos592.PlayState.no_infinite_step_chain

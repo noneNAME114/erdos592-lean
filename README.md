@@ -20,10 +20,12 @@ the running log is `PROGRESS.md`.
   good trees — none of this exists in Mathlib): partition API, Φ termination
   metric, (EXT) extension step, preservation lemma and the (S3)/(S4) machinery.
 - **Brick 7 (in progress):** γ=3 assembly — the target theorem
-  `Erdos592GammaThree`.
+  `Erdos592GammaThree`. Part 1 done: the completion theorem at the
+  ledger level (`thm:completion`: a finite chain of ledger steps from
+  any well-formed state to a complete state).
 - **Brick 8 (planned):** the three-summand family `Erdos592ThreeSummandFamily`.
 
-As of 2026-12-05: **429 declarations** in `Audit.lean`, full build green,
+As of 2026-12-05: **437 declarations** in `Audit.lean`, full build green,
 **zero `sorry`**. Every audited declaration depends only on the three standard
 axioms `[propext, Classical.choice, Quot.sound]` or a subset of them.
 One known residual inside brick 6 (successor-node realizability for a general
