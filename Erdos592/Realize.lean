@@ -39,6 +39,14 @@ inequality (`room_necessary_of_step`, and its state form
 `IterState.room_of_step`) — so the conditional oracle is sharp, and
 discharging room needs the growing-tree refactor (A) or a tree built
 to fit the table, not a better proof of the same fixed-tree statement.
+The final section (`RoomSchedule`) formalises the arithmetic design
+(2) for the (B′) route: child counts chosen along the assignment
+order from the table-bound sums, each exceeding every earlier count
+plus its own table bound, so that room holds at every successor step
+(`roomCounts_room_focusData`). The remaining assembly work (3) —
+wiring the schedule to the `levelThree` tables, the designated
+positions, and the leaf-step terminal values — is still open (see
+`PROGRESS.md`).
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -569,5 +577,228 @@ theorem IterState.room_of_step {G G₂ : IterState} (hG : G.Inv)
     exact absurd (le_trans hω hle3) (not_le_of_gt h3ω)
 
 end RoomNecessity
+
+section RoomSchedule
+
+/-- Child counts along the assignment order — the arithmetic design (2)
+of brick 7 part 3, for the (B′) tree built to fit the table.
+
+Starting from bound `B`, the count at a step whose table-bound sum is
+`s` (the `boundA + boundB` of the focus datum at the designated
+position) is `B + s + 2`; the bound after that step is `B + s + 1`, the
+terminal index of the labels written there (`StrongPlay.extend` sets
+the bound to `max B (L - 1)`, and room gives `L - 1 > B`). The next
+step therefore starts from the larger bound, so counts grow along the
+order: each step's count exceeds every earlier count plus its own
+table bound (`roomCounts_exceeds_prev`). The root's own count is not
+part of this schedule — it fixes how many top-level groups there are,
+and room is only ever asked of the node created at a step. -/
+def roomCounts : ℕ → List ℕ → List ℕ
+  | _, [] => []
+  | B, s :: ss => (B + s + 2) :: roomCounts (B + s + 1) ss
+
+/-- The bound in force before each step, in order: the `i`-th entry is
+the bound before step `i`. The list has the same length as the
+table-bound list. -/
+def roomBounds : ℕ → List ℕ → List ℕ
+  | _, [] => []
+  | B, s :: ss => B :: roomBounds (B + s + 1) ss
+
+theorem roomCounts_length (B : ℕ) (ss : List ℕ) :
+    (roomCounts B ss).length = ss.length := by
+  induction ss generalizing B with
+  | nil => rfl
+  | cons s ss ih => simp [roomCounts, ih]
+
+theorem roomBounds_length (B : ℕ) (ss : List ℕ) :
+    (roomBounds B ss).length = ss.length := by
+  induction ss generalizing B with
+  | nil => rfl
+  | cons s ss ih => simp [roomBounds, ih]
+
+/-- The scheduled lists have the same indices as the table-bound list:
+an index valid for `ss` is valid for both of them. -/
+theorem roomCounts_lt_length {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i < ss.length) : i < (roomCounts B ss).length := by
+  rw [roomCounts_length]; exact hi
+
+theorem roomBounds_lt_length {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i < ss.length) : i < (roomBounds B ss).length := by
+  rw [roomBounds_length]; exact hi
+
+/-- Reading one step past the head of the schedule is reading the tail
+schedule from the grown bound — the induction step for all the
+`getElem` lemmas below. The `getElem` validity proofs are carried
+explicitly (`a[i]'h`): on a computed list Lean cannot synthesise them
+from `i < ss.length` alone. -/
+theorem roomCounts_cons_succ (B s : ℕ) (ss : List ℕ) (j : ℕ)
+    (hj : j < ss.length) :
+    (roomCounts B (s :: ss))[j + 1]'(roomCounts_lt_length (by
+      simp only [List.length_cons]; omega)) =
+    (roomCounts (B + s + 1) ss)[j]'(roomCounts_lt_length hj) := rfl
+
+theorem roomBounds_cons_succ (B s : ℕ) (ss : List ℕ) (j : ℕ)
+    (hj : j < ss.length) :
+    (roomBounds B (s :: ss))[j + 1]'(roomBounds_lt_length (by
+      simp only [List.length_cons]; omega)) =
+    (roomBounds (B + s + 1) ss)[j]'(roomBounds_lt_length hj) := rfl
+
+theorem list_cons_succ (s : ℕ) (ss : List ℕ) (j : ℕ)
+    (hj : j < ss.length) :
+    (s :: ss)[j + 1]'(by simp only [List.length_cons]; omega) =
+    ss[j]'hj := rfl
+
+theorem roomCounts_cons_zero (B s : ℕ) (ss : List ℕ) :
+    (roomCounts B (s :: ss))[0]'(by simp [roomCounts_length]) = B + s + 2 := rfl
+
+theorem roomBounds_cons_zero (B s : ℕ) (ss : List ℕ) :
+    (roomBounds B (s :: ss))[0]'(by simp [roomBounds_length]) = B := rfl
+
+theorem list_cons_zero (s : ℕ) (ss : List ℕ) :
+    (s :: ss)[0]'(by simp) = s := rfl
+
+/-- The count at step `i` is exactly the bound before that step plus
+its table bound plus two — the room inequality with one to spare. -/
+theorem roomCounts_getElem_eq (B : ℕ) (ss : List ℕ) (i : ℕ)
+    (hi : i < ss.length) :
+    (roomCounts B ss)[i]'(roomCounts_lt_length hi) =
+    (roomBounds B ss)[i]'(roomBounds_lt_length hi) + ss[i] + 2 := by
+  induction ss generalizing B i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases i with
+    | zero => rfl
+    | succ j =>
+      have hj : j < ss.length := by
+        simp only [List.length_cons] at hi; omega
+      rw [roomCounts_cons_succ B s ss j hj, roomBounds_cons_succ B s ss j hj,
+        list_cons_succ s ss j hj]
+      exact ih (B + s + 1) j hj
+
+/-- Room at every step: the bound before step `i` plus its table bound
+plus one is strictly below the count chosen there. -/
+theorem roomCounts_room (B : ℕ) (ss : List ℕ) (i : ℕ)
+    (hi : i < ss.length) :
+    (roomBounds B ss)[i]'(roomBounds_lt_length hi) + ss[i] + 1 <
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
+  rw [roomCounts_getElem_eq B ss i hi]
+  omega
+
+/-- The bound never drops below the starting bound. -/
+theorem roomBounds_ge (B : ℕ) (ss : List ℕ) (i : ℕ)
+    (hi : i < ss.length) :
+    B ≤ (roomBounds B ss)[i]'(roomBounds_lt_length hi) := by
+  induction ss generalizing B i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases i with
+    | zero => exact Nat.le_refl B
+    | succ j =>
+      have hj : j < ss.length := by
+        simp only [List.length_cons] at hi; omega
+      rw [roomBounds_cons_succ B s ss j hj]
+      have h := ih (B + s + 1) j hj
+      omega
+
+/-- The head of a nonempty bounds list is the starting bound. -/
+theorem roomBounds_head (B : ℕ) (ss : List ℕ) (hne : ss ≠ []) :
+    (roomBounds B ss)[0]'(by
+      rw [roomBounds_length]
+      cases ss with
+      | nil => exact absurd rfl hne
+      | cons s ss => simp only [List.length_cons]; omega) = B := by
+  cases ss with
+  | nil => exact absurd rfl hne
+  | cons s ss => exact roomBounds_cons_zero B s ss
+
+/-- The bound before the next step is the bound before this step plus
+this step's table bound plus one. -/
+theorem roomBounds_cons (B : ℕ) (ss : List ℕ) (i : ℕ)
+    (hi : i < ss.length) (hi' : i + 1 < ss.length) :
+    (roomBounds B ss)[i + 1]'(roomBounds_lt_length hi') =
+      (roomBounds B ss)[i]'(roomBounds_lt_length hi) + ss[i] + 1 := by
+  induction ss generalizing B i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases i with
+    | zero =>
+      have h0 : 0 < ss.length := by
+        simp only [List.length_cons] at hi'; omega
+      have hne : ss ≠ [] := by
+        intro hnil; subst hnil; simp at h0
+      rw [roomBounds_cons_succ B s ss 0 h0, roomBounds_cons_zero,
+        list_cons_zero, roomBounds_head (B + s + 1) ss hne]
+    | succ j =>
+      have hj : j < ss.length := by
+        simp only [List.length_cons] at hi; omega
+      have hj' : j + 1 < ss.length := by
+        simp only [List.length_cons] at hi'; omega
+      rw [roomBounds_cons_succ B s ss (j + 1) hj',
+        roomBounds_cons_succ B s ss j hj, list_cons_succ s ss j hj]
+      exact ih (B + s + 1) j hj hj'
+
+/-- The bound before the next step is the count just chosen, minus one:
+the terminal index of the labels written at step `i` — exactly the
+bound `StrongPlay.extend` leaves behind after a successor step. -/
+theorem roomBounds_succ (B : ℕ) (ss : List ℕ) (i : ℕ)
+    (hi : i < ss.length) (hi' : i + 1 < ss.length) :
+    (roomBounds B ss)[i + 1]'(roomBounds_lt_length hi') =
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi) - 1 := by
+  rw [roomBounds_cons B ss i hi hi', roomCounts_getElem_eq B ss i hi]
+  omega
+
+/-- Each step's count exceeds every earlier count plus its own table
+bound — the headline property of the design: counts grow along the
+assignment order past the running maximum plus the table bound. -/
+theorem roomCounts_exceeds_prev (B : ℕ) (ss : List ℕ) (j i : ℕ)
+    (hji : j < i) (hj : j < ss.length) (hi : i < ss.length) :
+    (roomCounts B ss)[j]'(roomCounts_lt_length hj) + ss[i] <
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
+  induction ss generalizing B j i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases i with
+    | zero => exact absurd hji (Nat.not_lt_zero j)
+    | succ k =>
+      cases j with
+      | zero =>
+        have hk : k < ss.length := by
+          simp only [List.length_cons] at hi; omega
+        rw [roomCounts_cons_zero, roomCounts_cons_succ B s ss k hk,
+          list_cons_succ s ss k hk]
+        have h1 := roomCounts_getElem_eq (B + s + 1) ss k hk
+        have h2 := roomBounds_ge (B + s + 1) ss k hk
+        omega
+      | succ m =>
+        have hm : m < k := by omega
+        have hk : k < ss.length := by
+          simp only [List.length_cons] at hi; omega
+        have hm' : m < ss.length := by omega
+        rw [roomCounts_cons_succ B s ss m hm',
+          roomCounts_cons_succ B s ss k hk, list_cons_succ s ss k hk]
+        exact ih (B + s + 1) m k hm hm' hk
+
+/-- The counts are strictly increasing along the assignment order. -/
+theorem roomCounts_strictMono (B : ℕ) (ss : List ℕ) (j i : ℕ)
+    (hji : j < i) (hj : j < ss.length) (hi : i < ss.length) :
+    (roomCounts B ss)[j]'(roomCounts_lt_length hj) <
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
+  have h := roomCounts_exceeds_prev B ss j i hji hj hi
+  omega
+
+/-- The schedule discharges the room inequality at a step whose table
+datum has `boundA + boundB` equal to the scheduled table-bound sum:
+with the bound before the step in force, the count chosen there
+exceeds `bound + boundA + boundB + 1` — exactly what `IterState.Room`
+asks for at the designated successor node. -/
+theorem roomCounts_room_focusData {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i < ss.length) (F : FocusData)
+    (hs : ss[i] = F.boundA + F.boundB) :
+    (roomBounds B ss)[i]'(roomBounds_lt_length hi) + F.boundA + F.boundB + 1 <
+      (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
+  rw [← hs]
+  exact roomCounts_room B ss i hi
+
+end RoomSchedule
 
 end Erdos592
