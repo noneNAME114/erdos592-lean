@@ -19,6 +19,35 @@
   仍是房间不变量本身（见下）**。
   本轮 PC 构建正常执行（执行风险拦下未再出现；三轮红构建纠错均在
   PC 上复现并修掉，见下）。
+- **砖 7 第三块·房间必要性（本轮，commit e7ff9b5，PC 验证）**：房间不等式
+  是充要阻塞，不只是未决假设。`Erdos592/Realize.lean` 新增
+  `RoomNecessity` 节：主定理 `room_necessary_of_step`（后继节点上任一
+  合法焦点步——其标签由 `X`-集恢复为 `deltaLabel`——皆迫使
+  `B + boundA + boundB + 1 < children.length`；计数论证：两标签共
+  `boundA + boundB + 2` 元、共享极大值 `M`，非极大元是 `boundA +
+  boundB` 个互不相同的 `(B, M)` 间新鲜值——(J1) 分离保证两块不交——
+  故 `B + boundA + boundB + 1 ≤ M`，而 `M ∈ succDelta` 故
+  `M ≤ children.length - 1`；只用合法性，不用精确性假设）与状态层形态
+  `IterState.room_of_step`（不变态上存在焦点步 ⟹ 该步指派的后继节点
+  处房间成立；叶情形与 `nq.label ≠ 0` 矛盾，极限情形与表数据的
+  `1 ≤ label ≤ 3` 矛盾——极限标号 `≥ ω`）。与
+  `exists_anyStep_of_unfinished`（房间 ⟹ 步）合起来：**在指派后继节点
+  处，房间成立 ⟺ 步存在——条件预言是 sharp 的**。结论：固定树上无条件
+  预言一般不成立（`d` 无界，论文 §4 `d_x ∈ ω` 任意）；房间的 discharge
+  只能走 (A) 生长树重构，或 (B′) 组装时按表造树（子节点数沿指派序现选、
+  使每步房间成立）——两者皆为多轮设计工作，不改砖 0 口径。
+  `Audit.lean` 514 → 516 条声明：421 条 [propext, Classical.choice,
+  Quot.sound]、57 条 [propext, Quot.sound]、18 条 [propext]、1 条
+  [Quot.sound]、19 条零公理，无 sorryAx；PC `lake build` 全绿（1101
+  jobs），本轮构建一次通过、无红构建。`Realize.lean` 头注同步更新。
+- 技术点（砖 7 第三块·房间必要性，本轮）：`obtain` 可直接析构 `def`
+  定义的合取（如 `FocusStep.IsLegal`，`exact_of_legal` 已有此用法）；
+  `(s.erase a).card = s.card - 1` 走 `Finset.card_erase_of_mem`（需
+  `a ∈ s`）；(J1) 分离给 `Disjoint` 的方式是 `Finset.disjoint_left`
+  后对角线取 `x < x` 矛盾；`Finset.Ico` 基数走 `Nat.card_Ico`；截断减法
+  的不等式链（`B + boundA + boundB + 1 ≤ M ≤ L - 1`）收尾交给 `omega`，
+  它正确处理 ℕ 截断减；`isWTree_cases` 的极限分支结合表数据的
+  `(F.label : Ordinal) ≤ 3` 可直接得 `ω ≤ 3` 矛盾，无需经父节点标号。
 - **砖 7 第三块前半（2026-12-06 凌晨，commit 90f1c84）**：已编译
   （VM 单文件检查通过）的部分——`Erdos592/WTree.lean` 新增
   `pairwise_lt_append_disjoint`（拼接两块无公共值）／
@@ -98,12 +127,8 @@
   需重构，多轮工作量）；(B) 保留固定树，加"房间"不变量（树＋数据表
   的全局性质）并证其保持，再把预言改写为带房间假设的条件形式——但
   `d` 来自策略 σ、无先验界，房间不变量的表述与最终组装的兑现仍是
-  开放问题。**下一步**：条件形式已完成（本轮，
-  `exists_anyStep_of_unfinished`＋`exists_chain_to_complete_of_room`，
-  设计裁定 (D) 落地）；剩下的唯一工作是房间不变量本身——或证
-  `Room` 沿步链保持（需给 `d`／σ 一个先验界，或把房间表述为树＋表
-  的静态全局性质），或改走生长树重构（A）；两者皆不改砖 0 已定
-  的陈述口径。房间仍是砖 7 第三块的唯一剩余阻塞。
+  开放问题。**下一步（2026-12-06 凌晨更新，commit e7ff9b5）**：条件形式已完成（`exists_anyStep_of_unfinished`＋`exists_chain_to_complete_of_room`，
+  设计裁定 (D) 落地）；**必要性已证**：房间在指派后继节点处是步存在的充要条件（`room_necessary_of_step`＋`IterState.room_of_step`），故"证 `Room` 沿步链保持"在固定树＋任意表的前提下不可能——它等价于给 `d`／σ 一个先验界，而论文不给（§4 `d_x ∈ ω` 任意）。剩下的设计工作二选一：(A) 生长树重构（步现选子节点数／叶终值，`IterState`／`Region`／`TreeLinked` 需重构，多轮工作量）；(B′) 组装时按表造树（树与表同在组装时给定，子节点数沿指派序现选、使每步房间成立；需补 W-树"加胖"操作保持 `MemW` 与 `Seq` 不交性）。两者皆不改砖 0 已定的陈述口径。房间仍是砖 7 第三块的唯一剩余阻塞，但现已精确钉死：缺的不是一个证明技巧，而是树的生长机制。
 - **砖 7 第三块·叶修复（本轮，commit 3c08c18＋1ca5abc＋5980762＋
   e3a1e49）**：设计裁定 (C) 落地。`Erdos592/WGame.lean` 新增
   `SimLabel.leafLabel`（两分量皆为单点终值 `{n}`，附
