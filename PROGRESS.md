@@ -10,10 +10,13 @@
   凌晨，commit 90f1c84＋546ed2b 修复）：子节点 `Seq` 集两两不交（砖 6
   第三块的剩余硬核）＋后继节点可实现性＋带房间条件的后继步实现引理
   ——已全部编译＋审计确认（见下）。第三块后半（2026-12-06 凌晨，
-  commit 076100a＋ce39c1d）：叶节点阻塞形式化为定理。**本轮（commit
-  3c08c18＋1ca5abc＋5980762＋e3a1e49，PC 验证）：叶阻塞已修复——
-  `DataAvailable` 改弱为仅非叶位置，叶位置由单独立法的叶步建造，
-  保持定理已证（见下）。步预言的剩余阻塞只剩房间不变量（见下）**。
+  commit 076100a＋ce39c1d）：叶节点阻塞形式化为定理。叶阻塞已修复
+  （commit 3c08c18＋1ca5abc＋5980762＋e3a1e49，PC 验证）。**本轮
+  （commit 36a11bd＋f0ff39c，PC 验证）：步预言已改写为带房间假设的
+  条件形式并证完——设计裁定 (D) 步自选 `X` 集、`IterState.Room`、
+  `exists_anyStep_of_unfinished`（叶／后继／极限三分情形）、条件完
+  备定理 `exists_chain_to_complete_of_room`（见下）。唯一剩余阻塞
+  仍是房间不变量本身（见下）**。
   本轮 PC 构建正常执行（执行风险拦下未再出现；三轮红构建纠错均在
   PC 上复现并修掉，见下）。
 - **砖 7 第三块前半（2026-12-06 凌晨，commit 90f1c84）**：已编译
@@ -95,10 +98,12 @@
   需重构，多轮工作量）；(B) 保留固定树，加"房间"不变量（树＋数据表
   的全局性质）并证其保持，再把预言改写为带房间假设的条件形式——但
   `d` 来自策略 σ、无先验界，房间不变量的表述与最终组装的兑现仍是
-  开放问题。**下一步**：先把预言改写为带房间假设的条件形式（焦点步
-  用 `exists_succStep_realizing`、叶步用 `leafStep_ledgerStep` 分情形
-  discharge），再攻房间不变量本身或生长树重构；两者皆不改砖 0 已定
-  的陈述口径。
+  开放问题。**下一步**：条件形式已完成（本轮，
+  `exists_anyStep_of_unfinished`＋`exists_chain_to_complete_of_room`，
+  设计裁定 (D) 落地）；剩下的唯一工作是房间不变量本身——或证
+  `Room` 沿步链保持（需给 `d`／σ 一个先验界，或把房间表述为树＋表
+  的静态全局性质），或改走生长树重构（A）；两者皆不改砖 0 已定
+  的陈述口径。房间仍是砖 7 第三块的唯一剩余阻塞。
 - **砖 7 第三块·叶修复（本轮，commit 3c08c18＋1ca5abc＋5980762＋
   e3a1e49）**：设计裁定 (C) 落地。`Erdos592/WGame.lean` 新增
   `SimLabel.leafLabel`（两分量皆为单点终值 `{n}`，附
@@ -118,6 +123,43 @@
   Quot.sound]、56 条 [propext, Quot.sound]、18 条 [propext]、1 条
   [Quot.sound]、19 条零公理，无 sorryAx；PC `lake build` 全绿（1101
   jobs）。`Realize.lean` 头注同步更新（叶情形已修复，房间仍开放）。
+- **砖 7 第三块·预言的条件 discharge（本轮，commit 36a11bd＋f0ff39c，PC
+  验证）**：**设计裁定 (D)**——焦点步自选 `X` 集：旧 `IterState.Step`
+  要求标签由 region 已有的 `Xi q`／`Xj q` 恢复，而
+  `exists_succStep_realizing` 只给出存在某个 `X` 集——旧形式下预言
+  无法由后继可实现性 discharge（实现集是选出来的，不是找出来的；
+  论文 §4：Builder 在看到 `d_x` 后选 Δ_x）。改动：
+  `IterState.step` 增 `Xi Xj : Finset ℕ` 参数并在新位置记入 region
+  （`region` 字段仍须写在一行，见技术点）；`IterState.Step` 把 `Xi`／
+  `Xj` 存在量化，`hrec` 改为对自选集的 `deltaLabel` 等式；
+  `step_ledgerStep`（签名＋`Exact` 分支：新位置经 `Function.update`
+  同点化简，他位置经 `Function.update_of_ne`）与 `step_of_step`
+  同步；叶步不受影响（`deltaLabel_leaf` 与 `X` 无关）。新引理
+  `WTree.atPath_snoc_some_of_lt`（指定槽在子节点数内 ⟹ 位置有节点）。
+  新关系 `IterState.AnyStep`（`Step ∨ LeafStep`）＋
+  `anyStep_ledgerStep`＋链定理推广
+  `exists_chain_to_complete_any_aux`／`exists_chain_to_complete_any`
+ （Φ 递减论证与旧版逐字平行）。`IterState.Room`（纯数值房间条件：
+  指定后继位置的子节点数 `> B + boundA + boundB + 1`）。主定理
+  `exists_anyStep_of_unfinished`（房间假设下未完成不变态恒有下一步）：
+  未完成 ⟹ 正配额已建父节点（经 `posEntries` 对应）⟹
+  `exists_designated` 取指派位置 ⟹ 指定槽是树位置
+  （`TreeLinked` 给子节点数，`atPath_snoc_some_of_lt`）；分三情形：
+  标号 0 用 `leafStep_ledgerStep`（叶步）；后继节点用
+  `exists_succStep_realizing`＋`deltaLabel_of_label_succ` 造焦点步；
+  极限节点不可能——标号 `< 3`（`WF`＋子节点标号严格小于父节点）而
+  极限标号 `≥ ω`（`Ordinal.omega0_le_of_isSuccLimit`）。合成定理
+  `exists_chain_to_complete_of_room`：房间在每步可达不变态皆成立时，
+  有限步链终于完备不变态（归纳动机里带可达性假设，
+  `exists_chain_to_complete_any_aux_of_room`）。`Audit.lean` 505 →
+  514 条声明：419 条 [propext, Classical.choice, Quot.sound]、57 条
+  [propext, Quot.sound]、18 条 [propext]、1 条 [Quot.sound]、19 条零
+  公理，无 sorryAx；PC `lake build` 全绿（1101 jobs；增量：
+  GameIter 947 jobs、Realize 948 jobs）。本轮 PC 构建红过一轮，均
+  在 PC 上复现并修掉（commit f0ff39c）：`obtain` 析构会清掉 `hG`
+  （须先复制）、`rcases` 的 `rfl` 会消掉后继分支仍要用的 `nq`（节点
+  等式不 `subst`）、`ω` 记号不在作用域（写全名
+  `Ordinal.omega0`）。
 - 技术点（砖 7 第三块·叶修复，本轮）：`rcases … with ⟨rfl, rfl⟩`
   析构 `h : a = b` 时 `subst` 消去等式右边的自由变量——`(n', L') =
   (n, L)` 的析构会消掉定理参数 `n`／`L`、保留 `n'`／`L'`，证明里须
@@ -133,6 +175,18 @@
   `≥ 1`（经 `TreeLinked`）⟹ 标号非零；`deltaLabel_leaf` 的重写方向
   是 `deltaLabel … (node 0 (some n) []) = {n}`，在目标 `{n} =
   deltaLabel …` 上用 `rw` 可直接闭合。
+- 技术点（砖 7 第三块·预言 discharge，本轮）：`obtain`／`rcases`
+  析构会清掉被析构的假设——`hG` 须先 `have` 复制再析构（旧教训重
+  犯）；`rcases` 模式里的 `rfl` 会 `subst` 消掉等式一侧的变量——后
+  继分支的节点等式 `nq = node …` 若用 `rfl` 会消掉后文仍要用的
+  `nq`，须留名或弃置而不 `subst`；`ω` 记号在 `Realize.lean` 不在
+  作用域，写全名 `Ordinal.omega0`，极限标号下界用
+  `Ordinal.omega0_le_of_isSuccLimit`、`(3 : Ordinal) < omega0` 用
+  `Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩`；`List.getElem?_eq_getElem`
+  存在（`l[n]? = some l[n]`，需 `n < l.length`）；`Function.update`
+  同点化简走 `simp [Function.update]`，异点走
+  `Function.update_of_ne`；结构实例 `where` 的字段值跨行问题仍在——
+  `step` 的 `region` 三字段更新必须写在一行。
 - 技术点（砖 7 第三块后半，本轮）：对 `IsWTree` 用 `induction h`
   归纳时，succ 情形的归纳假设是 `∀ c ∈ cs, ...` 形（含子节点成员条
   件）；`List.mem_cons_self` 在本版无显式参数；`exact_mod_cast` 可
