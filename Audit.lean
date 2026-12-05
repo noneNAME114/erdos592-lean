@@ -508,6 +508,43 @@ import Erdos592.Realize
 #print axioms Erdos592.DataTable
 #print axioms Erdos592.BuildState.Incomplete
 #print axioms Erdos592.exists_step_at_designated
+-- Brick 7 (part 3, B′): the `atPath` API for the level constructors
+-- (`atPath_succNode`, the `[i]` / `[i, j]` / `[i, j, k]` equations, the
+-- `of_getElem?` forms, the labels read off a position, and the
+-- `IsWTree` / `MemW` forms of the node at a position). Expected: exactly
+-- [propext, Classical.choice, Quot.sound] for each, or a subset, or no
+-- axioms.
+#print axioms Erdos592.atPath_succNode
+#print axioms Erdos592.atPath_levelOne
+#print axioms Erdos592.atPath_levelTwo
+#print axioms Erdos592.atPath_levelThree
+#print axioms Erdos592.atPath_levelTwo_pair
+#print axioms Erdos592.atPath_levelThree_pair
+#print axioms Erdos592.atPath_levelThree_triple
+#print axioms Erdos592.atPath_levelOne_of_getElem?
+#print axioms Erdos592.atPath_levelTwo_of_getElem?
+#print axioms Erdos592.atPath_levelTwo_pair_of_getElem?
+#print axioms Erdos592.atPath_levelThree_of_getElem?
+#print axioms Erdos592.atPath_levelThree_pair_of_getElem?
+#print axioms Erdos592.atPath_levelThree_triple_of_getElem?
+#print axioms Erdos592.label_atPath_levelOne
+#print axioms Erdos592.label_atPath_levelTwo
+#print axioms Erdos592.label_atPath_levelTwo_pair
+#print axioms Erdos592.label_atPath_levelThree
+#print axioms Erdos592.label_atPath_levelThree_pair
+#print axioms Erdos592.label_atPath_levelThree_triple
+#print axioms Erdos592.isWTree_atPath_levelOne
+#print axioms Erdos592.isWTree_atPath_levelTwo
+#print axioms Erdos592.isWTree_atPath_levelTwo_pair
+#print axioms Erdos592.isWTree_atPath_levelThree
+#print axioms Erdos592.isWTree_atPath_levelThree_pair
+#print axioms Erdos592.isWTree_atPath_levelThree_triple
+#print axioms Erdos592.memW_atPath_levelOne
+#print axioms Erdos592.memW_atPath_levelTwo
+#print axioms Erdos592.memW_atPath_levelTwo_pair
+#print axioms Erdos592.memW_atPath_levelThree
+#print axioms Erdos592.memW_atPath_levelThree_pair
+#print axioms Erdos592.memW_atPath_levelThree_triple
 #print axioms Erdos592.FocusData.inducedLabel
 #print axioms Erdos592.FocusData.inducedLabel_card_i
 #print axioms Erdos592.FocusData.inducedLabel_card_j

@@ -513,6 +513,234 @@ theorem exists_step_at_designated (S : StrongPlay) (B : BuildState)
 
 end DataAttachment
 
+section LevelAtPath
+
+/-- The `atPath` API for the level constructors of brick 7 (B′): a
+position `[i]` / `[i, j]` / `[i, j, k]` in a `levelOne` / `levelTwo` /
+`levelThree` tree reads off exactly the child built from the
+corresponding entry of the nested terminal-value table. This is the
+addressing the assembly wiring needs: a focus step at a position of a
+(B′)-built `W_3` tree names its node by table lookup, and the node it
+finds is a genuine `W_2` / `W_1` / `W_0` tree at the expected label
+(the `IsWTree` / `MemW` forms below), with the label readable off the
+position (`Region.labelAt` agrees with these values). -/
+
+theorem atPath_succNode (k : ℕ) (cs : List WTree.{u}) (i : ℕ) :
+    (succNode k cs).atPath [i] = cs[i]? := by
+  rw [WTree.atPath_cons]
+  rw [show (succNode k cs).children = cs from rfl]
+  cases h : cs[i]? with
+  | none => rfl
+  | some c => rfl
+
+theorem atPath_levelOne (ns : List ℕ) (i : ℕ) :
+    (levelOne ns).atPath [i] =
+      (ns[i]?).map fun n => WTree.node 0 (some n) [] := by
+  show (succNode 0 (ns.map fun n => WTree.node 0 (some n) [])).atPath [i] = _
+  rw [atPath_succNode, List.getElem?_map]
+
+theorem atPath_levelTwo (groups : List (List ℕ)) (i : ℕ) :
+    (levelTwo groups).atPath [i] = (groups[i]?).map levelOne := by
+  show (succNode 1 (groups.map levelOne)).atPath [i] = _
+  rw [atPath_succNode, List.getElem?_map]
+
+theorem atPath_levelThree (groups : List (List (List ℕ))) (i : ℕ) :
+    (levelThree groups).atPath [i] = (groups[i]?).map levelTwo := by
+  show (succNode 2 (groups.map levelTwo)).atPath [i] = _
+  rw [atPath_succNode, List.getElem?_map]
+
+theorem atPath_levelTwo_pair (groups : List (List ℕ)) (i j : ℕ) :
+    (levelTwo groups).atPath [i, j] =
+      (groups[i]?).bind fun g => (g[j]?).map fun n => WTree.node 0 (some n) [] := by
+  rw [WTree.atPath_cons, children_levelTwo, List.getElem?_map]
+  cases h : groups[i]? with
+  | none => rfl
+  | some g =>
+    show (levelOne g).atPath [j] =
+      (g[j]?).map fun n => WTree.node 0 (some n) []
+    rw [atPath_levelOne]
+
+theorem atPath_levelThree_pair (groups : List (List (List ℕ))) (i j : ℕ) :
+    (levelThree groups).atPath [i, j] =
+      (groups[i]?).bind fun g => (g[j]?).map levelOne := by
+  rw [WTree.atPath_cons, children_levelThree, List.getElem?_map]
+  cases h : groups[i]? with
+  | none => rfl
+  | some g =>
+    show (levelTwo g).atPath [j] = (g[j]?).map levelOne
+    rw [atPath_levelTwo]
+
+theorem atPath_levelThree_triple (groups : List (List (List ℕ)))
+    (i j k : ℕ) :
+    (levelThree groups).atPath [i, j, k] =
+      (groups[i]?).bind fun g => (g[j]?).bind fun h =>
+        (h[k]?).map fun n => WTree.node 0 (some n) [] := by
+  rw [WTree.atPath_cons, children_levelThree, List.getElem?_map]
+  cases h : groups[i]? with
+  | none => rfl
+  | some g =>
+    show (levelTwo g).atPath [j, k] =
+      (g[j]?).bind fun h => (h[k]?).map fun n => WTree.node 0 (some n) []
+    rw [atPath_levelTwo_pair]
+
+theorem atPath_levelOne_of_getElem? {ns : List ℕ} {i : ℕ} {n : ℕ}
+    (h : ns[i]? = some n) :
+    (levelOne ns).atPath [i] = some (WTree.node 0 (some n) []) := by
+  simp [atPath_levelOne, h]
+
+theorem atPath_levelTwo_of_getElem? {groups : List (List ℕ)} {i : ℕ}
+    {g : List ℕ} (h : groups[i]? = some g) :
+    (levelTwo groups).atPath [i] = some (levelOne g) := by
+  simp [atPath_levelTwo, h]
+
+theorem atPath_levelTwo_pair_of_getElem? {groups : List (List ℕ)} {i j : ℕ}
+    {g : List ℕ} {n : ℕ} (h : groups[i]? = some g) (h' : g[j]? = some n) :
+    (levelTwo groups).atPath [i, j] = some (WTree.node 0 (some n) []) := by
+  simp [atPath_levelTwo_pair, h, h']
+
+theorem atPath_levelThree_of_getElem? {groups : List (List (List ℕ))}
+    {i : ℕ} {g : List (List ℕ)} (h : groups[i]? = some g) :
+    (levelThree groups).atPath [i] = some (levelTwo g) := by
+  simp [atPath_levelThree, h]
+
+theorem atPath_levelThree_pair_of_getElem? {groups : List (List (List ℕ))}
+    {i j : ℕ} {g : List (List ℕ)} {h' : List ℕ} (h : groups[i]? = some g)
+    (h2 : g[j]? = some h') :
+    (levelThree groups).atPath [i, j] = some (levelOne h') := by
+  simp [atPath_levelThree_pair, h, h2]
+
+theorem atPath_levelThree_triple_of_getElem? {groups : List (List (List ℕ))}
+    {i j k : ℕ} {g : List (List ℕ)} {h' : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h2 : g[j]? = some h') (h3 : h'[k]? = some n) :
+    (levelThree groups).atPath [i, j, k] =
+      some (WTree.node 0 (some n) []) := by
+  simp [atPath_levelThree_triple, h, h2, h3]
+
+theorem label_atPath_levelOne (ns : List ℕ) {i : ℕ} {n : ℕ}
+    (h : ns[i]? = some n) :
+    ((levelOne ns).atPath [i]).map WTree.label = some 0 := by
+  simp [atPath_levelOne, h]
+
+theorem label_atPath_levelTwo (groups : List (List ℕ)) {i : ℕ} {g : List ℕ}
+    (h : groups[i]? = some g) :
+    ((levelTwo groups).atPath [i]).map WTree.label = some 1 := by
+  simp [atPath_levelTwo, h, label_levelOne]
+
+theorem label_atPath_levelTwo_pair (groups : List (List ℕ)) {i j : ℕ}
+    {g : List ℕ} {n : ℕ} (h : groups[i]? = some g) (h' : g[j]? = some n) :
+    ((levelTwo groups).atPath [i, j]).map WTree.label = some 0 := by
+  simp [atPath_levelTwo_pair, h, h']
+
+theorem label_atPath_levelThree (groups : List (List (List ℕ))) {i : ℕ}
+    {g : List (List ℕ)} (h : groups[i]? = some g) :
+    ((levelThree groups).atPath [i]).map WTree.label = some 2 := by
+  simp [atPath_levelThree, h, label_levelTwo]
+
+theorem label_atPath_levelThree_pair (groups : List (List (List ℕ)))
+    {i j : ℕ} {g : List (List ℕ)} {h' : List ℕ} (h : groups[i]? = some g)
+    (h2 : g[j]? = some h') :
+    ((levelThree groups).atPath [i, j]).map WTree.label = some 1 := by
+  simp [atPath_levelThree_pair, h, h2, label_levelOne]
+
+theorem label_atPath_levelThree_triple (groups : List (List (List ℕ)))
+    {i j k : ℕ} {g : List (List ℕ)} {h' : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h2 : g[j]? = some h') (h3 : h'[k]? = some n) :
+    ((levelThree groups).atPath [i, j, k]).map WTree.label = some 0 := by
+  simp [atPath_levelThree_triple, h, h2, h3]
+
+theorem isWTree_atPath_levelOne {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (ns : List ℕ) {i : ℕ} {n : ℕ} (h : ns[i]? = some n) :
+    ∃ m, (levelOne ns).atPath [i] = some m ∧ IsWTree fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelOne_of_getElem? h, IsWTree.leaf⟩
+
+theorem isWTree_atPath_levelTwo {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List ℕ)) {i : ℕ} {g : List ℕ}
+    (h : groups[i]? = some g) (hg : g ≠ []) :
+    ∃ m, (levelTwo groups).atPath [i] = some m ∧ IsWTree fund 1 m := by
+  refine ⟨levelOne g, atPath_levelTwo_of_getElem? h, ?_⟩
+  have h1 : (((0 : ℕ) : Ordinal.{u}) + 1) = 1 := by simp
+  rw [← h1]
+  exact isWTree_levelOne hg
+
+theorem isWTree_atPath_levelTwo_pair {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List ℕ)) {i j : ℕ} {g : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h' : g[j]? = some n) :
+    ∃ m, (levelTwo groups).atPath [i, j] = some m ∧ IsWTree fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelTwo_pair_of_getElem? h h',
+    IsWTree.leaf⟩
+
+theorem isWTree_atPath_levelThree {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i : ℕ} {g : List (List ℕ)}
+    (h : groups[i]? = some g)
+    (hne : ∀ h' ∈ g, h' ≠ []) (hgne : g ≠ []) :
+    ∃ m, (levelThree groups).atPath [i] = some m ∧ IsWTree fund 2 m := by
+  refine ⟨levelTwo g, atPath_levelThree_of_getElem? h, ?_⟩
+  have h2 : (((1 : ℕ) : Ordinal.{u}) + 1) = 2 := by norm_cast
+  rw [← h2]
+  exact isWTree_levelTwo hne hgne
+
+theorem isWTree_atPath_levelThree_pair {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i j : ℕ} {g : List (List ℕ)}
+    {h' : List ℕ} (h : groups[i]? = some g) (h2 : g[j]? = some h')
+    (hh' : h' ≠ []) :
+    ∃ m, (levelThree groups).atPath [i, j] = some m ∧ IsWTree fund 1 m := by
+  refine ⟨levelOne h', atPath_levelThree_pair_of_getElem? h h2, ?_⟩
+  have h1 : (((0 : ℕ) : Ordinal.{u}) + 1) = 1 := by simp
+  rw [← h1]
+  exact isWTree_levelOne hh'
+
+theorem isWTree_atPath_levelThree_triple {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i j k : ℕ} {g : List (List ℕ)}
+    {h' : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h2 : g[j]? = some h') (h3 : h'[k]? = some n) :
+    ∃ m, (levelThree groups).atPath [i, j, k] = some m ∧ IsWTree fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelThree_triple_of_getElem? h h2 h3,
+    IsWTree.leaf⟩
+
+theorem memW_atPath_levelOne {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (ns : List ℕ) {i : ℕ} {n : ℕ} (h : ns[i]? = some n) :
+    ∃ m, (levelOne ns).atPath [i] = some m ∧ MemW fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelOne_of_getElem? h,
+    memW_zero_iff.mpr ⟨n, rfl⟩⟩
+
+theorem memW_atPath_levelTwo {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List ℕ)) {i : ℕ} {g : List ℕ}
+    (h : groups[i]? = some g) (hg : g ≠ []) (hp : g.Pairwise (· < ·)) :
+    ∃ m, (levelTwo groups).atPath [i] = some m ∧ MemW fund 1 m :=
+  ⟨levelOne g, atPath_levelTwo_of_getElem? h, memW_levelOne hg hp⟩
+
+theorem memW_atPath_levelTwo_pair {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List ℕ)) {i j : ℕ} {g : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h' : g[j]? = some n) :
+    ∃ m, (levelTwo groups).atPath [i, j] = some m ∧ MemW fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelTwo_pair_of_getElem? h h',
+    memW_zero_iff.mpr ⟨n, rfl⟩⟩
+
+theorem memW_atPath_levelThree {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i : ℕ} {g : List (List ℕ)}
+    (h : groups[i]? = some g)
+    (hne : ∀ h' ∈ g, h' ≠ []) (hgne : g ≠ []) (hp : g.flatten.Pairwise (· < ·)) :
+    ∃ m, (levelThree groups).atPath [i] = some m ∧ MemW fund 2 m :=
+  ⟨levelTwo g, atPath_levelThree_of_getElem? h, memW_levelTwo hne hgne hp⟩
+
+theorem memW_atPath_levelThree_pair {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i j : ℕ} {g : List (List ℕ)}
+    {h' : List ℕ} (h : groups[i]? = some g) (h2 : g[j]? = some h')
+    (hh' : h' ≠ []) (hp : h'.Pairwise (· < ·)) :
+    ∃ m, (levelThree groups).atPath [i, j] = some m ∧ MemW fund 1 m :=
+  ⟨levelOne h', atPath_levelThree_pair_of_getElem? h h2,
+    memW_levelOne hh' hp⟩
+
+theorem memW_atPath_levelThree_triple {fund : Ordinal.{u} → ℕ → Ordinal.{u}}
+    (groups : List (List (List ℕ))) {i j k : ℕ} {g : List (List ℕ)}
+    {h' : List ℕ} {n : ℕ}
+    (h : groups[i]? = some g) (h2 : g[j]? = some h') (h3 : h'[k]? = some n) :
+    ∃ m, (levelThree groups).atPath [i, j, k] = some m ∧ MemW fund 0 m :=
+  ⟨WTree.node 0 (some n) [], atPath_levelThree_triple_of_getElem? h h2 h3,
+    memW_zero_iff.mpr ⟨n, rfl⟩⟩
+
+end LevelAtPath
+
 section RecoveryBridge
 
 /-- The label induced by focus data `F` at bound `B` (paper §5, the recovery
