@@ -5,7 +5,7 @@
 
 ## 当前状态（2026-12-06 早上）
 
-- **砖 7 第三块·组装接线 (3) 之 bound 演化（本轮，PC 验证待确认）**：
+- **砖 7 第三块·组装接线 (3) 之 bound 演化（本轮，PC 验证）**：
   `Erdos592/Realize.lean` 新增 `BoundEvolution` 节——`step_bound_eq`
   （后继步后 bound 即 `max` 旧 bound 与步标签公共极大值，`rfl`）、
   `step_bound_eq_of_terminal`（标签公共极大值恰为节点终值下标时步后
@@ -20,12 +20,13 @@
   的结论补一合取 `Tp.label.commonMax = S.children.length - 1`（证明
   内原有 `hcm`，现出口；`exists_anyStep_of_unfinished` 的析构同步），
   不改砖 0 口径。`Audit.lean` 补 5 条新声明（597 → 602 条）。本轮验证
-  （VM 预检已绿，PC 待确认）：VM `lake build Erdos592.Realize` 全绿
-  （948 jobs；初版单文件检查报多处未知标识符，系 VM oleans 陈旧——
-  `lake build` 刷新依赖后通过）；VM `lake env lean Audit.lean` 602 条
-  声明、0 sorryAx：494 条恰为 [propext, Classical.choice,
-  Quot.sound]、64 条 [propext, Quot.sound]、22 条 [propext]、1 条
-  [Quot.sound]、21 条零公理；新 5 条皆恰为三条标准公理。下一步：(3)
+  （PC）：`lake build` 全绿（1101 jobs，仅既有 linter 警告）；`lake env
+  lean Audit.lean` 602 条声明、0 sorryAx：494 条恰为 [propext,
+  Classical.choice, Quot.sound]、64 条 [propext, Quot.sound]、22 条
+  [propext]、1 条 [Quot.sound]、21 条零公理；新 5 条皆恰为三条标准公
+  理，与 VM 预检计数逐项一致。VM 预检亦绿（`lake build
+  Erdos592.Realize` 948 jobs；初版单文件检查报多处未知标识符，系 VM
+  oleans 陈旧——`lake build` 刷新依赖后通过）。下一步：(3)
   的剩余接线——把调度接到 `levelThree` 表与指定位置上，证每可达不变
   态的 `Room`（需"已调度树"不变量：每已建父节点的子节点数为其指派
   序调度数、bound 为调度 bound；叶步终值扁平是该不变量的一部分）。
