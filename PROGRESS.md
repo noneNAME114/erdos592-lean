@@ -12,6 +12,56 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 16:08 轮，砖 7 第三块·(T1) 调度树位置刻画，VM 预检绿）
+
+- **(T1) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedTreePositions` 节（14 条新声明）——调度树的位置、秩与
+  子节点数全部钉死：
+  - `atPath` API：`schedTree_atPath_zero`／`_pair`／`_triple`（`[0]`、
+    `[0, j]`、`[0, j, k]` 处的节点分别为 `levelTwo`／`levelOne`／叶，
+    叶值即第 `j` 表第 `k` 项）＋`schedTree_atPath_none_of_long`
+    （长度 ≥ 4 的位置不存在——叶无子节点）。
+  - 后继位置刻画 `schedTree_succPositions`：后继位置恰为根、`[0]` 与
+    `[0, j]`（`j <` 叶表长）——叶标号 0 不是后继序数（`ordinal_zero_ne_add_one`），
+    长位置由上条排除。
+  - 秩 `schedTree_succRank_zero`（`[0]` 秩 0：无非根后继位置 lex 小于它）
+    ／`schedTree_succRank_pair`（`[0, j]` 秩 `1 + j`：lex 小于它的非根后继
+    位置恰为 `[0]` 与更早的 `[0, j']`；支撑 `posLt_zero_pair`／
+    `posLt_pair_pair`，lex 序即 `List.Lex (· < ·)`）。
+  - 子节点数（精确覆盖 `ss'.length = B + s₀ + 2` 下）：
+    `schedTree_children_length_zero`（`[0]` 处 `= roomCounts[0]`）
+    ／`schedTree_children_length_pair`（`[0, j]` 处 `= roomCounts[1 + j]`；
+    支撑 `schedLeafListsGo_getElem?_length`／`schedLeafLists_getElem?_length`：
+    第 `j` 叶表长即第 `j` 个计数）。
+  - 与 oracle 的接口：`designated_succRank` 把指定位置的秩等同于已建后继
+    位置数，(T1) 把秩翻译回位置（`[0]`／`[0, j]`）与子节点数
+    （`roomCounts[秩]`）——`SchedInv` 第三分量的调度树一半至此兑现，
+    余下表分量（`ss[秩] = F.boundA + F.boundB`）待 `schedTab`。
+  **本轮验证（VM）**：`lake build` 全绿（1101 jobs，仅既有 linter 警告）；
+  `lake env lean Audit.lean` 668 条声明、0 sorryAx：541 条恰为 [propext,
+  Classical.choice, Quot.sound]、76 条 [propext, Quot.sound]、25 条
+  [propext]、1 条 [Quot.sound]、25 条零公理；新 14 条皆在三条标准公理
+  或其子集内（12 条恰为三条，`posLt_pair_pair` 为 [propext, Quot.sound]、
+  `posLt_zero_pair` 零公理）。
+  **证明纠错**：`List.Lex` 构造子名与记忆相反——`rel` 吃关系证明、
+  `cons` 吃尾部 Lex 证明；Option 引理名是 `*_eq_some_iff`
+  （`Option.bind_eq_some_iff`／`Option.map_eq_some_iff`）；
+  `Finset.mem_insert` 不是定义等价，须 `simp only` 展开；
+  `Finset.card_insert_of_notMem`（非 `not_mem`）；
+  `some Ms[j]'hj'` 未加括号时解析失败——`some` 的参数位不接受 `'…`
+  后缀，须写 `some (Ms[j]'hj')`；`1 + j` 不可定义归约为 `j + 1`
+  （`Nat.add` 对第二参数递归），子节点数桥的最后一步走 `getElem?`
+  迂回（`getElem?` 无证明项，可安全重写 `1 + j = j + 1`）；
+  `rintro` 嵌套 `⟨⟨…⟩⟩` 内的 `|` 候选不按预期展开，改显式 `subst`；
+  `absurd` 的展开有歧义，改 `(Option.some_ne_none _ _).elim`。
+  **下一步（(T2)＋schedTab＋(c) oracle 组装）**：(T2) 叶值上界——叶
+  `[0, j, k]` 之值 `< S_{j+2}`（偏移和恒等式）；`schedTab` 构造（每后继
+  位置给 `boundA + boundB = ss[秩]` 的 `FocusData`，`Fi = Fj = ∅` 保
+  `Legal`）＋`SchedInv` 表分量；然后 (c) oracle：后继步经
+  `step_bound_scheduled` 进下标、叶步经 `leafStep_bound_le_of_le`
+  留下标，`LexClosed` 随 `SchedInv` 穿过。本轮未达报告纪律
+  (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 15:08 轮，砖 7 第三块·(b) SchedTree 构造＋SchedInv 树分量，PC 验证通过，已推送）
 
 - **(b) 第一半完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`

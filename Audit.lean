@@ -777,3 +777,17 @@ import Erdos592.Realize
 #print axioms Erdos592.roomCounts_pos
 #print axioms Erdos592.pairwise_range
 #print axioms Erdos592.schedTree_memW
+#print axioms Erdos592.ordinal_zero_ne_add_one
+#print axioms Erdos592.schedTree_atPath_zero
+#print axioms Erdos592.schedTree_atPath_pair
+#print axioms Erdos592.schedTree_atPath_triple
+#print axioms Erdos592.schedTree_atPath_none_of_long
+#print axioms Erdos592.schedTree_succPositions
+#print axioms Erdos592.posLt_zero_pair
+#print axioms Erdos592.posLt_pair_pair
+#print axioms Erdos592.schedTree_succRank_zero
+#print axioms Erdos592.schedTree_succRank_pair
+#print axioms Erdos592.schedLeafListsGo_getElem?_length
+#print axioms Erdos592.schedLeafLists_getElem?_length
+#print axioms Erdos592.schedTree_children_length_zero
+#print axioms Erdos592.schedTree_children_length_pair

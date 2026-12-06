@@ -1114,6 +1114,7 @@ theorem schedTree_memW {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
 
 end SchedTree
 
+
 section SchedCeil
 
 /-- The ceiling for the bound at schedule index `i` (design ruling
@@ -1970,5 +1971,328 @@ theorem WTree.label_ne_zero_isSucc_of_memW_three
   exact ⟨(m : Ordinal.{0}), by rw [hn]; norm_cast⟩
 
 end SuccRank
+
+section SchedTreePositions
+
+/-- Zero is never a successor ordinal plus one. -/
+theorem ordinal_zero_ne_add_one {β : Ordinal.{0}} :
+    (0 : Ordinal.{0}) ≠ β + 1 := by
+  intro h
+  have hpos : (0 : Ordinal.{0}) < β + 1 := lt_of_le_of_lt zero_le (lt_add_one β)
+  rw [h] at hpos
+  exact lt_irrefl _ hpos
+
+/-- The root's child in the scheduled tree is the level-two node of the
+single group. -/
+theorem schedTree_atPath_zero (B : ℕ) (ss : List ℕ) :
+    (schedTree B ss).atPath [0] =
+      some (levelTwo (schedLeafLists (roomCounts B ss))) := by
+  show (levelThree [schedLeafLists (roomCounts B ss)]).atPath [0] = _
+  exact atPath_levelThree_of_getElem? (by simp)
+
+/-- The level-one node at `[0, j]` is the `j`-th scheduled list. -/
+theorem schedTree_atPath_pair (B : ℕ) (ss : List ℕ) {j : ℕ}
+    (hj : j < (schedLeafLists (roomCounts B ss)).length) :
+    (schedTree B ss).atPath [0, j] =
+      some (levelOne ((schedLeafLists (roomCounts B ss))[j]'hj)) := by
+  show (levelThree [schedLeafLists (roomCounts B ss)]).atPath [0, j] = _
+  exact atPath_levelThree_pair_of_getElem?
+    (g := schedLeafLists (roomCounts B ss))
+    (by simp) (List.getElem?_eq_getElem hj)
+
+/-- The leaf at `[0, j, k]` carries the `k`-th terminal value of the
+`j`-th scheduled list. -/
+theorem schedTree_atPath_triple (B : ℕ) (ss : List ℕ) {j k : ℕ}
+    (hj : j < (schedLeafLists (roomCounts B ss)).length)
+    (hk : k < ((schedLeafLists (roomCounts B ss))[j]'hj).length) :
+    (schedTree B ss).atPath [0, j, k] =
+      some (WTree.node 0
+        (some (((schedLeafLists (roomCounts B ss))[j]'hj)[k]'hk)) []) := by
+  show (levelThree [schedLeafLists (roomCounts B ss)]).atPath [0, j, k] = _
+  exact atPath_levelThree_triple_of_getElem?
+    (g := schedLeafLists (roomCounts B ss))
+    (h' := (schedLeafLists (roomCounts B ss))[j]'hj)
+    (by simp) (List.getElem?_eq_getElem hj) (List.getElem?_eq_getElem hk)
+
+/-- No position of length four or more exists in the scheduled tree:
+past the leaves there are no children. -/
+theorem schedTree_atPath_none_of_long {B : ℕ} {ss : List ℕ} {r : List ℕ}
+    (h : 4 ≤ r.length) : (schedTree B ss).atPath r = none := by
+  obtain ⟨a, b, c, d, rest, rfl⟩ : ∃ a b c d rest, r = a :: b :: c :: d :: rest := by
+    cases r with
+    | nil => simp at h
+    | cons a r1 =>
+      cases r1 with
+      | nil => simp at h
+      | cons b r2 =>
+        cases r2 with
+        | nil => simp at h
+        | cons c r3 =>
+          cases r3 with
+          | nil => simp at h
+          | cons d rest => exact ⟨a, b, c, d, rest, rfl⟩
+  show (levelThree [schedLeafLists (roomCounts B ss)]).atPath
+      (a :: b :: c :: d :: rest) = none
+  rw [WTree.atPath_cons, children_levelThree]
+  cases a with
+  | succ a' => rfl
+  | zero =>
+    show (levelTwo (schedLeafLists (roomCounts B ss))).atPath
+        (b :: c :: d :: rest) = none
+    rw [WTree.atPath_cons, children_levelTwo, List.getElem?_map]
+    cases hb : (schedLeafLists (roomCounts B ss))[b]? with
+    | none => simp
+    | some h' =>
+      show (levelOne h').atPath (c :: d :: rest) = none
+      rw [WTree.atPath_cons, children_levelOne, List.getElem?_map]
+      cases hc : h'[c]? with
+      | none => simp
+      | some m =>
+        show (WTree.node 0 (some m) []).atPath (d :: rest) = none
+        rw [WTree.atPath_cons]
+        rfl
+
+/-- The successor positions of the scheduled tree are exactly the root,
+the level-two node, and the level-one nodes. -/
+theorem schedTree_succPositions (B : ℕ) (ss : List ℕ) :
+    (schedTree B ss).succPositions =
+      insert [] (insert [0] ((Finset.range
+        (schedLeafLists (roomCounts B ss)).length).image (fun j => [0, j]))) := by
+  ext r
+  rw [WTree.mem_succPositions]
+  constructor
+  · rintro ⟨n, hat, β, hlabel⟩
+    simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range]
+    cases r with
+    | nil => exact Or.inl rfl
+    | cons a r' =>
+      cases r' with
+      | nil =>
+        have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath [a] =
+            some n := hat
+        rw [atPath_levelThree] at h1
+        cases a with
+        | zero => exact Or.inr (Or.inl rfl)
+        | succ a' => simp at h1
+      | cons b r'' =>
+        cases r'' with
+        | nil =>
+          have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath
+              [a, b] = some n := hat
+          rw [atPath_levelThree_pair] at h1
+          cases a with
+          | succ a' => simp at h1
+          | zero =>
+            simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+            cases hb : (schedLeafLists (roomCounts B ss))[b]? with
+            | none => simp [hb] at h1
+            | some h' =>
+              have hbnd : b < (schedLeafLists (roomCounts B ss)).length := by
+                by_contra hcon
+                have hle : (schedLeafLists (roomCounts B ss)).length ≤ b :=
+                  Nat.le_of_not_lt hcon
+                rw [List.getElem?_eq_none_iff.mpr hle] at hb
+                simp at hb
+              exact Or.inr (Or.inr ⟨b, hbnd, rfl⟩)
+        | cons c r''' =>
+          cases r''' with
+          | nil =>
+            have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath
+                [a, b, c] = some n := hat
+            rw [atPath_levelThree_triple] at h1
+            cases a with
+            | succ a' => simp at h1
+            | zero =>
+              simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+              obtain ⟨h', -, hh2⟩ := Option.bind_eq_some_iff.mp h1
+              obtain ⟨m, -, hm2⟩ := Option.map_eq_some_iff.mp hh2
+              rw [← hm2] at hlabel
+              change (0 : Ordinal.{0}) = β + 1 at hlabel
+              exact absurd hlabel ordinal_zero_ne_add_one
+          | cons d rest =>
+            have hlong : (schedTree B ss).atPath (a :: b :: c :: d :: rest) =
+                none :=
+              schedTree_atPath_none_of_long (by
+                simp only [List.length_cons]; omega)
+            rw [hlong] at hat
+            exact (Option.some_ne_none _ hat.symm).elim
+  · intro hr
+    simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hr
+    rcases hr with rfl | rfl | ⟨j', hj'N, rfl⟩
+    · exact ⟨schedTree B ss, WTree.atPath_nil _, 2, by
+        show (levelThree [schedLeafLists (roomCounts B ss)]).label =
+          (2 : Ordinal.{0}) + 1
+        rw [label_levelThree]
+        norm_cast⟩
+    · exact ⟨levelTwo (schedLeafLists (roomCounts B ss)),
+        schedTree_atPath_zero B ss, 1, by
+        rw [label_levelTwo]
+        norm_cast⟩
+    · exact ⟨levelOne ((schedLeafLists (roomCounts B ss))[j']'hj'N),
+        schedTree_atPath_pair B ss hj'N, 0, by
+        rw [label_levelOne]
+        simp⟩
+
+/-- The level-two node is lex-smaller than every level-one node. -/
+theorem posLt_zero_pair {j : ℕ} : PosLt [0] [0, j] :=
+  List.Lex.cons List.Lex.nil
+
+/-- Lex order between level-one nodes is the order of their indices. -/
+theorem posLt_pair_pair {j' j : ℕ} : PosLt [0, j'] [0, j] ↔ j' < j := by
+  constructor
+  · intro h
+    cases h with
+    | rel hlt => omega
+    | cons h' =>
+      cases h' with
+      | rel hlt => exact hlt
+      | cons h'' => cases h''
+  · intro hlt
+    exact List.Lex.cons (List.Lex.rel hlt)
+
+/-- The level-two node has rank zero: nothing non-root is lex-smaller
+than it. -/
+theorem schedTree_succRank_zero (B : ℕ) (ss : List ℕ) :
+    (schedTree B ss).succRank [0] = 0 := by
+  show ((schedTree B ss).succPositions.filter
+      (fun r => r ≠ [] ∧ PosLt r [0])).card = 0
+  rw [schedTree_succPositions, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  intro r hr hp
+  obtain ⟨hrne, hlt⟩ := hp
+  simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hr
+  rcases hr with rfl | rfl | ⟨j', -, rfl⟩
+  · exact hrne rfl
+  · exact posLt_irrefl _ hlt
+  · cases hlt with
+    | rel hlt => omega
+    | cons h' => cases h'
+
+/-- The level-one node at `[0, j]` has rank `1 + j`: the non-root
+successor positions lex-smaller than it are `[0]` and the earlier
+level-one nodes. -/
+theorem schedTree_succRank_pair (B : ℕ) (ss : List ℕ) {j : ℕ}
+    (hj : j < (schedLeafLists (roomCounts B ss)).length) :
+    (schedTree B ss).succRank [0, j] = 1 + j := by
+  have hfilter : ((schedTree B ss).succPositions.filter
+      (fun r => r ≠ [] ∧ PosLt r [0, j])) =
+      insert [0] ((Finset.range j).image (fun j' => [0, j'])) := by
+    rw [schedTree_succPositions]
+    ext r
+    simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_image,
+      Finset.mem_range]
+    constructor
+    · rintro ⟨hmem, hrne, hlt⟩
+      rcases hmem with h0 | h0 | ⟨j', -, h0⟩
+      · subst h0; exact absurd rfl hrne
+      · subst h0; exact Or.inl rfl
+      · subst h0; exact Or.inr ⟨j', posLt_pair_pair.mp hlt, rfl⟩
+    · rintro (rfl | ⟨j', hj'j, rfl⟩)
+      · exact ⟨Or.inr (Or.inl rfl), by simp, posLt_zero_pair⟩
+      · exact ⟨Or.inr (Or.inr ⟨j', by omega, rfl⟩), by simp,
+          posLt_pair_pair.mpr hj'j⟩
+  have hnotmem : [0] ∉ (Finset.range j).image (fun j' => [0, j']) := by
+    intro hmem
+    obtain ⟨j', -, hj'⟩ := Finset.mem_image.mp hmem
+    simp at hj'
+  have hinj : Function.Injective (fun j' => [0, j']) := by
+    intro a b hab
+    simpa using hab
+  show ((schedTree B ss).succPositions.filter
+      (fun r => r ≠ [] ∧ PosLt r [0, j])).card = 1 + j
+  rw [hfilter, Finset.card_insert_of_notMem hnotmem,
+    Finset.card_image_of_injective _ hinj, Finset.card_range]
+  omega
+
+/-- The `j`-th leaf list of the bounded recursion has length the `j`-th
+count. -/
+theorem schedLeafListsGo_getElem?_length (off : ℕ) (n : ℕ) (Ms : List ℕ)
+    (j : ℕ) (hj : j < n) (hj' : j < Ms.length) :
+    ((schedLeafListsGo off n Ms)[j]?).map List.length = some (Ms[j]'hj') := by
+  induction Ms generalizing off n j with
+  | nil => simp at hj'
+  | cons L Ls ih =>
+    cases n with
+    | zero => omega
+    | succ n' =>
+      cases j with
+      | zero =>
+        show (((List.range L).map (· + off) ::
+            schedLeafListsGo (off + L) n' Ls)[0]?).map List.length = some L
+        simp
+      | succ j' =>
+        have hj1 : j' < n' := by omega
+        have hj2 : j' < Ls.length := by
+          simp only [List.length_cons] at hj'; omega
+        have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+            (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+        rw [hgo, List.getElem?_cons_succ]
+        exact ih (off + L) n' j' hj1 hj2
+
+/-- The `j`-th level-one list has length the `j`-th count of the tail. -/
+theorem schedLeafLists_getElem?_length (L₀ : ℕ) (Ls : List ℕ)
+    (j : ℕ) (hj : j < L₀) (hj' : j < Ls.length) :
+    ((schedLeafLists (L₀ :: Ls))[j]?).map List.length = some (Ls[j]'hj') :=
+  schedLeafListsGo_getElem?_length 0 L₀ Ls j hj hj'
+
+/-- Under exact coverage, the level-two node has exactly the first
+scheduled child count. -/
+theorem schedTree_children_length_zero {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {nq : WTree.{0}} (hat : (schedTree B (s₀ :: ss')).atPath [0] = some nq) :
+    nq.children.length = (roomCounts B (s₀ :: ss'))[0]'(by
+      rw [roomCounts_length]; exact Nat.zero_lt_succ _) := by
+  rw [schedTree_atPath_zero] at hat
+  have hnq : levelTwo (schedLeafLists (roomCounts B (s₀ :: ss'))) = nq :=
+    Option.some.inj hat
+  rw [← hnq, children_length_levelTwo]
+  have hle : B + s₀ + 2 ≤ (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  show (schedLeafLists ((B + s₀ + 2) ::
+      roomCounts (B + (B + s₀ + 2)) ss')).length =
+    (roomCounts B (s₀ :: ss'))[0]'_
+  rw [schedLeafLists_length _ _ hle]
+  rfl
+
+/-- Under exact coverage, the level-one node at `[0, j]` has exactly the
+scheduled child count at rank `1 + j`. -/
+theorem schedTree_children_length_pair {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2) {j : ℕ}
+    (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hi : 1 + j < (roomCounts B (s₀ :: ss')).length)
+    {nq : WTree.{0}} (hat : (schedTree B (s₀ :: ss')).atPath [0, j] = some nq) :
+    nq.children.length = (roomCounts B (s₀ :: ss'))[1 + j]'hi := by
+  rw [schedTree_atPath_pair B (s₀ :: ss') hj] at hat
+  have hnq : levelOne ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj) = nq :=
+    Option.some.inj hat
+  rw [← hnq, children_length_levelOne]
+  have hle : B + s₀ + 2 ≤ (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  have hGslen : (schedLeafLists (roomCounts B (s₀ :: ss'))).length =
+      B + s₀ + 2 := by
+    show (schedLeafLists ((B + s₀ + 2) ::
+        roomCounts (B + (B + s₀ + 2)) ss')).length = B + s₀ + 2
+    exact schedLeafLists_length _ _ hle
+  have hj1 : j < B + s₀ + 2 := by rw [← hGslen]; exact hj
+  have hj2 : j < (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  have hlen2 : ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]?).map
+      List.length = some ((roomCounts (B + (B + s₀ + 2)) ss')[j]'hj2) :=
+    schedLeafLists_getElem?_length (B + s₀ + 2)
+      (roomCounts (B + (B + s₀ + 2)) ss') j hj1 hj2
+  rw [List.getElem?_eq_getElem hj] at hlen2
+  have hLj : ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length =
+      (roomCounts (B + (B + s₀ + 2)) ss')[j]'hj2 :=
+    Option.some.inj hlen2
+  have hcons : (roomCounts B (s₀ :: ss'))[1 + j]? =
+      (roomCounts (B + (B + s₀ + 2)) ss')[j]? := by
+    have h1j : (1 : ℕ) + j = j + 1 := by omega
+    rw [h1j]
+    have hrc : roomCounts B (s₀ :: ss') =
+        (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss' := rfl
+    rw [hrc, List.getElem?_cons_succ]
+  rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj2] at hcons
+  exact hLj.trans (Option.some.inj hcons).symm
+
+end SchedTreePositions
 
 end Erdos592
