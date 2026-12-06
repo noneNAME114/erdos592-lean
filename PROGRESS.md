@@ -12,7 +12,7 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-06 16:08 轮，砖 7 第三块·(T1) 调度树位置刻画，VM 预检绿）
+## 当前状态（2026-12-06 16:08 轮，砖 7 第三块·(T1) 调度树位置刻画，PC 验证通过，已推送）
 
 - **(T1) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
   新增 `SchedTreePositions` 节（14 条新声明）——调度树的位置、秩与
@@ -37,12 +37,13 @@
     位置数，(T1) 把秩翻译回位置（`[0]`／`[0, j]`）与子节点数
     （`roomCounts[秩]`）——`SchedInv` 第三分量的调度树一半至此兑现，
     余下表分量（`ss[秩] = F.boundA + F.boundB`）待 `schedTab`。
-  **本轮验证（VM）**：`lake build` 全绿（1101 jobs，仅既有 linter 警告）；
-  `lake env lean Audit.lean` 668 条声明、0 sorryAx：541 条恰为 [propext,
-  Classical.choice, Quot.sound]、76 条 [propext, Quot.sound]、25 条
-  [propext]、1 条 [Quot.sound]、25 条零公理；新 14 条皆在三条标准公理
-  或其子集内（12 条恰为三条，`posLt_pair_pair` 为 [propext, Quot.sound]、
-  `posLt_zero_pair` 零公理）。
+  **本轮验证（PC）**：`lake build` 全绿（1101 jobs，`Erdos592.Realize`
+  增量 14 秒）；`lake env lean Audit.lean` 668 条声明、0 sorryAx：541 条
+  恰为 [propext, Classical.choice, Quot.sound]、76 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条零公理；新 14 条
+  皆在三条标准公理或其子集内（12 条恰为三条，`posLt_pair_pair` 为
+  [propext, Quot.sound]、`posLt_zero_pair` 零公理），与 VM 预检计数逐项
+  一致。提交 2289e9f 已按验完再推流程推送到 GitHub。
   **证明纠错**：`List.Lex` 构造子名与记忆相反——`rel` 吃关系证明、
   `cons` 吃尾部 Lex 证明；Option 引理名是 `*_eq_some_iff`
   （`Option.bind_eq_some_iff`／`Option.map_eq_some_iff`）；
