@@ -80,6 +80,64 @@
   D: 余量约 4.4 GB（偏紧但够一次增量构建），SPCD 第二轮仍在跑
   （PID 6264，不碰、不等）。
 
+## 当前状态（2026-12-06 23:51 轮，砖 7 第五块·投影维护基础设施，VM 预检绿＋PC 验证绿）
+
+- **砖 7 第五块第一步完成（本轮）**：(R-σ) 子缺口 ① 的投影维护
+  基础设施——新 `Erdos592/WGame.lean` 的 `ProjectionMaintenance`
+  节（16 条新声明）、`Erdos592/GameIter.lean` 的 `PlaysEmpty` 节
+  （3 条）、`Erdos592/Assembly.lean` 的 σ 接口（2 条）：
+  - **对局轮次（已证）**：`FocusStep.roundI`／`roundJ`（一步决
+    定两场博弈的轮次：`FocusData` 的 `(moves₁, d₁)`／
+    `(moves₂, d₂)`＋对应 `Δ` 标号，基数规则即合法性假设）、
+    `roundI_fresh`／`roundJ_fresh`（两轮次的 `Δ` 值全部高于
+    当前 bound）、`leafRound`（叶步轮次：Architect 不动、非
+    `G`-后继、单点终值）＋`leafRound_fresh`（终值高于 bound 时
+    新鲜）。
+  - **对局追加（已证）**：`pairIdx`（对局编号 0=(0,1)、1=(0,2)、
+    2=(1,2)，与 `CompleteStateReading` 的约定一致）＋对称性与
+    三值引理；`PartialPlay.Bounded`（已录轮次的值有界）＋
+    `bounded_empty`；`PartialPlay.appendRound`（向一路对局追加
+    一轮、其余两路不动；`H`-big 由旧界＋新鲜性保持）＋
+    `appendRound_nodes`／`appendRound_plays_self`／
+    `appendRound_plays_of_ne`／`appendRound_bounded`（界升至
+    `max B (新轮 max')`）。
+  - **现状钉死（已证）**：`IterState.plays_empty_of_chain`／
+    `initial_plays_empty`／`plays_empty_of_initial_chain`——当前
+    迭代的任何一步都不扩展 `plays`，故从初态出发的任何链上三
+    路对局恒为空。
+  - **σ 接口（已证）**：`FocusData.SigmaCompatible`（焦点数据的
+    两场落子恰为 σ 在两路对局前缀上的应答——此前只在注释里出
+    现的“σ-相容焦点数据”首次有了形式定义）；
+    `GamePlay.follows_snoc`（追加 σ 应答的一轮后对局仍循 σ）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
+  linter 警告）；`lake env lean Audit.lean` 758 条声明、0 sorryAx：
+  610 条恰为 [propext, Classical.choice, Quot.sound]、92 条
+  [propext, Quot.sound]、30 条 [propext]、1 条 [Quot.sound]、25 条
+  零公理（与 23:00 轮逐项一致：595＋15、89＋3、25＋5，其余不变）。
+  **PC 验证**：已完成——备用机 DESKTOP-1DGA1AT 全量 `lake build`
+  全绿（1102 jobs，增量构建）＋`lake env lean Audit.lean` 全绿
+  （733 条依赖＋25 条零公理＝758 条，0 sorryAx，与 VM 逐项一致）；
+  提交 d30319c 已按配方验证。bundle 走新址
+  E:\leanwork\bundles\e592c.bundle（按 Lewis 2026-12-06 23:29 批
+  的 E/F 布局规则；D: 余量仍 4.4 GB）。SPCD 第二轮仍在跑
+  （不碰、不等）。
+- **(R-σ) 设计裁定（本轮，记入 `Assembly.lean` 文件头）**：读数
+  必须是 **σ-系结**的，不能是形式上的。`CompleteStateReading`
+  把三棵树存在量化，若用任意三棵两两 good 的树充数，`hread`
+  形式上可证，但 `IsWinningArchitect` 随后要求 χ 在一切此类
+  三元组上皆为 1——对任意 χ 没有 σ 能保证（同 `Blk` 的三棵调
+  度树由 `goodPair_of_blk_eq` 两两 good，但 χ 可在它们对上取
+  0）。那种充数会使二分法的 Architect 臂不可证、条件式 TSAL-3
+  沦为空洞，**故不走**。树必须是 σ-对局建出来的树，对局必须真
+  实记录两场博弈。下一件是三树同时迭代（每步的 Architect 落子
+  由 σ-相容表数据给出、逐对维护对局），再是 σ-生成表；接线
+  `StrongPlay.extend`／`extendLeaf`（需状态带树编号）排在三树
+  状态之后。
+- **本轮待办**：GitHub 代理（198.19.0.1:3128）本轮多次 fetch 均
+  被 reset，推送待代理恢复后重试；若仍不通，d30319c 及本 PROGRESS
+  提交留本地待下轮推送（PC 已验证状态不丢）。远端 HEAD 按记忆
+  为 27a19e7（主 Muse 早先核实），本次 fetch 未能独立复核。
+
 ## 待兑现的假设（砖 7 第四块之后，总装缺口清单）
 
 - **(R-σ) 读数假设**（`tsal3_of_complete_state` 的 `hread`）：从
