@@ -61,7 +61,14 @@
   印）、90 条 [propext, Quot.sound]、33 条 [propext]、1 条
   [Quot.sound]、24 条零公理（与 00:08 轮逐项一致：675＋27、
   86＋4，其余不变）。
-  **PC 验证**：待进行。
+  **PC 验证**：已完成——备用机 DESKTOP-1DGA1AT 全量 `lake build`
+  全绿（增量构建）＋`lake env lean Audit.lean` 全绿（850 条声明、
+  0 sorryAx；审计输出与 VM 逐字节一致：702 条恰为 [propext,
+  Classical.choice, Quot.sound]、90 条 [propext, Quot.sound]、33 条
+  [propext]、1 条 [Quot.sound]、24 条零公理）；提交 7cb8724 已按
+  配方推送，远端 HEAD 7cb8724 已确认。bundle 走
+  E:\leanwork\bundles\e592d.bundle。SPCD 第二轮仍在跑（不碰、
+  不等）。D: 余量约 4.75 GB（本轮未新增大件）。
 - **(R-σ) 进展（本轮）**：σ-生成表建成——焦点步的
   `SigmaCompatible` 前提由构造兑现，不再是假设；(R-σ-leaf) 有
   条件兑现——叶步的循性归结为精修 σ
