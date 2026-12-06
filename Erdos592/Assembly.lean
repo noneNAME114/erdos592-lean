@@ -186,6 +186,27 @@ What is NOT done here (named open items, to be discharged one by one):
   needs roomy trees — nodes with superincreasing successor counts,
   as in the scheduling tree — and which roomy triple replaces the
   chain triple is the next design decision (see `PROGRESS.md`).
+  Built since (2026-12-07 07:xx round): the scheduled-variant triple
+  (section `SchedTriple`) — three `schedTree` variants
+  (`schedTreeVar k`, level-two successor count `k + 2`), `WLT`-ordered
+  with equal `Blk` (hence pairwise good), with the reading
+  (`threeTreeReading_schedTriple`), equal initial Φ's
+  (`schedTriple_initial_phi`), and room at the initial designated node
+  (`schedTreeVar_initial_roomAtDesignated`, plus the per-tree
+  scheduled-room wrapper `schedTriple_roomAtDesignated`). The oracle
+  is STILL false at the scheduled initial state, for a different
+  reason (`schedTriple_oracle_false`): a σ whose first answers carry
+  positive bounds cannot take a table focus step there
+  (`no_stepFocusTableAt_of_schedTab_initial`) — the generated data's
+  label cards must match the tree table datum's (`boundA = 0`), since
+  a step records its label in the strong play's nodes. Room is not the
+  obstruction here; the discharge needs bound-respecting σ (answers'
+  bounds fitting the schedule's table bounds) and the label-sharing
+  construction, with σ-matched tree tabs — a design decision, see
+  `PROGRESS.md`. The ∀-σ oracle as stated in
+  `exists_balancedChain_to_complete` is therefore too strong; the
+  pipeline needs it only for the (bound-respecting) σ the dichotomy
+  produces.
   (b) is now done in conditional form: `tsal3_of_threeTreeReading`
   takes the completed balanced chain (with a winning final-table σ)
   as its hypothesis; the assembly theorems
@@ -2509,6 +2530,471 @@ theorem chainTriple_oracle_false {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     ⟨fun _ => (false, 0), fun _ => none⟩ ⟨T', G', hround⟩
 
 end ThreeTreeOracle
+
+section SchedTriple
+
+/- Brick 7 part 6 step 8: the scheduled-tree variant triple. The chain
+triple cannot serve as the iteration's ambient trees (the balanced-round
+oracle is false there, `chainTriple_oracle_false`: no room), so the
+triple is replaced by three scheduled-tree variants — the design ruling
+of 2026-12-07 06:31 (main Muse, Lewis: "you decide which could work").
+The variants share the schedule shape `schedTree k (0 :: replicate (k+2) 0)`:
+exact coverage holds by length, the level-two successor count is `k + 2`
+(hence `WLT` order `2 < 3 < 4` at the level-two successor count), and
+every variant has block type `1` (a single top-level group), hence the
+three are pairwise good by `goodPair_of_blk_eq`. The reading, the equal
+initial Φ's, and room at the initial designated node all transfer from
+the chain triple. What does NOT transfer naively is the oracle: the
+σ-generation table's data and the tree's own table datum must agree on
+the label cards, so a σ whose first answers carry positive bounds
+breaks the first step (`no_stepFocusTableAt_of_schedTab_initial`), and
+the ∀-σ oracle is false at the scheduled initial state
+(`schedTriple_oracle_false`). The discharge therefore needs
+bound-respecting σ (answers' bounds fitting the schedule's table
+bounds) and the label-sharing construction, with σ-matched tree tabs —
+a design decision, see `PROGRESS.md`. -/
+
+/-- A `W₂` node with fewer level-one groups is `WLT`-smaller: clause 3
+of Schipperus's order compares successor counts first. -/
+theorem wlt_levelTwo_of_length_lt {g₁ g₂ : List (List ℕ)}
+    (h : g₁.length < g₂.length) :
+    WLT (levelTwo g₁ : WTree.{0}) (levelTwo g₂ : WTree.{0}) := by
+  show WLT (WTree.node (((1 : ℕ) : Ordinal.{0}) + 1) none (g₁.map levelOne))
+    (WTree.node (((1 : ℕ) : Ordinal.{0}) + 1) none (g₂.map levelOne))
+  rw [wlt_succ_iff]
+  left
+  simp only [List.length_map]
+  exact h
+
+/-- A `W₃` node with one group compares by its single `W₂` child. -/
+theorem wlt_levelThree_singleton {g₁ g₂ : List (List ℕ)}
+    (h : WLT (levelTwo g₁ : WTree.{0}) (levelTwo g₂ : WTree.{0})) :
+    WLT (levelThree [g₁] : WTree.{0}) (levelThree [g₂] : WTree.{0}) := by
+  show WLT (WTree.node (((2 : ℕ) : Ordinal.{0}) + 1) none [levelTwo g₁])
+    (WTree.node (((2 : ℕ) : Ordinal.{0}) + 1) none [levelTwo g₂])
+  rw [wlt_succ_iff]
+  right
+  exact ⟨rfl, ListLex.head h⟩
+
+/-- Every scheduled tree has block type `1`: its root has the single
+top-level group as its only child. -/
+theorem schedTree_blk (B : ℕ) (ss : List ℕ) : Blk (schedTree B ss) = 1 := by
+  show (levelThree [schedLeafLists (roomCounts B ss)]).children.length = 1
+  simp
+
+/-- Two scheduled trees compare by their first scheduled counts: the
+one with the smaller level-two successor count is `WLT`-smaller. -/
+theorem schedTree_wlt {B₁ s₁ B₂ s₂ : ℕ} {ss₁' ss₂' : List ℕ}
+    (hlen₁ : ss₁'.length = B₁ + s₁ + 2) (hlen₂ : ss₂'.length = B₂ + s₂ + 2)
+    (h : B₁ + s₁ + 2 < B₂ + s₂ + 2) :
+    WLT (schedTree B₁ (s₁ :: ss₁')) (schedTree B₂ (s₂ :: ss₂')) := by
+  show WLT (levelThree [schedLeafLists (roomCounts B₁ (s₁ :: ss₁'))] : WTree.{0})
+    (levelThree [schedLeafLists (roomCounts B₂ (s₂ :: ss₂'))] : WTree.{0})
+  apply wlt_levelThree_singleton
+  apply wlt_levelTwo_of_length_lt
+  rw [schedTree_leafLists_length hlen₁, schedTree_leafLists_length hlen₂]
+  exact h
+
+/-- Any two scheduled trees form a good pair, by equal block type. -/
+theorem schedTree_goodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (B₁ : ℕ) (ss₁ : List ℕ) (B₂ : ℕ) (ss₂ : List ℕ) :
+    GoodPair fund (schedTree B₁ ss₁) (schedTree B₂ ss₂) :=
+  goodPair_of_blk_eq (by rw [schedTree_blk, schedTree_blk])
+
+/-- The scheduled-tree variant of rank `k`: base bound `k`, first table
+bound `0`, all tail table bounds `0`. The level-two successor count is
+`k + 2`, so the variants `k = 0, 1, 2` are `WLT`-ordered with distinct
+first counts `2, 3, 4` and equal block type `1`. -/
+abbrev schedTreeVar (k : ℕ) : WTree.{0} :=
+  schedTree k (0 :: List.replicate (k + 2) 0)
+
+/-- The variant's tail has the exact-coverage length. -/
+theorem schedTreeVar_len (k : ℕ) :
+    (List.replicate (k + 2) 0).length = k + 0 + 2 := by
+  simp
+
+/-- A scheduled-tree variant is a genuine `W₃` tree. -/
+theorem schedTreeVar_memW (fund : Ordinal.{0} → ℕ → Ordinal.{0}) (k : ℕ) :
+    MemW fund 3 (schedTreeVar k) :=
+  schedTree_memW (schedTreeVar_len k)
+
+/-- A scheduled-tree variant has block type `1`. -/
+theorem schedTreeVar_blk (k : ℕ) : Blk (schedTreeVar k) = 1 :=
+  schedTree_blk k _
+
+/-- Scheduled-tree variants are `WLT`-ordered by rank. -/
+theorem schedTreeVar_wlt {a b : ℕ} (h : a < b) :
+    WLT (schedTreeVar a) (schedTreeVar b) :=
+  schedTree_wlt (schedTreeVar_len a) (schedTreeVar_len b) (by omega)
+
+/-- Any two scheduled-tree variants form a good pair. -/
+theorem schedTreeVar_goodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    {a b : ℕ} : GoodPair fund (schedTreeVar a) (schedTreeVar b) :=
+  goodPair_of_blk_eq (by rw [schedTreeVar_blk, schedTreeVar_blk])
+
+/-- The scheduled-variant triple discharges the tree content of the
+extraction, as the chain triple did: `WLT`-ordered with equal `Blk`,
+hence pairwise good. -/
+theorem threeTreeReading_schedTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {G : ThreeIterState} {σ : ArchitectStrategy}
+    (hfund : ∀ i, (G.trees i).fund = fund)
+    (hcomplete : G.Complete) (hinv : G.ThreeInv)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (htree0 : (G.trees 0).region.tree = schedTreeVar 0)
+    (htree1 : (G.trees 1).region.tree = schedTreeVar 1)
+    (htree2 : (G.trees 2).region.tree = schedTreeVar 2) :
+    ThreeTreeReading fund G σ (G.treeW3 fund hfund 0) (G.treeW3 fund hfund 1)
+      (G.treeW3 fund hfund 2) := by
+  apply threeTreeReading_of_complete hfund hcomplete hinv hfol
+  · rw [htree0, htree1]
+    exact schedTreeVar_wlt (by omega)
+  · rw [htree1, htree2]
+    exact schedTreeVar_wlt (by omega)
+  · rw [htree0, htree1]
+    exact schedTreeVar_goodPair fund
+  · rw [htree0, htree2]
+    exact schedTreeVar_goodPair fund
+  · rw [htree1, htree2]
+    exact schedTreeVar_goodPair fund
+
+/-- The three variants start with equal Φ — the simultaneous-completion
+starting point, as for the chain triple: every variant has one root
+child, so each initial Φ is the single obligation `(3, 1)`. -/
+theorem schedTriple_initial_phi {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q n, (schedTreeVar 0).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, (schedTreeVar 1).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, (schedTreeVar 2).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (i j : Fin 3) :
+    ((ThreeIterState.initial (schedTreeVar 0) (schedTreeVar 1) (schedTreeVar 2) fund hfund
+      (schedTreeVar_memW fund 0) (schedTreeVar_memW fund 1) (schedTreeVar_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees i).play.phi =
+    ((ThreeIterState.initial (schedTreeVar 0) (schedTreeVar 1) (schedTreeVar 2) fund hfund
+      (schedTreeVar_memW fund 0) (schedTreeVar_memW fund 1) (schedTreeVar_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees j).play.phi := by
+  rw [ThreeIterState.initial_phi, ThreeIterState.initial_phi]
+  rcases fin_three_eq i with rfl | rfl | rfl <;>
+    rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+
+/-- Room at the initial state over a scheduled tree: the designated
+node is the level-two node `[0]` with `B + s₀ + 2` children, the bound
+is `0`, and the scheduled table's datum there has `boundA + boundB =
+s₀`, so `0 + s₀ + 0 + 1 < B + s₀ + 2`. -/
+theorem schedTree_initial_roomAtDesignated
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2) :
+    (IterState.initial (schedTree B (s₀ :: ss')) fund hfund (schedTree_memW hlen)
+      (schedTab B (s₀ :: ss'))
+      (fun q nq hat h0 => schedTab_spec hlen hfund hat h0)).RoomAtDesignated := by
+  set G := IterState.initial (schedTree B (s₀ :: ss')) fund hfund (schedTree_memW hlen)
+      (schedTab B (s₀ :: ss'))
+      (fun q nq hat h0 => schedTab_spec hlen hfund hat h0) with hGdef
+  intro p F hp hqpos hqdes htab hF nq hat hnq0
+  have hcreated : G.build.created = {[]} := rfl
+  rw [hcreated, Finset.mem_singleton] at hp
+  subst hp
+  have hns : G.build.nextSlot [] = 0 := by
+    show Nat.find (exists_missing_slot G.build []) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · show [0] ∉ ({[]} : Finset (List ℕ))
+      decide
+    · intro m hm
+      omega
+  have hq : ([] : List ℕ) ++ [G.build.nextSlot []] = [0] := by
+    rw [hns, List.nil_append]
+  rw [hq] at htab hat
+  have htab0 : G.tab [0] =
+      some (schedDatum (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))) 2
+        ⟨by decide, by decide⟩ s₀) :=
+    schedTab_zero (B := B) (ss := s₀ :: ss') (by simp)
+  rw [htab0] at htab
+  have hF₂ : F = schedDatum (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))) 2
+      ⟨by decide, by decide⟩ s₀ := (Option.some.inj htab).symm
+  have hat0 : G.region.tree.atPath [0] =
+      some (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))) :=
+    schedTree_atPath_zero B (s₀ :: ss')
+  rw [hat0] at hat
+  have hnode : nq = levelTwo (schedLeafLists (roomCounts B (s₀ :: ss'))) :=
+    (Option.some.inj hat).symm
+  have hchild : nq.children.length = B + s₀ + 2 := by
+    rw [hnode, children_length_levelTwo]
+    exact schedTree_leafLists_length hlen
+  have hbound : G.strong.bound = 0 := rfl
+  rw [hbound, hchild, hF₂, schedDatum_boundA, schedDatum_boundB]
+  omega
+
+/-- Room at the initial state over a scheduled-tree variant (the
+`[0]` datum has `boundA + boundB = 0` there, since the first table
+bound is `0`). -/
+theorem schedTreeVar_initial_roomAtDesignated
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund) (k : ℕ) :
+    (IterState.initial (schedTreeVar k) fund hfund (schedTreeVar_memW fund k)
+      (schedTab k (0 :: List.replicate (k + 2) 0))
+      (fun q nq hat h0 => schedTab_spec (schedTreeVar_len k) hfund hat h0)).RoomAtDesignated :=
+  schedTree_initial_roomAtDesignated hfund (schedTreeVar_len k)
+
+/-- Room along a scheduled three-tree iteration: if every tree sits on
+its own variant schedule (its `SchedInv` at its own index), then every
+tree has room at its designated node — the single-tree scheduled-room
+lemma, applied per tree. This is the "bound grows with the iteration"
+reading of (R-σ) (a)'s room requirement: `SchedInv` carries the bound
+below the schedule ceiling at the current index, and
+`roomCounts_room_focusData` turns that into room at the designated
+node. -/
+theorem schedTriple_roomAtDesignated {G : ThreeIterState}
+    {j : Fin 3 → ℕ}
+    (hsched : ∀ i, (G.trees i).SchedInv (i.val)
+      (0 :: List.replicate (i.val + 2) 0) (j i))
+    (hj : ∀ i, j i < (0 :: List.replicate (i.val + 2) 0).length)
+    (i : Fin 3) :
+    (G.trees i).RoomAtDesignated :=
+  IterState.schedInv_roomAtDesignated (hj i) (hsched i)
+
+/-- The initial three-tree state over the scheduled-variant triple,
+with the scheduled table on every tree. -/
+noncomputable abbrev schedTripleInitial (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) : ThreeIterState :=
+  ThreeIterState.initial (schedTreeVar 0) (schedTreeVar 1) (schedTreeVar 2) fund hfund
+    (schedTreeVar_memW fund 0) (schedTreeVar_memW fund 1) (schedTreeVar_memW fund 2)
+    (schedTab 0 (0 :: List.replicate (0 + 2) 0))
+    (schedTab 1 (0 :: List.replicate (1 + 2) 0))
+    (schedTab 2 (0 :: List.replicate (2 + 2) 0))
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 0) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 1) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 2) hfund hat h0)
+
+/-- The scheduled initial state satisfies the three-tree invariants. -/
+theorem schedTripleInitial_threeInv {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    (schedTripleInitial fund hfund).ThreeInv :=
+  ThreeIterState.initial_threeInv (schedTreeVar 0) (schedTreeVar 1) (schedTreeVar 2)
+    fund hfund
+    (schedTreeVar_memW fund 0) (schedTreeVar_memW fund 1) (schedTreeVar_memW fund 2)
+    (schedTab 0 (0 :: List.replicate (0 + 2) 0))
+    (schedTab 1 (0 :: List.replicate (1 + 2) 0))
+    (schedTab 2 (0 :: List.replicate (2 + 2) 0))
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 0) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 1) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 2) hfund hat h0)
+
+/-- Every pair play of the scheduled initial state is empty. -/
+theorem schedTripleInitial_plays_empty {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (k : Fin 3) :
+    (schedTripleInitial fund hfund).plays k = [] :=
+  ThreeIterState.initial_plays_empty (schedTreeVar 0) (schedTreeVar 1) (schedTreeVar 2)
+    fund hfund
+    (schedTreeVar_memW fund 0) (schedTreeVar_memW fund 1) (schedTreeVar_memW fund 2)
+    (schedTab 0 (0 :: List.replicate (0 + 2) 0))
+    (schedTab 1 (0 :: List.replicate (1 + 2) 0))
+    (schedTab 2 (0 :: List.replicate (2 + 2) 0))
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 0) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 1) hfund hat h0)
+    (fun q nq hat h0 => schedTab_spec (schedTreeVar_len 2) hfund hat h0) k
+
+/-- The scheduled initial state is unfinished: tree `0` still carries
+the obligation `(3, 1)`. -/
+theorem schedTripleInitial_unfinished {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ¬ (schedTripleInitial fund hfund).Complete := by
+  intro hcomp
+  have hunf : PlayState.Unfinished
+      (((schedTripleInitial fund hfund).trees 0).play) := by
+    refine ⟨(3, 1), ?_, by decide⟩
+    show (3, (1 : ℕ)) ∈ ({(3, 1)} : Multiset (Ordinal.{0} × ℕ))
+    exact Multiset.mem_singleton_self _
+  exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+
+/-- Every tree of the scheduled initial state has only the root
+created. -/
+theorem schedTripleInitial_trees_created {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((schedTripleInitial fund hfund).trees t).build.created = {[]} := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Every tree of the scheduled initial state has next slot `0` at the
+root. -/
+theorem schedTripleInitial_trees_nextSlot {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((schedTripleInitial fund hfund).trees t).build.nextSlot [] = 0 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    · show Nat.find (exists_missing_slot
+        ((schedTripleInitial fund hfund).trees _).build []) = 0
+      rw [Nat.find_eq_iff]
+      constructor
+      · show [0] ∉ ({[]} : Finset (List ℕ))
+        decide
+      · intro m hm
+        omega
+
+/-- The table datum at `[0]` of any tree of the scheduled initial
+state is the scheduled datum with `d₁ = 0`. -/
+theorem schedTripleInitial_trees_tab_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((schedTripleInitial fund hfund).trees t).tab [0] =
+      some (schedDatum (levelTwo (schedLeafLists
+        (roomCounts t.val (0 :: List.replicate (t.val + 2) 0)))) 2
+        ⟨by decide, by decide⟩ 0) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact schedTab_zero (B := 0) (ss := 0 :: List.replicate (0 + 2) 0) (by simp)
+  · exact schedTab_zero (B := 1) (ss := 0 :: List.replicate (1 + 2) 0) (by simp)
+  · exact schedTab_zero (B := 2) (ss := 0 :: List.replicate (2 + 2) 0) (by simp)
+
+/-- The node at `[0]` of any tree of the scheduled initial state is
+its level-two node. -/
+theorem schedTripleInitial_trees_atPath_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((schedTripleInitial fund hfund).trees t).region.tree.atPath [0] =
+      some (levelTwo (schedLeafLists
+        (roomCounts t.val (0 :: List.replicate (t.val + 2) 0)))) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> exact schedTree_atPath_zero _ _
+
+/-- No table focus step exists at the scheduled initial state when
+σ's first answers carry positive bounds: the generated data would
+need `cardA = boundA + 1 > 1`, but the tree's own table datum at the
+designated node is the scheduled datum with `boundA = 0`, hence
+`cardA = 1` — and the two labels must agree, since a step records its
+label in the strong play's nodes. The obstruction is the label cards,
+not room (room holds: `schedTreeVar_initial_roomAtDesignated`) and not
+the moves: the step only ever reads the datum's label, so the
+σ-generated moves can differ from the table's — what must agree are
+the bounds. -/
+theorem no_stepFocusTableAt_of_schedTab_initial
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    (t : Fin 3) {T : SigmaGenTable}
+    (hσ : (T.σ []).1 = true ∧ (T.σ []).2 ≠ 0) :
+    ¬ ∃ G', ThreeIterState.StepFocusTableAt T (schedTripleInitial fund hfund) G' t := by
+  rintro ⟨G', p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩
+  obtain ⟨p₂, F₂, Tp₂, nq₂, Xi₂, Xj₂, hp₂, hqpos₂, hqdes₂, htab₂, hF₂, hat₂, hnq0₂,
+    hFpos₂, hTpD₂, hTpL₂, hTpE₂, hrecI₂, hrecJ₂, heq⟩ := hstep
+  -- The step's designated position is `[0]`.
+  have hcreated := schedTripleInitial_trees_created hfund t
+  rw [hcreated, Finset.mem_singleton] at hp₂
+  subst hp₂
+  have hns := schedTripleInitial_trees_nextSlot hfund t
+  have hq : ([] : List ℕ) ++
+      [((schedTripleInitial fund hfund).trees t).build.nextSlot []] = [0] := by
+    rw [hns, List.nil_append]
+  rw [hq] at htab₂
+  -- The tree's table datum there is the scheduled datum with `d₁ = 0`.
+  rw [schedTripleInitial_trees_tab_zero hfund t] at htab₂
+  have hF₂eq : F₂ = schedDatum (levelTwo (schedLeafLists
+      (roomCounts t.val (0 :: List.replicate (t.val + 2) 0)))) 2
+      ⟨by decide, by decide⟩ 0 := (Option.some.inj htab₂).symm
+  have hF₂bA : F₂.boundA = 0 := by rw [hF₂eq, schedDatum_boundA]
+  -- The generated data's first bound is σ's first answer, nonzero.
+  have hplays0 : (schedTripleInitial fund hfund).plays (treeGamePair t 0) = [] :=
+    schedTripleInitial_plays_empty hfund _
+  cases htabq : T.tab q with
+  | none => simp [SigmaGenTable.genData, htabq] at hgen
+  | some F₀ =>
+    have hFeq : F = sigmaGenData T.σ (schedTripleInitial fund hfund) t F₀ := by
+      rw [SigmaGenTable.genData_of_tab htabq] at hgen
+      exact (Option.some.inj hgen).symm
+    have hm1 : F.moves₁ = (T.σ []).1 := by
+      rw [hFeq, sigmaGenData_moves₁, hplays0]
+    have hd1 : F.d₁ = (T.σ []).2 := by
+      rw [hFeq, sigmaGenData_d₁, hplays0]
+    have hFbA : F.boundA = (T.σ []).2 := by
+      show (if F.moves₁ then F.d₁ else if F.gSucc₁ then 1 else 0) = (T.σ []).2
+      rw [hm1, hσ.1]
+      exact hd1
+    have hFbAne : F.boundA ≠ 0 := by rw [hFbA]; exact hσ.2
+    -- The two labels agree: a step records its label in the nodes.
+    have hnodes := congrArg (fun S : IterState => S.strong.play.nodes) heq
+    have hnodes' : ((schedTripleInitial fund hfund).trees t).strong.play.nodes ++
+        [(Tp.data.pos.1, Tp.label)] =
+        ((schedTripleInitial fund hfund).trees t).strong.play.nodes ++
+          [(Tp₂.data.pos.1, Tp₂.label)] := hnodes
+    have hpair : (Tp.data.pos.1, Tp.label) = (Tp₂.data.pos.1, Tp₂.label) := by
+      have h := (List.append_inj hnodes' rfl).2
+      injection h with hpair _
+    have hlab : Tp.label = Tp₂.label := (Prod.mk.inj hpair).2
+    -- Hence the prescribed cardinalities agree — contradiction.
+    have hcard : F.cardA = F₂.cardA := by
+      have h1 : Tp.label.Δi.card = F.cardA := by
+        have h1' := hT.1
+        rwa [hdata] at h1'
+      have h2 : Tp₂.label.Δi.card = F₂.cardA := by
+        have h2' := hTpL₂.1
+        rwa [hTpD₂] at h2'
+      rw [← h1, hlab, h2]
+    have hFcard : F.cardA = F.boundA + 1 := (FocusData.boundA_add_one F).symm
+    have hF₂card : F₂.cardA = 1 := by
+      rw [← FocusData.boundA_add_one, hF₂bA]
+    have hFbA0 : F.boundA = 0 := by omega
+    exact hFbAne hFbA0
+
+/-- No leaf step exists at the scheduled initial state either: the
+designated node `[0]` is the level-two node, with `k + 2 ≥ 2` children,
+not a leaf. -/
+theorem no_leafStep_of_schedTab_initial
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    (t : Fin 3) :
+    ¬ ∃ G', IterState.LeafStep ((schedTripleInitial fund hfund).trees t) G' := by
+  rintro ⟨G', p, n, nq, hp, hqpos, hqdes, hat, hnq, rfl⟩
+  have hcreated := schedTripleInitial_trees_created hfund t
+  rw [hcreated, Finset.mem_singleton] at hp
+  subst hp
+  have hns := schedTripleInitial_trees_nextSlot hfund t
+  rw [hns, List.nil_append] at hat
+  have hat0 := schedTripleInitial_trees_atPath_zero hfund t
+  rw [hat0] at hat
+  have hnode : nq = levelTwo (schedLeafLists
+      (roomCounts t.val (0 :: List.replicate (t.val + 2) 0))) :=
+    (Option.some.inj hat).symm
+  have hc0 : nq.children.length = 0 := by simp [hnq]
+  have hc1 : nq.children.length = t.val + 2 := by
+    rw [hnode, children_length_levelTwo]
+    exact schedTree_leafLists_length (schedTreeVar_len t.val)
+  rw [hc0] at hc1
+  omega
+
+/-- No balanced round exists from the scheduled initial state for a
+table whose σ answers its first play with a positive bound: the
+round's first step would have to be a focus step (blocked above) or a
+leaf step (blocked: the designated node is not a leaf). -/
+theorem no_balancedRound_of_schedTab_initial
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hσ : (T.σ []).1 = true ∧ (T.σ []).2 ≠ 0) :
+    ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' := by
+  rintro ⟨T', G', t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, -, -⟩
+  rcases hstep₁ with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact no_stepFocusTableAt_of_schedTab_initial hfund t₁ hσ ⟨G₁, hfocus⟩
+  · exact no_leafStep_of_schedTab_initial hfund t₁ ⟨_, hstep⟩
+
+/-- The balanced-round oracle is FALSE at the scheduled initial state
+— so `exists_balancedChain_to_complete` cannot be discharged for the
+scheduled triple either, at least not in its ∀-σ form: the strategy
+answering `(true, 1)` at every play is a counterexample. The
+obstruction is no longer room (the scheduled trees have room); it is
+the label-card agreement between the σ-generated data and the tree's
+own table datum. The oracle discharge needs bound-respecting σ — see
+`PROGRESS.md`. -/
+theorem schedTriple_oracle_false {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ¬ ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedRound T T' G G' ∧ G'.ThreeInv := by
+  intro horacle
+  let T₀ : SigmaGenTable := ⟨fun _ => (true, 1), schedTab 0 (0 :: List.replicate 2 0)⟩
+  have hG₀ : (schedTripleInitial fund hfund).ThreeInv :=
+    schedTripleInitial_threeInv hfund
+  have hnc : ¬ (schedTripleInitial fund hfund).Complete :=
+    schedTripleInitial_unfinished hfund
+  obtain ⟨T', G', hround, -⟩ := horacle T₀ _ hG₀ hnc
+  exact no_balancedRound_of_schedTab_initial (T := T₀) hfund ⟨rfl, by decide⟩
+    ⟨T', G', hround⟩
+
+end SchedTriple
 
 section FundPreservation
 

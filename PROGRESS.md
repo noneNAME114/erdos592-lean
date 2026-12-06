@@ -20,6 +20,26 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 07:xx 轮，砖 7 第六块第八步·调度树变体三元组，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第八步完成内容（本轮）**：调度树变体三元组（候选 (A)，按主 Muse 06:31 裁定推进），28 条新声明，步骤 ①–③ 已证完；步骤 ④ 未达成——oracle 在调度初态上亦为假（见下），(R-σ) (a) 由 BLOCKED 转为"需设计决策"而非条件式兑现。
+  - **① 变体参数化（已证，`Erdos592/Assembly.lean` 新 `SchedTriple` 节）**：`schedTreeVar k := schedTree k (0 :: List.replicate (k + 2) 0)`；`schedTreeVar_len`（ss 长度恰为 k+2，`MemW` 覆盖条件）、`schedTreeVar_memW`（`MemW fund 3`，复用 `schedTree_memW`）、`schedTreeVar_blk`（`Blk = 1`，经 `schedTree_blk`：每棵调度树根仅一子，故任意两棵皆 good pair）、`schedTreeVar_wlt`（k₁ < k₂ ⇒ WLT，首计 `k + 2` 互异）、`schedTreeVar_goodPair`。支撑：`wlt_levelTwo_of_length_lt`（`W₂` 节点按后继数比大小）、`wlt_levelThree_singleton`（单组 `W₃` 节点按其 `W₂` 子节点比较）、`schedTree_blk`、`schedTree_wlt`、`schedTree_goodPair`（经 `goodPair_of_blk_eq`）。
+  - **② 读数兑现（已证）**：`threeTreeReading_schedTriple`（变体三元组上 WLT 有序、两两 good、读数，链三元组版的对应物）＋`schedTriple_initial_phi`（初 Φ 相等，三树同 Φ）。
+  - **③ 指定节点 room（已证）**：`schedTree_initial_roomAtDesignated`（任意调度树初态：指定节点 `[0]` 处 `bound + boundA + boundB + 1 < children.length`，`[0]` 的表 datum 为 `boundA + boundB = 0` 的调度 datum，子节点数为 `B + s₀ + 2`）＋`schedTreeVar_initial_roomAtDesignated`＋`schedTriple_roomAtDesignated`（沿平衡轮：每棵树各守其变体调度时皆有 room；`SchedInv` 口径，bound 随迭代增长的读法）。
+  - **三树初态基础设施（已证）**：`schedTripleInitial`（三棵变体树上各配 `schedTab` 的初态）＋`schedTripleInitial_threeInv`／`_plays_empty`／`_unfinished`／`_trees_created`／`_trees_nextSlot`／`_trees_tab_zero`／`_trees_atPath_zero`。
+  - **(R-σ) (a) 阻塞的精确化（已证，否定结果）**：`no_stepFocusTableAt_of_schedTab_initial`（σ 首答 `(true, d>0)` 时调度初态无表焦点步——σ 生成 datum 的 `cardA = boundA + 1 > 1`，而树表 datum 的 `cardA = 1`；步把标号记入强博弈节点，标号须一致，矛盾）＋`no_leafStep_of_schedTab_initial`（指定节点 `[0]` 有子节点，非叶）＋`no_balancedRound_of_schedTab_initial`（初态无平衡轮）＋`schedTriple_oracle_false`（∀-σ oracle 在调度初态上为假，反例 σ₀ 为恒答 `(true, 1)` 的策略）。
+  - **设计结论**：oracle 的阻塞已从"无 room"转为"标号-基数失配"——`IterState.step` 只读 datum 的 label（ledger 与 `Tp.label`／`Tp.data.pos.1`），焦点 datum 的 moves／d 不进入单树步态；故 σ 生成 datum 与树表 datum 只须 label 的基数一致，不须 moves 一致。兑现 oracle 须**界守恒的 σ**（其回答的 bound 贴合调度表的 bound）＋**σ-匹配的树表**（label 共享构造），或改 oracle 的表述——这是设计决策，留待主 Muse／Lewis 裁定。候选 (B) 不能绕过此点：任一固定表都有同样的 σ-匹配问题。(R-σ) (a) 仍为 BLOCKED（已证），`exists_balancedChain_to_complete` 未接回。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 992 条声明、0 sorryAx：842 条恰为 [propext, Classical.choice, Quot.sound]、90 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 28 条中 27 条恰为三条标准公理、1 条（`schedTreeVar_len`）恰为 [propext]；与 06:xx 轮逐项一致（964＋28，其余分项除 [propext] ＋1 外不变；计数用全量解析复核，含 "does not depend on any axioms" 的 24 条零公理行与跨行打印的公理表）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `levelOne`／`levelTwo`／`levelThree` 是宇宙多态（`WTree.{u}`），而 `schedTree`／`schedDatum` 钉死 `WTree.{0}`：辅助引理陈述里的假设与结论若各用一次 `levelTwo`，两者宇宙元变量互不约束，`ListLex.head h` 会报 `WLT.{u_1}` vs `WLT.{u_2}` 类型失配——须在陈述中显式标注 `(levelTwo g : WTree.{0})` 等把宇宙钉到 0。
+  - `rw [h]` 后若余 `[] ++ [0] = [0]`，是 `rw` 的自动 rfl 只用 reducible 透明度、化不开 `List.append`——补 `List.nil_append` 进 `rw` 列表（本轮三处 `hq` 皆然）。
+  - `injection h with hpair _` 在目标恰为注入所得等式时会直接关目标，随后的 `exact hpair` 报 "No goals"——删掉后者。
+  - `rcases … rfl` 会把 `G₁ = …` 式子的左端变量消掉：平衡轮叶分支里 `G₁` 已不存在，须用 `⟨_, hstep⟩` 让 Lean 从 `hstep` 类型推断。
+  - `schedTab_zero` 的隐式 `B`／`ss` 不能从 `G.tab [0]`（`set` 变量）反推——须给命名参数 `(B := B) (ss := s₀ :: ss')`，否则 `by simp` 面对 `0 < ?ss.length` 报无进展；其结论的 `ss[0]` 与陈述里的 `s₀` 靠 defeq 对齐（`have` 的类型检查会展开）。
+  - `schedTree_blk`：`rw [children_length_levelThree]` 后余 `[x].length = 1`，改 `simp` 关掉。
+- **PC 验证（待执行）**：本地提交后按配方打 bundle（`E:\leanwork\bundles\e592j.bundle`）、备用机复验（审计日志 `E:\leanwork\logs\e592_audit_07xx.txt`），全绿后推送并补记本节。SPCD 第二轮仍在跑（不碰、不等）。
+- **本轮达到报告纪律 (b)**：真正的数学／设计阻塞（已证的否定结果）：∀-σ 平衡轮 oracle 在调度树变体三元组初态上亦为假——引理 `schedTriple_oracle_false`，卡在第一步（σ 生成 datum 与树表 datum 的 label 基数失配），缺的是界守恒 σ／σ-匹配表（设计决策），不是更多的引理打磨。故本轮结果上报主聊天；目标定理本体尚未证完，(c) 未达成。
+
 ## 当前状态（2026-12-07 06:xx 轮，砖 7 第六块第七步·平衡轮 oracle 阻塞（已证），VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第七步完成（本轮）**：(R-σ) (a) 的平衡轮 oracle——**已证为假**，
