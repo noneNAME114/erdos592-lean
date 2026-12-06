@@ -119,8 +119,31 @@ What is NOT done here (named open items, to be discharged one by one):
   balanced-round chain theorem (`BalancedRounds` section), which
   supplies separation at every round boundary and preserves
   σ-following along balanced chains with no residual separation
-  hypothesis. NOT yet built: the extraction of the three trees from a
-  completed state with `GoodPair` / `WLT` (sub-gap ②).
+  hypothesis. Built since (2026-12-07 04:xx round): the three-tree
+  extraction (`Assembly.lean`, section `ThreeTreeExtraction`): the
+  three-tree reading (`ThreeTreeReading`, the analogue of
+  `CompleteStateReading` over the genuinely maintained shared plays),
+  the extraction theorem (`threeTreeReading_of_complete`, reading a
+  complete invariant three-tree state off as its own three ambient
+  trees, given `WLT` order, pairwise `GoodPair`, and `σ`-following
+  plays), the concrete chain triple (`chainTree 0 < chainTree 1 <
+  chainTree 2`, `WLT`-ordered with equal `Blk`, hence pairwise good),
+  and the balanced-chain form (`threeTreeReading_of_balancedChain` /
+  `threeTreeReading_of_initial_balancedChain`, carrying the reading
+  along a balanced chain from the initial state over the chain triple;
+  ambient trees and fundamental sequences are preserved by every step,
+  round and chain). The single-state play conjuncts are now proved
+  vacuous in Lean (`completeStateReading_plays_of_chain`: the completed
+  scheduled state's pair plays stay empty, hence follow every `σ` and
+  are `H`-big) — so the single-state `hread` reduces to its tree
+  content alone, which by design cannot be closed at the single-state
+  level in a `σ`-tied way (see the design record above). What remains
+  of (R-σ): (a) the three-tree completion existence theorem — a
+  completed balanced chain over the chain triple, the three-tree
+  analogue of `IterState.exists_complete_sched_state` (needs the
+  three-tree oracle, `EXT`, and `Φ`-descent for three-tree steps);
+  (b) re-shaping `tsal3_of_complete_state` (and `IsWinningArchitect`)
+  to the three-tree form, consuming the reading proved here.
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -1473,6 +1496,401 @@ theorem ThreeIterState.initial_plays_length_eq (T₁ T₂ T₃ : WTree.{0})
   rw [ThreeIterState.initial_plays_empty, ThreeIterState.initial_plays_empty]
 
 end BalancedRounds
+
+section ThreeTreeExtraction
+
+/-- A three-tree state is complete when every tree's play is complete
+(`PlayState.Complete`, i.e. its `Φ` is `0`). -/
+def ThreeIterState.Complete (G : ThreeIterState) : Prop :=
+  ∀ i, (G.trees i).play.Complete
+
+/-- The reading of a completed three-tree state as three pairwise-good
+`W₃` trees whose pair projections are genuine `σ`-plays: the
+three-tree analogue of `CompleteStateReading`, with the genuinely
+maintained shared pair plays (`G.plays`) in place of the single-tree
+stubs. The index convention is the same: `0 = (T₁, T₂)`,
+`1 = (T₁, T₃)`, `2 = (T₂, T₃)`. -/
+def ThreeTreeReading (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (G : ThreeIterState) (σ : ArchitectStrategy)
+    (T₁ T₂ T₃ : W3Tree fund) : Prop :=
+  WLT T₁.1 T₂.1 ∧ WLT T₂.1 T₃.1 ∧
+  GoodPair fund T₁.1 T₂.1 ∧ GoodPair fund T₁.1 T₃.1 ∧ GoodPair fund T₂.1 T₃.1 ∧
+  ∀ k : Fin 3, GamePlay.Follows σ (G.plays k) ∧
+    GamePlay.IsHBig (G.plays k)
+
+/-- The `W₃` tree of tree `i` of a three-tree state: the ambient tree
+with its `MemW` proof from the state's own `htree` field, transported
+along the shared fundamental sequence. -/
+noncomputable def ThreeIterState.treeW3 (G : ThreeIterState)
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : ∀ i, (G.trees i).fund = fund) (i : Fin 3) : W3Tree fund :=
+  ⟨(G.trees i).region.tree, by
+    have h := (G.trees i).htree
+    rwa [hfund i] at h⟩
+
+/-- Extraction (sub-gap ②): a complete invariant three-tree state
+yields the three-tree reading for its own three ambient trees, when
+those trees are `WLT`-ordered and pairwise good and the shared pair
+plays follow `σ`. The `H`-big half is automatic (`plays_hbig`); the
+`WLT` / `GoodPair` hypotheses are the tree content, discharged for a
+concrete triple by `chainTree` below. Completeness and invariance are
+carried as the state context the future three-tree TSAL-3 consumes;
+the reading's content is the tree conditions plus the genuinely
+maintained plays. -/
+theorem threeTreeReading_of_complete {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {G : ThreeIterState} {σ : ArchitectStrategy}
+    (hfund : ∀ i, (G.trees i).fund = fund)
+    (hcomplete : G.Complete) (hinv : G.ThreeInv)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hwlt12 : WLT (G.trees 0).region.tree (G.trees 1).region.tree)
+    (hwlt23 : WLT (G.trees 1).region.tree (G.trees 2).region.tree)
+    (hg12 : GoodPair fund (G.trees 0).region.tree (G.trees 1).region.tree)
+    (hg13 : GoodPair fund (G.trees 0).region.tree (G.trees 2).region.tree)
+    (hg23 : GoodPair fund (G.trees 1).region.tree (G.trees 2).region.tree) :
+    ThreeTreeReading fund G σ (G.treeW3 fund hfund 0) (G.treeW3 fund hfund 1)
+      (G.treeW3 fund hfund 2) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact hwlt12
+  · exact hwlt23
+  · exact hg12
+  · exact hg13
+  · exact hg23
+  · intro k
+    exact ⟨hfol k, G.plays_hbig k⟩
+
+/-- A minimal `W₃` chain tree: one child at each level, terminal value
+`n`. Labels are written in successor form so `IsWTree.succ` and
+`wlt_succ_iff` apply syntactically; the root label is definitionally
+`3`. -/
+abbrev chainTree (n : ℕ) : WTree.{0} :=
+  WTree.node (0 + 1 + 1 + 1) none
+    [WTree.node (0 + 1 + 1) none
+      [WTree.node (0 + 1) none [WTree.node 0 (some n) []]]]
+
+/-- The terminal values of a chain tree. -/
+theorem chainTree_terminals (n : ℕ) : (chainTree n).terminals = [n] := by
+  simp [chainTree, WTree.terminals]
+
+/-- A chain tree lies in `W₃`, for every fundamental sequence. -/
+theorem chainTree_memW (fund : Ordinal.{0} → ℕ → Ordinal.{0}) (n : ℕ) :
+    MemW fund 3 (chainTree n) := by
+  refine ⟨?_, ?_⟩
+  · show IsWTree fund (0 + 1 + 1 + 1) (chainTree n)
+    apply IsWTree.succ
+    · simp
+    · intro c hc
+      simp only [List.mem_singleton] at hc
+      subst hc
+      apply IsWTree.succ
+      · simp
+      · intro c hc
+        simp only [List.mem_singleton] at hc
+        subst hc
+        apply IsWTree.succ
+        · simp
+        · intro c hc
+          simp only [List.mem_singleton] at hc
+          subst hc
+          exact IsWTree.leaf
+  · rw [chainTree_terminals]
+    exact List.pairwise_singleton _ _
+
+/-- Chain trees are `WLT`-ordered by their terminal values. -/
+theorem chainTree_wlt {a b : ℕ} (h : a < b) : WLT (chainTree a) (chainTree b) := by
+  rw [wlt_succ_iff]
+  right
+  refine ⟨rfl, ListLex.head ?_⟩
+  rw [wlt_succ_iff]
+  right
+  refine ⟨rfl, ListLex.head ?_⟩
+  rw [wlt_succ_iff]
+  right
+  refine ⟨rfl, ListLex.head ?_⟩
+  exact wlt_leaf_iff.mpr h
+
+/-- A chain tree has one root child. -/
+theorem chainTree_blk (n : ℕ) : Blk (chainTree n) = 1 := rfl
+
+/-- Any two chain trees form a good pair, by equal block type. -/
+theorem chainTree_goodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0}) {a b : ℕ} :
+    GoodPair fund (chainTree a) (chainTree b) :=
+  goodPair_of_blk_eq (by rw [chainTree_blk, chainTree_blk])
+
+/-- The chain triple discharges the tree content of the extraction:
+any complete invariant three-tree state over the chain trees
+`chainTree 0 < chainTree 1 < chainTree 2`, whose shared pair plays
+follow `σ`, yields the reading. -/
+theorem threeTreeReading_chainTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {G : ThreeIterState} {σ : ArchitectStrategy}
+    (hfund : ∀ i, (G.trees i).fund = fund)
+    (hcomplete : G.Complete) (hinv : G.ThreeInv)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (htree0 : (G.trees 0).region.tree = chainTree 0)
+    (htree1 : (G.trees 1).region.tree = chainTree 1)
+    (htree2 : (G.trees 2).region.tree = chainTree 2) :
+    ThreeTreeReading fund G σ (G.treeW3 fund hfund 0) (G.treeW3 fund hfund 1)
+      (G.treeW3 fund hfund 2) := by
+  apply threeTreeReading_of_complete hfund hcomplete hinv hfol
+  · rw [htree0, htree1]
+    exact chainTree_wlt (by omega)
+  · rw [htree1, htree2]
+    exact chainTree_wlt (by omega)
+  · rw [htree0, htree1]
+    exact chainTree_goodPair fund
+  · rw [htree0, htree2]
+    exact chainTree_goodPair fund
+  · rw [htree1, htree2]
+    exact chainTree_goodPair fund
+
+/-- A tree-indexed focus step keeps the ambient tree of every tree. -/
+theorem ThreeIterState.stepFocusTableAt_region_tree {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_region_tree G t p F Tp nq Xi Xj hG hT i
+
+/-- A tree-indexed focus step keeps the fundamental sequence of every
+tree. -/
+theorem ThreeIterState.stepFocusTableAt_fund {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_fund G t p F Tp nq Xi Xj hG hT i
+
+/-- A tree-indexed table step keeps the ambient tree of every tree. -/
+theorem ThreeIterState.tableStepAt_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_region_tree hfocus i
+  · exact ThreeIterState.stepLeaf_region_tree G t p n nq hG hfresh i
+
+/-- A tree-indexed table step keeps the fundamental sequence of every
+tree. -/
+theorem ThreeIterState.tableStepAt_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_fund hfocus i
+  · exact ThreeIterState.stepLeaf_fund G t p n nq hG hfresh i
+
+/-- A balanced round keeps the ambient tree of every tree. -/
+theorem ThreeIterState.balancedRound_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.stepFocusTableAt_region_tree hstep₃,
+    ThreeIterState.stepFocusTableAt_region_tree hstep₂,
+    ThreeIterState.tableStepAt_region_tree hstep₁]
+
+/-- A balanced round keeps the fundamental sequence of every tree. -/
+theorem ThreeIterState.balancedRound_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.stepFocusTableAt_fund hstep₃,
+    ThreeIterState.stepFocusTableAt_fund hstep₂,
+    ThreeIterState.tableStepAt_fund hstep₁]
+
+/-- A balanced chain keeps the ambient tree of every tree. Proved on
+pair variables so the `ReflTransGen` induction sees a variable
+index. -/
+theorem ThreeIterState.balancedChain_region_tree_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BalancedRoundPair X Y) (i : Fin 3) :
+    (Y.2.trees i).region.tree = (X.2.trees i).region.tree := by
+  induction h with
+  | refl => rfl
+  | tail hchain hstep ih =>
+    exact (ThreeIterState.balancedRound_region_tree hstep i).trans ih
+
+theorem ThreeIterState.balancedChain_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree :=
+  ThreeIterState.balancedChain_region_tree_aux h i
+
+/-- A balanced chain keeps the fundamental sequence of every tree.
+Proved on pair variables so the `ReflTransGen` induction sees a
+variable index. -/
+theorem ThreeIterState.balancedChain_fund_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BalancedRoundPair X Y) (i : Fin 3) :
+    (Y.2.trees i).fund = (X.2.trees i).fund := by
+  induction h with
+  | refl => rfl
+  | tail hchain hstep ih =>
+    exact (ThreeIterState.balancedRound_fund hstep i).trans ih
+
+theorem ThreeIterState.balancedChain_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund :=
+  ThreeIterState.balancedChain_fund_aux h i
+
+/-- A balanced chain carries the reading setup forward: from a
+three-tree state whose plays follow `σ` with equal lengths and whose
+trees are the chain triple, to the chain's end — the end state is
+invariant, its plays follow the final table's `σ`, and its trees are
+still the chain triple, so the reading holds there once it is
+complete. -/
+theorem threeTreeReading_of_balancedChain
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {T T' : SigmaGenTable} {G₀ G' : ThreeIterState}
+    (hfund' : ∀ i, (G'.trees i).fund = fund)
+    (hinv₀ : G₀.ThreeInv)
+    (hfol₀ : ∀ k, GamePlay.Follows T.σ (G₀.plays k))
+    (hlen₀ : ∀ k₁ k₂ : Fin 3, (G₀.plays k₁).length = (G₀.plays k₂).length)
+    (htree0 : (G₀.trees 0).region.tree = chainTree 0)
+    (htree1 : (G₀.trees 1).region.tree = chainTree 1)
+    (htree2 : (G₀.trees 2).region.tree = chainTree 2)
+    (hchain : ThreeIterState.BalancedChain T T' G₀ G')
+    (hcomplete : G'.Complete) :
+    ThreeTreeReading fund G' T'.σ (G'.treeW3 fund hfund' 0)
+      (G'.treeW3 fund hfund' 1) (G'.treeW3 fund hfund' 2) := by
+  have hinv' : G'.ThreeInv := ThreeIterState.balancedChain_threeInv hchain hinv₀
+  have hfol' : ∀ k, GamePlay.Follows T'.σ (G'.plays k) :=
+    ThreeIterState.balancedChain_follows hchain hfol₀ hlen₀
+  have ht0 : (G'.trees 0).region.tree = chainTree 0 :=
+    (ThreeIterState.balancedChain_region_tree hchain 0).trans htree0
+  have ht1 : (G'.trees 1).region.tree = chainTree 1 :=
+    (ThreeIterState.balancedChain_region_tree hchain 1).trans htree1
+  have ht2 : (G'.trees 2).region.tree = chainTree 2 :=
+    (ThreeIterState.balancedChain_region_tree hchain 2).trans htree2
+  exact threeTreeReading_chainTriple hfund' hcomplete hinv' hfol' ht0 ht1 ht2
+
+/-- The chain-triple reading from the initial state: a balanced chain
+starting at the initial three-tree state over the chain triple,
+ending in a complete state, yields the reading at the end — with the
+plays following the final table's `σ` by the balanced-chain
+discipline. -/
+theorem threeTreeReading_of_initial_balancedChain
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T T' : SigmaGenTable} {G' : ThreeIterState}
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q n, (chainTree 0).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, (chainTree 1).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, (chainTree 2).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hchain : ThreeIterState.BalancedChain T T'
+      (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃) G')
+    (hcomplete : G'.Complete) :
+    ThreeTreeReading fund G' T'.σ
+      ⟨chainTree 0, chainTree_memW fund 0⟩
+      ⟨chainTree 1, chainTree_memW fund 1⟩
+      ⟨chainTree 2, chainTree_memW fund 2⟩ := by
+  have hfund' : ∀ i, (G'.trees i).fund = fund := fun i =>
+    (ThreeIterState.balancedChain_fund hchain i).trans
+      (ThreeIterState.initial_trees_fund (chainTree 0) (chainTree 1) (chainTree 2)
+        fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+        (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ i)
+  have hinv₀ : (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).ThreeInv :=
+    ThreeIterState.initial_threeInv (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃
+  have hfol₀ : ∀ k, GamePlay.Follows T.σ
+      ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).plays k) := fun k => by
+    rw [ThreeIterState.initial_plays_empty (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ k]
+    exact GamePlay.follows_nil _
+  have hlen₀ : ∀ k₁ k₂ : Fin 3,
+      ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).plays k₁).length =
+      ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).plays k₂).length :=
+    ThreeIterState.initial_plays_length_eq (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃
+  have h0 : ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees 0).region.tree
+      = chainTree 0 :=
+    ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 0
+  have h1 : ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees 1).region.tree
+      = chainTree 1 :=
+    ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 1
+  have h2 : ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees 2).region.tree
+      = chainTree 2 :=
+    ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1) (chainTree 2)
+      fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 2
+  have ht0 : (G'.trees 0).region.tree = chainTree 0 := by
+    have h := ThreeIterState.balancedChain_region_tree hchain 0
+    rw [ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1)
+      (chainTree 2) fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 0] at h
+    exact h
+  have ht1 : (G'.trees 1).region.tree = chainTree 1 := by
+    have h := ThreeIterState.balancedChain_region_tree hchain 1
+    rw [ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1)
+      (chainTree 2) fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 1] at h
+    exact h
+  have ht2 : (G'.trees 2).region.tree = chainTree 2 := by
+    have h := ThreeIterState.balancedChain_region_tree hchain 2
+    rw [ThreeIterState.initial_trees_region_tree (chainTree 0) (chainTree 1)
+      (chainTree 2) fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+      (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ 2] at h
+    exact h
+  have h := threeTreeReading_of_balancedChain hfund' hinv₀ hfol₀ hlen₀ h0 h1 h2
+    hchain hcomplete
+  have e0 : G'.treeW3 fund hfund' 0 = ⟨chainTree 0, chainTree_memW fund 0⟩ :=
+    Subtype.ext ht0
+  have e1 : G'.treeW3 fund hfund' 1 = ⟨chainTree 1, chainTree_memW fund 1⟩ :=
+    Subtype.ext ht1
+  have e2 : G'.treeW3 fund hfund' 2 = ⟨chainTree 2, chainTree_memW fund 2⟩ :=
+    Subtype.ext ht2
+  rwa [e0, e1, e2] at h
+
+/-- The single-tree reading's play conjuncts are vacuous: along any
+chain from the initial scheduled state the pair plays stay empty, so
+they follow every `σ` and are `H`-big. This pins down the status of
+the single-state `hread` (see the file header, R-σ): its play content
+is empty, and its tree content cannot be closed at the single-state
+level in a `σ`-tied way — the trees must come from the three-tree
+simultaneous iteration. -/
+theorem completeStateReading_plays_of_chain
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {σ : ArchitectStrategy} {G' : IterState}
+    (hchain : Relation.ReflTransGen IterState.AnyStep
+      (IterState.initial (schedTree B (s₀ :: ss')) fund hfund
+        (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+        (fun _q _n hat h0 => schedTab_spec hlen hfund hat h0)) G') :
+    ∀ k : Fin 3, GamePlay.Follows σ (G'.play.play.plays k) ∧
+      GamePlay.IsHBig (G'.play.play.plays k) := by
+  have h := IterState.plays_empty_of_initial_chain (schedTree B (s₀ :: ss')) fund hfund
+    (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+    (fun _q _n hat h0 => schedTab_spec hlen hfund hat h0) hchain
+  intro k
+  rw [h.1 k]
+  exact ⟨GamePlay.follows_nil σ, isHBig_nil⟩
+
+end ThreeTreeExtraction
 
 section FundPreservation
 

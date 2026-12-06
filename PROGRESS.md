@@ -20,6 +20,75 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 04:xx 轮，砖 7 第六块第五步·三树抽取，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第五步完成（本轮）**：(R-σ) 子缺口 ② 的抽取
+  （`Erdos592/Assembly.lean` 新 `ThreeTreeExtraction` 节，24 条新声明；
+  `Erdos592/GameIter.lean` 补 11 条支撑引理）：
+  - **三树读数（已证）**：`ThreeIterState.Complete`（三棵树的对局皆完
+    备）＋`ThreeTreeReading`（`CompleteStateReading` 的三树版：三棵树
+    `WLT` 有序、两两 `GoodPair`，三路共享对局皆循 σ 且 `H`-big——
+    对局是真正维护的共享对局 `G.plays`，不再是单树态的桩）＋
+    `ThreeIterState.treeW3`（以态自带的 `htree` 读出第 `i` 棵环境树
+    的 `W3Tree`）。
+  - **抽取定理（已证）**：`threeTreeReading_of_complete`（完备不变三树
+    态＋三棵环境树 `WLT` 有序、两两 good＋共享对局循 σ ⟹ 读数；
+    `H`-big 一半由 `plays_hbig` 自动供给；完备性与不变性作为未来三树
+    版 TSAL-3 消费的状态上下文带入陈述——证明本身不引用它们，
+    故本轮 `lake build` 对 `hcomplete`／`hinv` 报未引用变量 linter
+    警告，构建仍全绿）。
+  - **链三元组（已证）**：`chainTree n`（单链极小 `W₃` 树：每层一子、
+    终值 `n`；标号写成后继形使 `IsWTree.succ`／`wlt_succ_iff` 可直接
+    套用——字面 `3` 与 `2+1` 可 `rfl`，`2` 与 `1+1` 不可，须在根部用
+    一次 `show` 改写为后继形；`terminals` 不可 `rfl`，用
+    `simp [chainTree, WTree.terminals]`）＋`chainTree_terminals`／
+    `chainTree_memW`／`chainTree_wlt`（终值定序）／`chainTree_blk`
+    （`Blk = 1`）／`chainTree_goodPair`（同 `Blk` 故 good）；
+    `threeTreeReading_chainTriple`（链三元组兑现抽取定理的树内容）。
+  - **保持性（已证）**：环境树与基本序列在每一步、每轮、每条链上都
+    不变——单树层 `step_region_tree`／`leafStep_region_tree`／
+    `syncTwoRounds_region_tree`（皆 `rfl`）＋三树层
+    `stepFocusTrees_region_tree`／`stepLeafTrees_region_tree`／
+    `stepFocus_region_tree`／`stepLeaf_region_tree`／
+    `stepFocus_fund`／`stepLeaf_fund`（`stepFocus`／`stepLeaf` 的陈述
+    须放在其定义之后，否则点记法找不到常量；`(|>).field` 不是合法
+    的投影写法，须写 `((...).trees i).region.tree`）＋表层
+    `stepFocusTableAt_region_tree`／`_fund`／`tableStepAt_region_tree`／
+    `_fund`＋轮层 `balancedRound_region_tree`／`_fund`＋链层
+    `balancedChain_region_tree_aux`／`balancedChain_region_tree`／
+    `balancedChain_fund_aux`／`balancedChain_fund`（链归纳用对偶变
+    量模式；`balancedRound_region_tree hstep` 仍是待 `i` 的函数，
+    须写 `(balancedRound_region_tree hstep i).trans ih`）。
+  - **平衡链读数（已证）**：`threeTreeReading_of_balancedChain`（从
+    循 σ、等长、链三元组的初态出发，平衡链终点的读数成立，σ 为终表
+    的 σ）＋`threeTreeReading_of_initial_balancedChain`（初态即链三
+    元组上的初始三树态的实例化；初态树／基本序列由
+    `initial_trees_region_tree`／`initial_trees_fund` 供给）。
+  - **单树态对局空洞（已证）**：`completeStateReading_plays_of_chain`
+    （沿调度链的单树完成态对局恒空，故循一切 σ 且 `H`-big）——单树
+    态 `hread` 的对局合取在 Lean 里正式归空；其树内容按设计裁定不
+    能在单树层以 σ-系结方式闭合，须走三树迭代（文件头 (R-σ) 已更
+    新）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警
+  告：三处旧 `letI`／`haveI` 风格警告＋本轮新增的 `hcomplete`／
+  `hinv` 未引用警告）；`lake env lean Audit.lean` 930 条声明、0
+  sorryAx：781 条恰为 [propext, Classical.choice, Quot.sound]（其中
+  1 条 `createdSuccCount_eq_filter_lt_of_designated` 的公理表跨行打
+  印）、90 条 [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、
+  24 条零公理；与 03:xx 轮逐项一致（746→781，新增 35 条皆恰为三条标
+  准公理，其余分项不变）。
+- **(R-σ) 进展（本轮）**：**子缺口 ② 兑现**——三棵树现已从完成三树态
+  抽出并证 `GoodPair`／`WLT`（抽取定理＋链三元组＋平衡链读数）；
+  单树态 `hread` 的对局合取正式归空。剩余 (R-σ)：(a) 三树完备存在
+  性定理（链三元组上的完备平衡链，单树 `exists_complete_sched_state`
+  的三树版——需三树 oracle、EXT、Φ-下降）；(b) 把
+  `tsal3_of_complete_state`（与 `IsWinningArchitect`）重塑为三树版，
+  消费本轮证明的读数。下一步：三树完备存在性（先攻三树 oracle／EXT）
+  或先做 (b) 的接口重塑。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第五步是例行推进
+  （三树抽取＋读数），非砖级完成；无数学阻塞；目标定理本体尚未证
+  完。故本轮安静结束，进度只记于此与提交历史。
+
 ## 当前状态（2026-12-07 03:xx 轮，砖 7 第六块第四步·平衡轮，VM 预检绿，PC 验证待裁定）
 
 - **砖 7 第六块第四步完成（本轮）**：(R-σ) 平衡轮
