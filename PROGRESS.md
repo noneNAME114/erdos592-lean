@@ -12,6 +12,63 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 15:08 轮，砖 7 第三块·(b) SchedTree 构造＋SchedInv 树分量，PC 验证通过，已推送）
+
+- **(b) 第一半完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedTree` 节——单组调度树：
+  - 定义：`schedLeafListsGo`（有界递归：叶终值表按运行偏移取连续块，
+    展平后为一段初始段）／`schedLeafLists`（首项定 levelOne 节点数，
+    余项定各节点叶数）／`schedGroups`（单顶层组）／`schedTree`
+    （`levelThree`）；后继位置即 `[0]` 与 `[0, j]`，秩 `0` 与
+    `1 + j`，恰为调度下标。
+  - 支撑引理：`range_add_map`（初始段拼接）／`schedLeafListsGo_length`
+    ／`schedLeafListsGo_flatten`（展平为移位初始段）／
+    `schedLeafLists_flatten`／`schedLeafLists_length`／两条
+    `mem_nonempty`（每叶表非空）／`roomCounts_pos`（每调度数 `> 0`）
+    ／`pairwise_range`（初始段严格递增）。
+  - 主定理 `schedTree_memW`：边条件 `ss'.length = B + s₀ + 2`（精确
+    覆盖条件：表长 `B + s₀ + 3`，比首调度数多一）下，
+    `MemW fund 3 (schedTree B (s₀ :: ss'))`——单组非空、各叶表非空
+    （计数 `≥ 2`）、展平终值为初始段故严格递增。
+  - **设计注记（单组＋边条件）**：树之后继位置数须恰为 `ss.length`——
+    多于则 oracle 在秩 `ss.length` 处无房间可 discharge（`SchedInv`
+    第三分量在 `i = ss.length` 时空虚）；少于亦可（指定叶时第三分量
+    空虚），但精确覆盖是既定口径。最终组装取满足边条件的实例（如
+    `B = 0`，`ss = [0, 0, 0]`，边条件由 `rfl`）。
+- **SchedInv 加强（本轮，设计发现）**：`IterState.SchedInv` 增第四分量
+  `G.region.tree = schedTree B ss`。原因：`exists_chain_to_complete_of_sched`
+  的 oracle 须对**任一**满足不变式的态给出下一步，而子节点数／叶值事实
+  只对调度树成立——他树上的态可满足前三分量却无下一步调度步；`step`／
+  `leafStep` 只改 `Xi`／`Xj`／`lab`，树分量沿链自动保持，故该钉子不增加
+  证明负担。`schedInv_roomAtDesignated` 析构同步（四元组），完成定理
+  只透传 `SchedInv`，不动。数据表分量（`G.tab = schedTab B ss`）待
+  `schedTab` 建成后同法补入。
+  **本轮验证（PC）**：`lake build` 全绿（增量，32 秒）；`lake env lean
+  Audit.lean` 654 条声明、0 sorryAx：529 条恰为 [propext,
+  Classical.choice, Quot.sound]、75 条 [propext, Quot.sound]、25 条
+  [propext]、1 条 [Quot.sound]、24 条零公理；新 14 条皆在三条标准公理
+  或其子集内（3 条零公理为三 `def` 本身），与 VM 预检计数逐项一致。
+  提交 ffcdff1 已按验完再推流程推送到 GitHub。
+  执行注记：本轮 VM 审计耗时约 11 分钟——VM 负载高（同期有 Yang–Mills
+  的 Lean 进程在跑），非本线问题；PC 构建为增量故快。
+  **证明纠错**：`List.take_cons_succ` 不存在——`hsum` 由 `rfl`（`take`／
+  `sum` 皆定义归约）；`List.not_mem_nil`／`List.mem_cons_self` 不取显式
+  参数——改 `simp at hg`／裸 `List.mem_cons_self`；
+  `List.pairwise_singleton` 需显式参数（`_ _`）；
+  `List.mem_iff_getElem` 给的下标是 `< (roomCounts …).length`，须经
+  `roomCounts_length` 转为 `< ss'.length` 再喂 `roomCounts_pos`；
+  `schedLeafListsGo off n [] = []` 在 `n` 为变量时不能由 `rfl`（内层
+  `match n` 使该分支非结构递归）——改 `simp only [schedLeafListsGo]`。
+  **下一步（(b) 余部＋(c) oracle 组装）**：(T1) 调度树位置刻画——
+  `succRank [0] = 0`、`succRank [0, j] = 1 + j`，子节点数
+  `= roomCounts[秩]`；(T2) 叶值上界——叶 `[0, j, k]` 之值
+  `< S_{j+2}`（偏移和恒等式）；`schedTab` 构造（每后继位置给
+  `boundA + boundB = ss[秩]` 的 `FocusData`，`Fi = Fj = ∅` 保
+  `Legal`）＋`SchedInv` 表分量；然后 (c) oracle：后继步经
+  `step_bound_scheduled` 进下标、叶步经 `leafStep_bound_le_of_le`
+  留下标，`LexClosed` 随 `SchedInv` 穿过。本轮未达报告纪律
+  (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 14:08 轮，砖 7 第三块·(i′) 重做完成，PC 验证通过，已推送）
 
 - **(i′) 重做完成（本轮，VM 预检绿）**：按 Lewis 14:00 裁定把调度链改到
