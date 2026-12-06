@@ -3,7 +3,7 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-06 09:21，砖 7 第三块·调度步链定理框架，VM 预检通过，待 PC 验证）
+## 当前状态（2026-12-06 09:21，砖 7 第三块·调度步链定理框架，PC 验证通过，已推送）
 
 - **调度步链定理框架（本轮，VM 预检绿，待 PC 验证）**：按设计裁定 (F)
   出路 (i) 落地接口层。`Erdos592/Realize.lean` 新增 `ScheduledChain` 节：
@@ -21,12 +21,13 @@
   全 Room 弱化为 `IterState.RoomAtDesignated`（仅指定位置的 Room；
   `exists_anyStep_of_unfinished` 的证明只在指定位置用 Room，
   `Room.roomAtDesignated` 衔接旧的 room 条件式定理，口径不变）。
-  `Audit.lean` 补 10 条新声明（604 → 614 条）。VM 预检：`lake build
-  Erdos592.Realize` 全绿（948 jobs，仅既有 linter 警告）；`lake env lean
-  Audit.lean` 614 条声明、0 sorryAx：502 条恰为 [propext,
+  `Audit.lean` 补 10 条新声明（604 → 614 条）。VM 预检与 PC 验证一致：
+  `lake build` 全绿（VM 948 jobs；PC 全量 1101 jobs，仅既有 linter 警告）；
+  `lake env lean Audit.lean` 614 条声明、0 sorryAx：502 条恰为 [propext,
   Classical.choice, Quot.sound]、65 条 [propext, Quot.sound]、25 条
   [propext]、1 条 [Quot.sound]、21 条零公理；新 10 条皆在三条标准公理或其
-  子集内。**下一步（唯一剩余阻塞：调度 oracle 的兑现）**：证每未完成调度态
+  子集内。提交 fc76bf1 已按验完再推流程推送到 GitHub（PC 验证后推）。
+  **下一步（唯一剩余阻塞：调度 oracle 的兑现）**：证每未完成调度态
   有下一步调度步并保持 `SchedInv`——需三件：(a) 指定位置的秩即已取后继步
   数（字典序指定机制：`IsDesignated` 为 lex 首 pending 位置，DFS 先序＝
   字典序；需 `designated_of_last_pos`／`designated_of_deepest` 与
