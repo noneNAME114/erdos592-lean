@@ -137,13 +137,44 @@ What is NOT done here (named open items, to be discharged one by one):
   scheduled state's pair plays stay empty, hence follow every `σ` and
   are `H`-big) — so the single-state `hread` reduces to its tree
   content alone, which by design cannot be closed at the single-state
-  level in a `σ`-tied way (see the design record above). What remains
-  of (R-σ): (a) the three-tree completion existence theorem — a
-  completed balanced chain over the chain triple, the three-tree
-  analogue of `IterState.exists_complete_sched_state` (needs the
-  three-tree oracle, `EXT`, and `Φ`-descent for three-tree steps);
-  (b) re-shaping `tsal3_of_complete_state` (and `IsWinningArchitect`)
-  to the three-tree form, consuming the reading proved here.
+  level in a `σ`-tied way (see the design record above). Built since
+  (2026-12-07 05:xx round): the three-tree completion skeleton
+  (`Assembly.lean`, section `ThreeTreeCompletion`) and the three-tree
+  TSAL-3 interface (`Assembly.lean`, section `ThreeTreeTSAL`): the
+  total termination measure `ThreeIterState.totalPhi` (the multiset
+  sum of the three trees' Φ's), with every focus/leaf step strictly
+  decreasing it (`stepFocus_totalPhi_decrease` /
+  `stepLeaf_totalPhi_decrease`, via `syncTwoRounds_phi` — the
+  synchronisation keeps the ledger entries, hence Φ — and the
+  single-tree ledger-step decrease), every table step and every
+  balanced round strictly decreasing it
+  (`tableStepAt_totalPhi_decrease` /
+  `balancedRound_totalPhi_decrease`), and the conditional completion
+  theorem (`exists_balancedChain_to_complete_aux` /
+  `exists_balancedChain_to_complete`, well-founded induction on the
+  total Φ, the three-tree analogue of
+  `IterState.exists_chain_to_complete_any_aux`); the three-tree
+  winning notion `IsWinningArchitectThree` and the three-tree
+  conditional TSAL-3 (`tsal3_of_threeTreeReading`, consuming the
+  reading from `threeTreeReading_of_initial_balancedChain`); and the
+  equal starting Φ's of the chain triple (`chainTriple_initial_phi`,
+  each initial Φ the single obligation `(3, 1)`). What remains of
+  (R-σ): (a) discharging the balanced-round oracle for the chain
+  triple — the one open design point is that a balanced round needs a
+  step from EVERY tree, but a tree whose Φ already vanished cannot
+  step (any ledger step strictly decreases Φ, and `0` is
+  Dershowitz–Manna-minimal), so the oracle is only dischargeable on
+  states where no tree has finished early; the intended route is
+  simultaneous completion — the three chain trees start with equal Φ
+  (`chainTriple_initial_phi`) and the oracle takes corresponding
+  steps in the three trees, keeping their Φ's equal, so that
+  "not complete" implies "every tree unfinished" along the chain.
+  (b) is now done in conditional form: `tsal3_of_threeTreeReading`
+  takes the completed balanced chain (with a winning final-table σ)
+  as its hypothesis; the assembly theorems
+  (`gammaThree_of_treeAssembly` / `erdos592GammaThree_of_conditional`)
+  still consume the single-state `hTSAL3` until (R-dich) is re-shaped
+  to produce three-tree winning.
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -1892,6 +1923,338 @@ theorem completeStateReading_plays_of_chain
 
 end ThreeTreeExtraction
 
+section ThreeTreeCompletion
+
+/-- Synchronising two rounds keeps Φ: the synchronisation rewrites
+the partial play but carries the ledger entries over unchanged, and
+Φ is read off the entries alone. -/
+theorem IterState.syncTwoRounds_phi {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).play.phi =
+      G.play.phi := rfl
+
+/-- A focus step's trees keep the Φ of every tree other than the
+stepping one (those trees only synchronise the two rounds). -/
+theorem ThreeIterState.stepFocusTrees_phi_of_ne (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i : Fin 3) (hi : i ≠ t) :
+    (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).play.phi = (G.trees i).play.phi := by
+  simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+  exact IterState.syncTwoRounds_phi _ _ _ _ _ _
+
+/-- A focus step's trees keep the stepping tree's Φ up to its own
+single-tree step (the synchronisation on top adds nothing). -/
+theorem ThreeIterState.stepFocusTrees_phi_of_eq (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) :
+    (G.stepFocusTrees t p F Tp nq Xi Xj hG hT t).play.phi =
+      ((G.trees t).step p F Tp nq Xi Xj).play.phi := by
+  simp only [ThreeIterState.stepFocusTrees, if_true]
+  exact IterState.syncTwoRounds_phi _ _ _ _ _ _
+
+/-- A focus step of the three-tree state keeps the Φ of every tree
+other than the stepping one. -/
+theorem ThreeIterState.stepFocus_phi_of_ne (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i : Fin 3) (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).play.phi =
+      (G.trees i).play.phi := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).play.phi = (G.trees i).play.phi
+  exact ThreeIterState.stepFocusTrees_phi_of_ne G t p F Tp nq Xi Xj hG hT i hi
+
+/-- A focus step of the three-tree state keeps the stepping tree's Φ
+up to its own single-tree step. -/
+theorem ThreeIterState.stepFocus_phi_of_eq (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees t).play.phi =
+      ((G.trees t).step p F Tp nq Xi Xj).play.phi := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT t).play.phi =
+    ((G.trees t).step p F Tp nq Xi Xj).play.phi
+  exact ThreeIterState.stepFocusTrees_phi_of_eq G t p F Tp nq Xi Xj hG hT
+
+/-- A focus step strictly decreases the stepping tree's Φ (the
+single-tree ledger step does, and the synchronisation adds nothing). -/
+theorem ThreeIterState.stepFocus_phi_decrease {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hstep : IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj)) :
+    Multiset.IsDershowitzMannaLT
+      ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees t).play.phi
+      (G.trees t).play.phi := by
+  rw [ThreeIterState.stepFocus_phi_of_eq]
+  exact PlayState.ledgerStep_phi_decrease (IterState.step_of_step (hG.1 t) hstep).1
+
+/-- A leaf step's trees keep the Φ of every tree other than the
+stepping one. -/
+theorem ThreeIterState.stepLeafTrees_phi_of_ne (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) (hi : i ≠ t) :
+    (G.stepLeafTrees t p n nq hG hfresh i).play.phi = (G.trees i).play.phi := by
+  simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+  exact IterState.syncTwoRounds_phi _ _ _ _ _ _
+
+/-- A leaf step's trees keep the stepping tree's Φ up to its own
+single-tree leaf step. -/
+theorem ThreeIterState.stepLeafTrees_phi_of_eq (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) :
+    (G.stepLeafTrees t p n nq hG hfresh t).play.phi =
+      ((G.trees t).leafStep p n nq).play.phi := by
+  simp only [ThreeIterState.stepLeafTrees, if_true]
+  exact IterState.syncTwoRounds_phi _ _ _ _ _ _
+
+/-- A leaf step of the three-tree state keeps the Φ of every tree
+other than the stepping one. -/
+theorem ThreeIterState.stepLeaf_phi_of_ne (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).play.phi =
+      (G.trees i).play.phi := by
+  show (G.stepLeafTrees t p n nq hG hfresh i).play.phi = (G.trees i).play.phi
+  exact ThreeIterState.stepLeafTrees_phi_of_ne G t p n nq hG hfresh i hi
+
+/-- A leaf step of the three-tree state keeps the stepping tree's Φ
+up to its own single-tree leaf step. -/
+theorem ThreeIterState.stepLeaf_phi_of_eq (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) :
+    ((G.stepLeaf t p n nq hG hfresh).trees t).play.phi =
+      ((G.trees t).leafStep p n nq).play.phi := by
+  show (G.stepLeafTrees t p n nq hG hfresh t).play.phi =
+    ((G.trees t).leafStep p n nq).play.phi
+  exact ThreeIterState.stepLeafTrees_phi_of_eq G t p n nq hG hfresh
+
+/-- A leaf step strictly decreases the stepping tree's Φ. -/
+theorem ThreeIterState.stepLeaf_phi_decrease {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hstep : IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq)) :
+    Multiset.IsDershowitzMannaLT
+      ((G.stepLeaf t p n nq hG hfresh).trees t).play.phi
+      (G.trees t).play.phi := by
+  rw [ThreeIterState.stepLeaf_phi_of_eq]
+  exact PlayState.ledgerStep_phi_decrease
+    (IterState.leafStep_of_leafStep (hG.1 t) hstep).1
+
+/-- The total termination measure of a three-tree state: the multiset
+sum of the three trees' Φ's. A step of any one tree strictly
+decreases it (that tree's Φ drops, the other two are untouched), so
+a balanced round — three steps, one per tree — does too. -/
+def ThreeIterState.totalPhi (G : ThreeIterState) : Multiset Ordinal.{0} :=
+  (G.trees 0).play.phi + (G.trees 1).play.phi + (G.trees 2).play.phi
+
+/-- A focus step of the three-tree state strictly decreases the total
+Φ. -/
+theorem ThreeIterState.stepFocus_totalPhi_decrease {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hstep : IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj)) :
+    Multiset.IsDershowitzMannaLT
+      (G.stepFocus t p F Tp nq Xi Xj hG hT).totalPhi G.totalPhi := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · have hdec := ThreeIterState.stepFocus_phi_decrease (hG := hG) (hT := hT) hstep
+    have e1 : ((G.stepFocus 0 p F Tp nq Xi Xj hG hT).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 0 p F Tp nq Xi Xj hG hT 1 (by decide)
+    have e2 : ((G.stepFocus 0 p F Tp nq Xi Xj hG hT).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 0 p F Tp nq Xi Xj hG hT 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e1, e2]
+    exact dm_add_right (dm_add_right hdec)
+  · have hdec := ThreeIterState.stepFocus_phi_decrease (hG := hG) (hT := hT) hstep
+    have e0 : ((G.stepFocus 1 p F Tp nq Xi Xj hG hT).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 1 p F Tp nq Xi Xj hG hT 0 (by decide)
+    have e2 : ((G.stepFocus 1 p F Tp nq Xi Xj hG hT).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 1 p F Tp nq Xi Xj hG hT 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e2]
+    exact dm_add_right (dm_add_left hdec)
+  · have hdec := ThreeIterState.stepFocus_phi_decrease (hG := hG) (hT := hT) hstep
+    have e0 : ((G.stepFocus 2 p F Tp nq Xi Xj hG hT).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 2 p F Tp nq Xi Xj hG hT 0 (by decide)
+    have e1 : ((G.stepFocus 2 p F Tp nq Xi Xj hG hT).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 2 p F Tp nq Xi Xj hG hT 1 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e1]
+    exact dm_add_left hdec
+
+/-- A leaf step of the three-tree state strictly decreases the total
+Φ. -/
+theorem ThreeIterState.stepLeaf_totalPhi_decrease {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hstep : IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq)) :
+    Multiset.IsDershowitzMannaLT
+      (G.stepLeaf t p n nq hG hfresh).totalPhi G.totalPhi := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · have hdec := ThreeIterState.stepLeaf_phi_decrease (hG := hG) (hfresh := hfresh) hstep
+    have e1 : ((G.stepLeaf 0 p n nq hG hfresh).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 0 p n nq hG hfresh 1 (by decide)
+    have e2 : ((G.stepLeaf 0 p n nq hG hfresh).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 0 p n nq hG hfresh 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e1, e2]
+    exact dm_add_right (dm_add_right hdec)
+  · have hdec := ThreeIterState.stepLeaf_phi_decrease (hG := hG) (hfresh := hfresh) hstep
+    have e0 : ((G.stepLeaf 1 p n nq hG hfresh).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 1 p n nq hG hfresh 0 (by decide)
+    have e2 : ((G.stepLeaf 1 p n nq hG hfresh).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 1 p n nq hG hfresh 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e2]
+    exact dm_add_right (dm_add_left hdec)
+  · have hdec := ThreeIterState.stepLeaf_phi_decrease (hG := hG) (hfresh := hfresh) hstep
+    have e0 : ((G.stepLeaf 2 p n nq hG hfresh).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 2 p n nq hG hfresh 0 (by decide)
+    have e1 : ((G.stepLeaf 2 p n nq hG hfresh).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepLeaf_phi_of_ne G 2 p n nq hG hfresh 1 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e1]
+    exact dm_add_left hdec
+
+/-- A tree-indexed focus step strictly decreases the total Φ. -/
+theorem ThreeIterState.stepFocusTableAt_totalPhi_decrease {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_totalPhi_decrease hstep
+
+/-- A tree-indexed table step — focus or leaf — strictly decreases
+the total Φ. -/
+theorem ThreeIterState.tableStepAt_totalPhi_decrease {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact ThreeIterState.stepFocus_totalPhi_decrease hstep
+  · exact ThreeIterState.stepLeaf_totalPhi_decrease hstep
+
+/-- A balanced round strictly decreases the total Φ: each of its
+three steps does. -/
+theorem ThreeIterState.balancedRound_totalPhi_decrease {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  exact (ThreeIterState.stepFocusTableAt_totalPhi_decrease hstep₃).trans
+    ((ThreeIterState.stepFocusTableAt_totalPhi_decrease hstep₂).trans
+      (ThreeIterState.tableStepAt_totalPhi_decrease hstep₁))
+
+/-- The three-tree completion, conditional on a balanced-round oracle:
+from any invariant three-tree state there is a finite balanced chain
+ending in a complete invariant state — the total Φ strictly
+decreases along the chain in the Dershowitz–Manna order, so the
+chain terminates. This is the three-tree analogue of
+`IterState.exists_chain_to_complete_any_aux`; discharging the oracle
+for the chain triple is the remaining work of (R-σ) (a), see the file
+header. -/
+theorem ThreeIterState.exists_balancedChain_to_complete_aux
+    (oracle : ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedRound T T' G G' ∧ G'.ThreeInv)
+    (M : Multiset Ordinal.{0}) :
+    ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → G.totalPhi = M →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv →
+      G.totalPhi = M → ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv) M ?_
+  intro M ih T G hG hphi
+  rcases Classical.em G.Complete with hcomp | hcomp
+  · exact ⟨T, G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · obtain ⟨T₂, G₂, hround, hG₂⟩ := oracle T G hG hcomp
+    have hdec : Multiset.IsDershowitzMannaLT G₂.totalPhi M := by
+      rw [← hphi]
+      exact ThreeIterState.balancedRound_totalPhi_decrease hround
+    obtain ⟨T', G', hchain, hcomp', hG'⟩ := ih G₂.totalPhi hdec T₂ G₂ hG₂ rfl
+    exact ⟨T', G', Relation.ReflTransGen.head hround hchain, hcomp', hG'⟩
+
+/-- The three-tree completion, conditional on a balanced-round oracle:
+from any invariant three-tree state there is a finite balanced chain
+ending in a complete invariant state. -/
+theorem ThreeIterState.exists_balancedChain_to_complete
+    (oracle : ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedRound T T' G G' ∧ G'.ThreeInv)
+    (T : SigmaGenTable) (G : ThreeIterState) (hG : G.ThreeInv) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv :=
+  ThreeIterState.exists_balancedChain_to_complete_aux oracle G.totalPhi T G hG rfl
+
+/-- A chain tree has one root child. -/
+theorem chainTree_children_length (n : ℕ) : (chainTree n).children.length = 1 := rfl
+
+/-- The Φ of one tree of the initial three-tree state is the single
+obligation of the root: label `3` with the root's child count as
+remaining quota. -/
+theorem ThreeIterState.initial_phi (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) (i : Fin 3) :
+    ((ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+      hdata₁ hdata₂ hdata₃).trees i).play.phi =
+      phiOf ([(3, (if i = 0 then T₁ else if i = 1 then T₂ else T₃).children.length)] :
+        List (Ordinal.{0} × ℕ)) := by
+  rcases fin_three_eq i with rfl | rfl | rfl <;> rfl
+
+/-- The three trees of the initial chain-triple state start with equal
+Φ — the common starting point of the simultaneous-completion design
+for the balanced-round oracle (see the file header, R-σ (a)): all
+three chain trees have one root child, so each initial Φ is the
+single obligation `(3, 1)`. -/
+theorem chainTriple_initial_phi {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q n, (chainTree 0).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, (chainTree 1).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, (chainTree 2).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (i j : Fin 3) :
+    ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+      (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees i).play.phi =
+    ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+      (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees j).play.phi := by
+  rw [ThreeIterState.initial_phi, ThreeIterState.initial_phi]
+  rcases fin_three_eq i with rfl | rfl | rfl <;>
+    rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+
+end ThreeTreeCompletion
+
 section FundPreservation
 
 /-- A focus step keeps the fundamental sequence. -/
@@ -2046,5 +2409,80 @@ theorem erdos592GammaThree_of_conditional {fund : Ordinal.{0} → ℕ → Ordina
   exact gammaThree_of_treeAssembly hfund hmono hcof (hEM col) (hDich col) (hTSAL3 col)
 
 end Interface
+
+section ThreeTreeTSAL
+
+/-- `σ` is winning for `χ` in the three-tree form: every complete
+invariant three-tree state whose three trees can be read off as a
+`ThreeTreeReading` yields the colour-`1` triangle. This is the
+three-tree reshaping of `IsWinningArchitect` (file header, R-σ (b)):
+the single-state form's reading is vacuous on plays
+(`completeStateReading_plays_of_chain`) and its tree content cannot
+be closed in a σ-tied way at the single-state level, so the winning
+notion the dichotomy must produce is this one, over the genuinely
+maintained shared plays. -/
+def IsWinningArchitectThree (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (σ : ArchitectStrategy) (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∀ (G' : ThreeIterState), (∀ i, (G'.trees i).fund = fund) → G'.Complete →
+    G'.ThreeInv →
+    ∀ T₁ T₂ T₃ : W3Tree fund, ThreeTreeReading fund G' σ T₁ T₂ T₃ →
+      χ s(T₁, T₂) = 1 ∧ χ s(T₁, T₃) = 1 ∧ χ s(T₂, T₃) = 1
+
+/-- TSAL-3 (`lem:tsal3`) in three-tree conditional form: from a
+completed balanced chain over the chain triple, starting at the
+initial three-tree state, whose final table's strategy is winning,
+the colour-`1` triangle. The chain's existence is the remaining
+hypothesis (R-σ) (a); the reading it yields is discharged by
+`threeTreeReading_of_initial_balancedChain`. -/
+theorem tsal3_of_threeTreeReading {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {χ : Sym2 (W3Tree fund) → Fin 2}
+    (hchain : ∃ (T T' : SigmaGenTable) (G' : ThreeIterState)
+      (tab₁ tab₂ tab₃ : DataTable)
+      (hdata₁ : ∀ q n, (chainTree 0).atPath q = some n → n.label ≠ 0 →
+        ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+          (F.label : Ordinal) = n.label)
+      (hdata₂ : ∀ q n, (chainTree 1).atPath q = some n → n.label ≠ 0 →
+        ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+          (F.label : Ordinal) = n.label)
+      (hdata₃ : ∀ q n, (chainTree 2).atPath q = some n → n.label ≠ 0 →
+        ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+          (F.label : Ordinal) = n.label),
+      ThreeIterState.BalancedChain T T'
+        (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+          (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+          tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃) G' ∧
+      G'.Complete ∧ IsWinningArchitectThree fund T'.σ χ) :
+    Triangle fund χ := by
+  obtain ⟨T, T', G', tab₁, tab₂, tab₃, hdata₁, hdata₂, hdata₃, hbal, hcomp, hwin⟩ :=
+    hchain
+  have hfund' : ∀ i, (G'.trees i).fund = fund := fun i =>
+    (ThreeIterState.balancedChain_fund hbal i).trans
+      (ThreeIterState.initial_trees_fund (chainTree 0) (chainTree 1) (chainTree 2)
+        fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+        (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ i)
+  have hinv' : G'.ThreeInv :=
+    ThreeIterState.balancedChain_threeInv hbal
+      (ThreeIterState.initial_threeInv (chainTree 0) (chainTree 1) (chainTree 2)
+        fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+        (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃)
+  have hread := threeTreeReading_of_initial_balancedChain hfund
+    hdata₁ hdata₂ hdata₃ hbal hcomp
+  obtain ⟨hc12, hc13, hc23⟩ := hwin G' hfund' hcomp hinv'
+    ⟨chainTree 0, chainTree_memW fund 0⟩ ⟨chainTree 1, chainTree_memW fund 1⟩
+    ⟨chainTree 2, chainTree_memW fund 2⟩ hread
+  refine ⟨⟨chainTree 0, chainTree_memW fund 0⟩,
+    ⟨chainTree 1, chainTree_memW fund 1⟩,
+    ⟨chainTree 2, chainTree_memW fund 2⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact chainTree_wlt (by omega)
+  · exact chainTree_wlt (by omega)
+  · exact chainTree_goodPair fund
+  · exact chainTree_goodPair fund
+  · exact chainTree_goodPair fund
+  · exact hc12
+  · exact hc13
+  · exact hc23
+
+end ThreeTreeTSAL
 
 end Erdos592

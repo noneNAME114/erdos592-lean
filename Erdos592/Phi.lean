@@ -73,6 +73,24 @@ theorem dm_lt_of_erase_add {M : Multiset α} {a : α} {Y : Multiset α}
     rw [add_comm (M.erase a) {a}, Multiset.singleton_add]
   exact dm_lt_of_oneStep rfl hM hY
 
+omit [DecidableEq α] in
+/-- The Dershowitz–Manna order is preserved by adding a common multiset
+on the right: the replacement witness `X` just grows by `K`. -/
+theorem dm_add_right {M N K : Multiset α}
+    (h : Multiset.IsDershowitzMannaLT M N) :
+    Multiset.IsDershowitzMannaLT (M + K) (N + K) := by
+  obtain ⟨X, Y, Z, hZ, hM, hN, hYZ⟩ := h
+  exact ⟨X + K, Y, Z, hZ, by rw [hM]; ac_rfl, by rw [hN]; ac_rfl, hYZ⟩
+
+omit [DecidableEq α] in
+/-- The Dershowitz–Manna order is preserved by adding a common multiset
+on the left. -/
+theorem dm_add_left {M N K : Multiset α}
+    (h : Multiset.IsDershowitzMannaLT M N) :
+    Multiset.IsDershowitzMannaLT (K + M) (K + N) := by
+  obtain ⟨X, Y, Z, hZ, hM, hN, hYZ⟩ := h
+  exact ⟨K + X, Y, Z, hZ, by rw [hM]; ac_rfl, by rw [hN]; ac_rfl, hYZ⟩
+
 end DershowitzManna
 
 section DMWellFounded

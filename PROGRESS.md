@@ -20,6 +20,62 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 05:xx 轮，砖 7 第六块第六步·三树完备骨架＋三树 TSAL-3，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第六步完成（本轮）**：(R-σ) (b) 的三树接口重塑＋(a) 的总 Φ 下降骨架
+  （`Erdos592/Assembly.lean` 新 `ThreeTreeCompletion` 节，22 条新声明；
+  `Erdos592/Phi.lean` 补 2 条 DM 加法保持引理；`ThreeTreeTSAL` 节 2 条新声明）：
+  - **(b) 三树 TSAL-3 接口（已证，条件式）**：`IsWinningArchitectThree`（三树版胜性：
+    任一完备不变三树态的读数皆得三对 1 色）＋`tsal3_of_threeTreeReading`（链三元组上
+    自初态出发的完备平衡链＋终表 σ 胜 ⟹ `Triangle`；读数由
+    `threeTreeReading_of_initial_balancedChain` 供给）。总装定理
+    `gammaThree_of_treeAssembly`／`erdos592GammaThree_of_conditional` 仍消费单态版
+    `hTSAL3`，待 (R-dich) 重塑为产出三树胜性后再切换——本轮不动总装。
+  - **(a) 总 Φ（已证）**：`ThreeIterState.totalPhi`（三棵树 Φ 的多重集和）；
+    `syncTwoRounds_phi`（同步只改对局、不动台账，故 Φ 不变，`rfl`）＋焦点／叶步的
+    分树 Φ 引理（步树 Φ 等于单树步后 Φ、余树 Φ 不变）＋`stepFocus_phi_decrease`／
+    `stepLeaf_phi_decrease`（步树 Φ 严格下降，经单树台账步下降引理）＋
+    `stepFocus_totalPhi_decrease`／`stepLeaf_totalPhi_decrease`（任一步皆使总 Φ 严格下降；
+    `Phi.lean` 新 `dm_add_left`／`dm_add_right`：DM 序在两侧加公共多重集下保持）＋
+    `stepFocusTableAt_totalPhi_decrease`／`tableStepAt_totalPhi_decrease`／
+    `balancedRound_totalPhi_decrease`（每轮三步皆降，故整轮严格下降）。
+  - **(a) 条件式完备链（已证）**：`exists_balancedChain_to_complete_aux`／
+    `exists_balancedChain_to_complete`（平衡轮 oracle 作假设时，任一不变三树态皆有有
+    限平衡链到达完备不变态；沿总 Φ 的 DM 良基归纳，单树版
+    `exists_chain_to_complete_any_aux` 的三树对应物）。
+  - **链三元组等初 Φ（已证）**：`ThreeIterState.initial_phi`（初态每棵树的 Φ 即根的单
+    一义务 `(3, 根子数)`）＋`chainTriple_initial_phi`（三棵链树初 Φ 两两相等，皆为
+    单一义务 `(3, 1)`；附 `chainTree_children_length`）。
+  - **证明纠错**：`have hdec := stepFocus_phi_decrease hstep` 推不出隐式 `hG`／`hT`
+    （`hstep` 类型里不含它们），须写 `(hG := hG) (hT := hT)` 显式供给（叶步同理，
+    `(hG := hG) (hfresh := hfresh)`）；`syncTwoRounds_phi` 有 6 个显式参数，下划线须
+    给足 6 个；总 Φ 的第三分量在和的左端，t=2 分支须用 `dm_add_left` 而非
+    `dm_add_right`；`chainTriple_initial_phi` 末尾的 `rw [chainTree_children_length]`
+    在 `if` 未化简时匹配不到模式，改 `rfl`（两侧定义上相等）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告：三处旧
+  `letI`／`haveI` 风格警告＋上轮新增的 `hcomplete`／`hinv` 未引用警告）；`lake env
+  lean Audit.lean` 956 条声明、0 sorryAx：807 条恰为 [propext, Classical.choice,
+  Quot.sound]、90 条 [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、24 条
+  零公理；新 26 条皆恰为三条标准公理（与 04:xx 轮逐项一致：781＋26，其余分项不变；
+  计数用全量解析复核：`createdSuccCount_eq_filter_lt_of_designated` 与
+  `exists_balancedChain_to_complete_aux` 两条的公理表跨行打印，另 9 条声明名含 `'`
+  致单行正则漏计，均已计入）。
+- **PC 验证（待本轮）**：备用机 DESKTOP-1DGA1AT 全量 `lake build`＋`lake env lean
+  Audit.lean` 待复验，全绿后推送。bundle 走 E:\leanwork\bundles\e592h.bundle。SPCD
+  第二轮仍在跑（不碰、不等）。D: 余量 4.75 GB（本轮未新增大件）。
+- **(R-σ) 进展（本轮）**：**(b) 兑现（条件式）**——三树胜性＋三树 TSAL-3 已钉死，消费
+  上轮证明的读数；剩余假设即 (a) 的完备平衡链存在性。**(a) 骨架兑现**——总 Φ 下降＋
+  条件式完备链已证；剩余唯一缺口是**平衡轮 oracle 的兑现**。**设计记录（本轮，已写
+  入 `Assembly.lean` 文件头）**：平衡轮要求三棵树各走一步，但 Φ 已归零的树无法再步
+  （任一台账步皆严格降 Φ，而 0 是 DM 极小元），故 oracle 只能在"无树提前完成"的态
+  上兑现；既定路线为**同时完备**——三棵链树初 Φ 相等（本轮已证），oracle 在三棵树
+  上取对应步、使三路 Φ 保持相等，则"未完备 ⟹ 三树皆未完成"，每棵树皆可步。下一步：
+  三树 oracle（链三元组上的对应步选取＋Φ 相等不变性），或先做 (R-dich) 的二分法
+  骨架。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第六步是例行推进（(b) 条件式接口＋
+  (a) 骨架），非砖级完成；oracle 的同时完备设计点是已定路线的落实，非数学阻塞；
+  目标定理本体尚未证完。故本轮安静结束，进度只记于此与提交历史。
+
 ## 当前状态（2026-12-07 04:xx 轮，砖 7 第六块第五步·三树抽取，VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第五步完成（本轮）**：(R-σ) 子缺口 ② 的抽取
