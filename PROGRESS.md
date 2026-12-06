@@ -71,11 +71,18 @@
     时，叶步后三路对局皆仍循 σ——前提只涉两路受影响对局）。
   **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
   linter 警告）；`lake env lean Audit.lean` 819 条声明、0 sorryAx：
-  674 条恰为 [propext, Classical.choice, Quot.sound]、86 条
-  [propext, Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、25 条
-  零公理（与 23:51 轮逐项一致：610＋64、92−6、30＋3，其余不变）。
-  **PC 验证**：待本轮收尾按配方复验（bundle 走
-  E:\leanwork\bundles\e592c.bundle）。SPCD 第二轮仍在跑（不碰、
+  675 条恰为 [propext, Classical.choice, Quot.sound]（其中 1 条
+  的公理表跨行打印，逐行计数会漏计）、86 条 [propext,
+  Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、24 条零公理
+  （与 23:51 轮逐项一致：619＋56、84＋2、30＋3，其余不变；另注：
+  23:51 轮记录的 610／92／25 分项有误——本轮用旧 Audit.lean
+  复跑复核，实际应为 619／84／24，该轮逐行计数漏了跨行打印
+  的 1 条全公理声明并错分 1 条；总数 758 无误）。
+  **PC 验证**：已完成——备用机 DESKTOP-1DGA1AT 全量 `lake build`
+  全绿（1102 jobs）＋`lake env lean Audit.lean` 全绿（795 条依
+  赖公理＋24 条零公理＝819 条，0 sorryAx，与 VM 逐项一致）；
+  提交 28ed1b2 已按配方推送，远端 HEAD 28ed1b2 已确认。bundle 走
+  E:\leanwork\bundles\e592c.bundle。SPCD 第二轮仍在跑（不碰、
   不等）。D: 余量 4.75 GB（本轮未新增大件）。
 - **(R-σ) 进展（本轮）**：子缺口 ① **已接线**——对局现在由三
   树步真实维护（`stepFocus_plays`／`stepLeaf_plays` 显式给
