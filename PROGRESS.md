@@ -12,6 +12,54 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 17:08 轮，砖 7 第三块·(T2) 叶值上界，PC 验证通过，已推送）
+
+- **(T2) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedLeafValues` 节（12 条新声明）——调度树的叶终值全部
+  被运行和管住：
+  - `list_take_succ_sum`（取前 `j+1` 项之和 = 取前 `j` 项之和 +
+    第 `j` 项）／`roomSums_eq_sum`（运行和 `Sᵢ = B +` 前 `i` 个调度
+    数之和，偏移和恒等式）。
+  - `schedLeafListsGo_getElem?`／`schedLeafLists_getElem?`（第 `j`
+    叶表是第 `j` 个计数个新鲜终值，自偏移 `(Ms.take j).sum` 起的
+    连续块）＋`schedTree_leafLists_length`（精确覆盖下叶表数恰为
+    首调度数）／`schedTree_leafIndex_lt_length`（`j` 在尾计数表内）
+    ／`schedLeafLists_getElem_of_schedTree`（第 `j` 叶表 = 第 `j`
+    尾计数个新鲜值）。
+  - `schedTree_leafValue_eq`（叶 `[0, j, k]` 之值 `= k +`
+    偏移和）／`schedTree_leafIndex_lt`（`k <` 第 `j` 尾计数）。
+  - 主定理 `schedTree_leafValue_lt`（表内情形：叶值 `<`
+    `roomSums[j+2]`）／`schedTree_leafValue_lt_schedBound`（上界
+    形：叶值 `< schedBound B ss (j+2)`；末叶表情形 `j+2 =
+    ss.length` 走 `schedBound_succ_last`，上界为
+    `roomSums[j+1] + roomCounts[j+1]`，仍含整块第 `j` 叶表）／
+    节点形 `schedTree_leafTerminal_lt_schedBound`（经
+    `schedTree_atPath_triple`，叶步直接消费的形式）。
+  **本轮验证（PC）**：`lake build` 全绿（1101 jobs，
+  `Erdos592.Realize` 增量 120 秒）；`lake env lean Audit.lean`
+  680 条声明、0 sorryAx：550 条恰为 [propext, Classical.choice,
+  Quot.sound]、79 条 [propext, Quot.sound]、25 条 [propext]、1 条
+  [Quot.sound]、25 条零公理；新 12 条皆在三条标准公理或其子集内
+  （9 条恰为三条，3 条 [propext, Quot.sound]），与 VM 预检计数逐项
+  一致。提交 607e502 已按验完再推流程推送到 GitHub。
+  **证明纠错**：带证明项的 `getElem` 作函数参数时必须整体加括号
+  （`List.range (Ms[j]'hj')`——裸写会被解析器误读，报
+  `unexpected token ']'`；独立成项时无此问题）；`rw` 不能重写出现
+  在 `getElem` 证明项类型里的列表（motive 不 type correct）——
+  `hL` 改 `list_cons_succ` 的 `rfl` 等式直接 `exact`（定义相等＋
+  证明无关性）；`hlast` 的 omega 须先把 `leafLists_length` 与
+  `(s₀::ss').length = ss'.length + 1` 放进上下文，否则 omega 看不
+  到 `j` 的上界（`Ls.length` 与 `ss'.length` 在 omega 眼里是两个
+  无关原子）。
+  **下一步（schedTab＋(c) oracle 组装）**：`schedTab` 构造（每后继
+  位置给 `boundA + boundB = ss[秩]` 的 `FocusData`，`Fi = Fj = ∅`
+  保 `Legal`）＋`SchedInv` 表分量；然后 (c) oracle：后继步经
+  `step_bound_scheduled` 进下标、叶步经 `leafStep_bound_le_of_le`
+  留下标（叶值上界已由本轮 (T2) 供给；叶步时下标恰为 `j+2` 这一
+  事实待与 `designated_succRank`＋`succRank_pair` 接线），
+  `LexClosed` 随 `SchedInv` 穿过。本轮未达报告纪律
+  (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 16:08 轮，砖 7 第三块·(T1) 调度树位置刻画，PC 验证通过，已推送）
 
 - **(T1) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
