@@ -3,6 +3,38 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 早上，续）
+
+- **砖 7 第三块·棘轮引理与 Room 阻塞的精确化（本轮，PC 验证）**：
+  `Erdos592/Realize.lean` 新增 `BoundRatchet` 节——
+  `commonMax_eq_of_realized`（任何经 Δ-标号实现的后继步，其
+  commonMax 必为终值下标 `L - 1`：`succDelta` 恒含 `L - 1`
+  （`last_mem_succDelta`），标号元皆 `≤ L - 1`；不是
+  `exists_succStep_realizing` 的构造选择，而是实现关系的强制结论）
+  ／`step_bound_eq_of_realized`（任何已实现后继步后 bound 即
+  `max B (L - 1)`，必 `≥ L - 1`）。`Audit.lean` 补 2 条新声明
+  （602 → 604 条）。本轮验证（PC）：`lake build` 全绿（1101 jobs，
+  仅既有 linter 警告）；`lake env lean Audit.lean` 604 条声明、
+  0 sorryAx：496 条恰为 [propext, Classical.choice, Quot.sound]、
+  64 条 [propext, Quot.sound]、22 条 [propext]、1 条 [Quot.sound]、
+  21 条零公理；新 2 条皆恰为三条标准公理，与 VM 预检计数逐项一致。
+  **阻塞（设计层，精确陈述）**：固定树 (B′) 下"每可达不变态的
+  Room"不可实现。论证：取两不可比后继位置 q₁、q₂（如 levelThree
+  的 [0,0] 与 [1]，分属不同顶层分支；`nextSlot_create_other` 保证
+  一分支步进不改另一分支的指定槽位与配额）。在 q₁ 已步进、q₂ 仍被
+  指定的可达不变态，棘轮引理给 bound ≥ L₁ - 1，Room 要求
+  L₂ > L₁ + s₂；反序对称要求 L₁ > L₂ + s₁；s ≥ 0 故不可兼得。
+  roomCounts 调度只覆盖一条固定指派序，而
+  `exists_chain_to_complete_of_room` 要求 Room 在每条 AnyStep 可达链
+  上成立——缺口在步序纪律，不在算术。候选出路：(i) 调度步链定理：
+  把 AnyStep 限制为按固定枚举（如 BFS 指派序）取指定位置的调度步，
+  只对调度链证 Room 与 Φ-下降，roomCounts 沿该枚举直接适用；
+  (ii) 生长树 (A)：树随对局生长，新位置得新计数——设计裁定 (E)
+  已暂缓 (A)；(iii) 单顶层组树：后继位置全序，调度可直接用，但装
+  不下 γ=3 的三和项结构，非可行选项。**决定点：需设计裁定选 (i)
+  还是 (ii) 后再推进组装接线；在此之前不把调度硬接到 levelThree
+  表上。**本轮已按报告纪律 (b) 上报。
+
 ## 当前状态（2026-12-06 早上）
 
 - **砖 7 第三块·组装接线 (3) 之 bound 演化（本轮，PC 验证）**：
@@ -31,6 +63,8 @@
   态的 `Room`（需"已调度树"不变量：每已建父节点的子节点数为其指派
   序调度数、bound 为调度 bound；叶步终值扁平是该不变量的一部分）。
   房间仍是砖 7 第三块唯一剩余阻塞，但 bound 一半已落地。
+  （2026-12-06 早上续：此路已被证不可行——固定树下每可达态的 Room
+  不可实现，见上节阻塞注记与决定点。）
 
 ## 当前状态（2026-12-06 凌晨）
 
