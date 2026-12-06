@@ -3,6 +3,51 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 10:08 轮，砖 7 第三块·指定位置秩 (a) 前半，PC 验证通过，已推送）
+
+- **指定位置即 lex 首未建树位置（本轮，PC 验证）**：`Erdos592/Realize.lean`
+  新增 `DesignatedRank` 节——`WTree.lt_children_length_of_atPath_snoc`
+  （持节点的子槽在子节点数内）／`BuildState.designated_lexMin_created`
+  （指定位置是 lex 首未建树位置：任一 lex 更小的树位置皆已建；对
+  `r.sum + r.length` 作强归纳：父未建则对父递归、父已建则比
+  `nextSlot` 与槽下标——槽在次槽内则已建、槽等于次槽则该位置在
+  pending 中与指定极小性矛盾、槽在次槽上则对次槽处兄弟递归）／
+  `BuildState.lexMin_uncreated_pending`（反向：lex 极小未建树位置在
+  pending 中——父已建、早兄弟已建，故槽即父次槽，父配额为正）／
+  `BuildState.designated_of_lexMin_uncreated`（反向：lex 极小未建树位置
+  即指定位置）。**路线注记**：上轮下一步 (a) 曾写需
+  `designated_of_last_pos`／`designated_of_deepest` 与 `ChainInv`
+  的维持；本轮改走直接路线——仅用 `IsDesignated`＋`TreeLinked`＋
+  `PrefixClosed` 证出 lex 首刻画，不动 `IterState`（不加"最后建节点"
+  字段、不改 `Inv`），`ChainInv` 本轮未用。**证明纠错**：初稿把兄弟／
+  父亲情形的归纳假设误写成直接证目标——归纳假设给出的是兄弟／父亲
+  "已建"，与 `nextSlot_not_mem`／情形假设矛盾，故两情形皆为
+  `exfalso` 不可能情形，已修正；VM 单文件检查三轮报错均在此处。
+- **创建 lex 下闭（本轮，PC 验证）**：新定义 `IterState.LexClosed`
+  （创建集在树位置上 lex 下闭：已建树位置的 lex 更小树位置皆已建）＋
+  `BuildState.lexClosed_create`（建指定位置保持下闭：新位置是 lex
+  首未建位置）／`IterState.lexClosed_step`／`lexClosed_leafStep`／
+  `lexClosed_anyStep`（任一步保持下闭）／`IterState.lexClosed_initial`
+  （初始态下闭：仅根已建，根是 lex 最小）。`Audit.lean` 补 10 条新声明
+  （614 → 624 条）。本轮验证（PC）：`lake build` 全绿（1101 jobs，
+  仅既有 linter 警告）；`lake env lean Audit.lean` 624 条声明、0 sorryAx：
+  511 条恰为 [propext, Classical.choice, Quot.sound]、66 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、21 条零公理；新 10 条
+  皆在三条标准公理或其子集内（9 条恰为三条，`lt_children_length_of_atPath_snoc`
+  为 [propext, Quot.sound]）。VM 预检亦绿（`lake build Erdos592.Realize`
+  948 jobs）。提交 bcebdbd 已按验完再推流程推送到 GitHub。
+  执行注记：本轮 PC 的 git 输出触发一次执行风险拦下（纯 git stdout，无指令
+  内容），经核对为误报后按既定流程继续。
+  **下一步（调度 oracle 的兑现，(a) 后半＋(b)＋(c)）**：(a) 秩计数——
+  指定后继位置即 lex 序中第 `i` 个后继位置，`i` 为已建后继位置数：
+  需固定树的后继位置 lex 枚举＋沿链的计数（`LexClosed` 给下闭性，
+  枚举表待建）；(b) `SchedTree` 构造——按 lex 序造 `levelThree` 表，
+  使第 `i` 个后继位置的子节点数恰为 `roomCounts[i]`、表界和恰为
+  `ss[i]`，叶终值扁平 ≤ 初始 bound；(c) oracle 组装——后继步经
+  `step_bound_scheduled` 进下标、叶步经 `leafStep_bound_eq_of_le`
+  留下标，`LexClosed` 须随 `SchedInv` 一起穿过 oracle（初始态已证，
+  步保持已证）。本轮未达报告纪律 (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 09:21，砖 7 第三块·调度步链定理框架，PC 验证通过，已推送）
 
 - **调度步链定理框架（本轮，VM 预检绿，待 PC 验证）**：按设计裁定 (F)
