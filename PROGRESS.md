@@ -12,6 +12,49 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 18:08 轮，砖 7 第三块·(T3) schedTab，VM 预检绿）
+
+- **(T3) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedTab` 节（12 条新声明）——调度表落地，`SchedInv`
+  表分量兑现：
+  - `schedDatum`（给定节点／标号／表和的 `FocusData`：pos 即节点
+    本身，`moves₁`＋`d₁ = s` 扛整和，第二局沉默，`Fi = Fj = ∅`）
+    ＋ `schedDatum_boundA`（`= s`）／`_boundB`（`= 0`）／`_legal`／
+    `_pos`／`_label`。
+  - `schedTab`（根给零和 datum；`[0]` 给 `ss[0]`；`[0, j]` 给
+    `ss[1 + j]`；其余 `none`）＋ `schedTab_root`／`_zero`／`_pair`
+    （逐点取值等式）。
+  - 主定理 `schedTab_spec`（Inv 口径：调度树任一非叶位置皆有
+    合法 datum，pos 即节点、标号即节点标号——经
+    `label_ne_zero_isSucc_of_memW_three`＋`schedTree_succPositions`
+    分三情形）。
+  - 桥引理 `schedTab_schedInv_table`（`SchedInv` 表分量：指定后继
+    位置的秩为 `i` 时，子节点数恰为 `roomCounts[i]`、表和恰为
+    `ss[i]`；秩由链外供给，经 `designated_succRank`＋链的下标账
+    接线）。
+  **本轮验证（VM 预检）**：`lake build` 全绿；
+  `lake env lean Audit.lean` 692 条声明、0 sorryAx：556 条恰为
+  [propext, Classical.choice, Quot.sound]、85 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条零公理；
+  新 12 条皆在三条标准公理或其子集内（6 条恰为三条，6 条
+  [propext, Quot.sound]）。PC 验证待复验后推送。
+  **证明纠错**：`norm_num` 不在本文件导入闭包内（全仓仅
+  Bridge.lean 用过）——标号界改 `⟨by decide, by decide⟩`；
+  `List.getElem?` 点记法在此工具链不存在，改 `[i]?` 记法；
+  `succPositions` 的像成员给 `[0, j] = q`（函数值＝位置），
+  `[0, j]` 分支的重写须在假设上反向（`rw [← h] at
+  hrank/hatT/hFtab`），而 `[0]` 分支的 `q = [0]` 方向相反。
+  **下一步（(c) oracle 组装）**：调度 oracle：沿链维持下标
+  `i = createdSuccCount`（后继步＋1、叶步不变，经
+  `createdSuccCount_create`／`_of_notSucc`），指定位置经
+  `designated_succRank` 取秩、`schedTab_schedInv_table` 取表分量、
+  `schedInv_roomAtDesignated` 取 room；后继步经
+  `step_bound_scheduled` 进下标、叶步经 `leafStep_bound_le_of_le`
+  留下标（叶值上界已由 (T2) 供给；叶步时下标恰为 `j+2` 这一事实待
+  与 `designated_succRank`＋`succRank_pair` 接线），`LexClosed`
+  随 `SchedInv` 穿过；初始态的 `Inv` 表分量由 `schedTab_spec`
+  供给。本轮未达报告纪律 (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 17:08 轮，砖 7 第三块·(T2) 叶值上界，PC 验证通过，已推送）
 
 - **(T2) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`

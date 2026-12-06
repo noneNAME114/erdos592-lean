@@ -803,3 +803,15 @@ import Erdos592.Realize
 #print axioms Erdos592.schedTree_leafValue_lt
 #print axioms Erdos592.schedTree_leafValue_lt_schedBound
 #print axioms Erdos592.schedTree_leafTerminal_lt_schedBound
+#print axioms Erdos592.schedDatum
+#print axioms Erdos592.schedDatum_boundA
+#print axioms Erdos592.schedDatum_boundB
+#print axioms Erdos592.schedDatum_legal
+#print axioms Erdos592.schedDatum_pos
+#print axioms Erdos592.schedDatum_label
+#print axioms Erdos592.schedTab
+#print axioms Erdos592.schedTab_root
+#print axioms Erdos592.schedTab_zero
+#print axioms Erdos592.schedTab_pair
+#print axioms Erdos592.schedTab_spec
+#print axioms Erdos592.schedTab_schedInv_table

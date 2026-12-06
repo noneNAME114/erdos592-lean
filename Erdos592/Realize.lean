@@ -2554,4 +2554,224 @@ theorem schedTree_leafTerminal_lt_schedBound {B : ℕ} {s₀ : ℕ} {ss' : List 
 
 end SchedLeafValues
 
+section SchedTab
+
+/-- The table datum at a scheduled successor position: the node `n`
+itself as the focus position (slot `0`), the node's label, the whole
+scheduled table-bound sum `s` carried as the first game's demand
+(`moves₁`, `d₁ = s`) with the second game silent, and no forced sets
+or outstanding declarations — so legality is immediate (`∅ ≤ s`,
+`∅ ≤ 0`) and the bound sum is exactly `s`. -/
+def schedDatum (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3) (s : ℕ) :
+    FocusData where
+  pos := (n, 0)
+  label := lbl
+  hlabel := h
+  moves₁ := true
+  moves₂ := false
+  d₁ := s
+  d₂ := 0
+  gSucc₁ := false
+  gSucc₂ := false
+  Fi := ∅
+  Fj := ∅
+  decl₁ := none
+  decl₂ := none
+
+theorem schedDatum_boundA (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) : (schedDatum n lbl h s).boundA = s := rfl
+
+theorem schedDatum_boundB (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) : (schedDatum n lbl h s).boundB = 0 := rfl
+
+theorem schedDatum_legal (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) : (schedDatum n lbl h s).Legal := by
+  simp [schedDatum, FocusData.Legal, FocusData.boundA, FocusData.boundB]
+
+theorem schedDatum_pos (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) : (schedDatum n lbl h s).pos.1 = n := rfl
+
+theorem schedDatum_label (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) : (schedDatum n lbl h s).label = lbl := rfl
+
+/-- The scheduled table: the datum at each successor position of the
+scheduled tree, and `none` elsewhere. The root carries the zero sum
+(it is never stepped — its child count is fixed by the top-level
+group count — but the invariant's table component asks for a datum
+at every non-leaf position, root included); `[0]` carries the first
+table-bound sum `ss[0]`; `[0, j]` carries `ss[1 + j]`, the sum at its
+rank. Everywhere else the table is empty, so a state whose table is
+`schedTab` satisfies the invariant's table component exactly at the
+scheduled tree's successor positions. -/
+def schedTab (B : ℕ) (ss : List ℕ) : DataTable
+  | [] => some (schedDatum (schedTree B ss) 3 ⟨by decide, by decide⟩ 0)
+  | [0] => (ss[0]?).map
+      (schedDatum (levelTwo (schedLeafLists (roomCounts B ss))) 2
+        ⟨by decide, by decide⟩)
+  | [0, j] => ((schedLeafLists (roomCounts B ss))[j]?).bind fun ns =>
+      (ss[1 + j]?).map
+        (schedDatum (levelOne ns) 1 ⟨by decide, by decide⟩)
+  | _ => none
+
+theorem schedTab_root (B : ℕ) (ss : List ℕ) :
+    schedTab B ss [] =
+      some (schedDatum (schedTree B ss) 3 ⟨by decide, by decide⟩ 0) := rfl
+
+theorem schedTab_zero {B : ℕ} {ss : List ℕ} (h0 : 0 < ss.length) :
+    schedTab B ss [0] =
+      some (schedDatum (levelTwo (schedLeafLists (roomCounts B ss))) 2
+        ⟨by decide, by decide⟩ ss[0]) := by
+  simp [schedTab, List.getElem?_eq_getElem h0]
+
+theorem schedTab_pair {B : ℕ} {ss : List ℕ} {j : ℕ}
+    (hj : j < (schedLeafLists (roomCounts B ss)).length)
+    (h1 : 1 + j < ss.length) :
+    schedTab B ss [0, j] =
+      some (schedDatum (levelOne ((schedLeafLists (roomCounts B ss))[j]'hj)) 1
+        ⟨by decide, by decide⟩ ss[1 + j]) := by
+  simp [schedTab, List.getElem?_eq_getElem hj, List.getElem?_eq_getElem h1]
+
+/-- (T3) The scheduled table meets the invariant's table component at
+every non-leaf position of the scheduled tree: the datum is legal,
+its focus position is the node itself, and its label is the node's
+label. The three cases are the root, the level-two node, and the
+level-one nodes — exactly the successor positions. -/
+theorem schedTab_spec {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {q : List ℕ} {nq : WTree.{0}}
+    (hat : (schedTree B (s₀ :: ss')).atPath q = some nq) (h0 : nq.label ≠ 0) :
+    ∃ F, schedTab B (s₀ :: ss') q = some F ∧ F.Legal ∧ F.pos.1 = nq ∧
+      (F.label : Ordinal) = nq.label := by
+  have hmemW : MemW fund 3 (schedTree B (s₀ :: ss')) := schedTree_memW hlen
+  have hsucc : ∃ β, nq.label = β + 1 :=
+    WTree.label_ne_zero_isSucc_of_memW_three hfund hmemW hat h0
+  have hqmem : q ∈ (schedTree B (s₀ :: ss')).succPositions :=
+    WTree.mem_succPositions.mpr ⟨nq, hat, hsucc⟩
+  rw [schedTree_succPositions] at hqmem
+  simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hqmem
+  rcases hqmem with rfl | rfl | ⟨j, hj, rfl⟩
+  · refine ⟨schedDatum (schedTree B (s₀ :: ss')) 3 ⟨by decide, by decide⟩ 0,
+      schedTab_root B (s₀ :: ss'), schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq = schedTree B (s₀ :: ss') := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq = schedTree B (s₀ :: ss') := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      show ((3 : ℕ) : Ordinal.{0}) =
+        (levelThree [schedLeafLists (roomCounts B (s₀ :: ss'))]).label
+      rw [label_levelThree]
+      norm_cast
+  · have h0len : 0 < (s₀ :: ss').length := by simp
+    rw [schedTab_zero h0len]
+    refine ⟨schedDatum (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))) 2
+        ⟨by decide, by decide⟩ (s₀ :: ss')[0],
+      rfl, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq = levelTwo (schedLeafLists (roomCounts B (s₀ :: ss'))) := by
+        rw [schedTree_atPath_zero] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq = levelTwo (schedLeafLists (roomCounts B (s₀ :: ss'))) := by
+        rw [schedTree_atPath_zero] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      exact_mod_cast (label_levelTwo _).symm
+  · have h1 : 1 + j < (s₀ :: ss').length := by
+      have hGslen := schedTree_leafLists_length hlen
+      have hlen2 : (s₀ :: ss').length = ss'.length + 1 := rfl
+      omega
+    rw [schedTab_pair hj h1]
+    refine ⟨schedDatum
+        (levelOne ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)) 1
+        ⟨by decide, by decide⟩ (s₀ :: ss')[1 + j],
+      rfl, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq =
+        levelOne ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj) := by
+        rw [schedTree_atPath_pair B (s₀ :: ss') hj] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq =
+        levelOne ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj) := by
+        rw [schedTree_atPath_pair B (s₀ :: ss') hj] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      exact_mod_cast (label_levelOne _).symm
+
+/-- (T3) The scheduled table discharges the table component of the
+scheduled invariant at the designated position: the designated
+successor node has exactly the scheduled child count at its rank,
+and its table datum's bounds sum to the scheduled table-bound sum
+at that rank. The rank is supplied from the outside — the chain
+maintains it as the created successor count, via
+`IterState.designated_succRank` — this lemma is the pure
+tree-plus-table content. -/
+theorem schedTab_schedInv_table {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {G : IterState} (htab : G.tab = schedTab B (s₀ :: ss'))
+    (htree : G.region.tree = schedTree B (s₀ :: ss'))
+    {i : ℕ} (hi : i < (s₀ :: ss').length)
+    {p : List ℕ} {F : FocusData} {nq : WTree.{0}}
+    (_hp : p ∈ G.build.created) (_hqpos : 0 < G.build.quota p)
+    (_hqdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
+    (hFtab : G.tab (p ++ [G.build.nextSlot p]) = some F) (_hF : F.Legal)
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (hnq0 : nq.label ≠ 0)
+    (hrank : (schedTree B (s₀ :: ss')).succRank (p ++ [G.build.nextSlot p]) = i) :
+    nq.children.length = (roomCounts B (s₀ :: ss'))[i]'(roomCounts_lt_length hi) ∧
+      (s₀ :: ss')[i]'hi = F.boundA + F.boundB := by
+  have hatT : (schedTree B (s₀ :: ss')).atPath (p ++ [G.build.nextSlot p]) =
+      some nq := by
+    rw [← htree]; exact hat
+  have hsucc : ∃ β, nq.label = β + 1 :=
+    WTree.label_ne_zero_isSucc_of_memW_three G.hfund
+      (by rw [← htree]; exact G.htree) hatT hnq0
+  have hqmem : (p ++ [G.build.nextSlot p]) ∈
+      (schedTree B (s₀ :: ss')).succPositions :=
+    WTree.mem_succPositions.mpr ⟨nq, hatT, hsucc⟩
+  rw [schedTree_succPositions] at hqmem
+  simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hqmem
+  have hqne : p ++ [G.build.nextSlot p] ≠ [] := by simp
+  rcases hqmem with h | h | ⟨j, hj, h⟩
+  · exact absurd h hqne
+  · have hr0 : (schedTree B (s₀ :: ss')).succRank [0] = i := by
+      rw [← h]; exact hrank
+    rw [schedTree_succRank_zero] at hr0
+    have hi0 : i = 0 := hr0.symm
+    subst hi0
+    have hat0 : (schedTree B (s₀ :: ss')).atPath [0] = some nq := by
+      rw [← h]; exact hatT
+    have hFtab0 : schedTab B (s₀ :: ss') [0] = some F := by
+      rw [← htab, ← h]; exact hFtab
+    rw [schedTab_zero (show 0 < (s₀ :: ss').length by simp)] at hFtab0
+    have hFeq : F = schedDatum
+        (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))) 2
+        ⟨by decide, by decide⟩ (s₀ :: ss')[0] :=
+      (Option.some.inj hFtab0).symm
+    refine ⟨schedTree_children_length_zero hlen hat0, ?_⟩
+    rw [hFeq, schedDatum_boundA, schedDatum_boundB]
+    simp
+  · have hr1 : (schedTree B (s₀ :: ss')).succRank [0, j] = i := by
+      rw [← h] at hrank; exact hrank
+    rw [schedTree_succRank_pair B (s₀ :: ss') hj] at hr1
+    subst hr1
+    have hat1 : (schedTree B (s₀ :: ss')).atPath [0, j] = some nq := by
+      rw [← h] at hatT; exact hatT
+    have hFtab1 : schedTab B (s₀ :: ss') [0, j] = some F := by
+      rw [← h, htab] at hFtab; exact hFtab
+    rw [schedTab_pair hj hi] at hFtab1
+    have hFeq : F = schedDatum
+        (levelOne ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)) 1
+        ⟨by decide, by decide⟩ (s₀ :: ss')[1 + j] :=
+      (Option.some.inj hFtab1).symm
+    have hi' : 1 + j < (roomCounts B (s₀ :: ss')).length := by
+      rw [roomCounts_length]; exact hi
+    refine ⟨schedTree_children_length_pair hlen hj hi' hat1, ?_⟩
+    rw [hFeq, schedDatum_boundA, schedDatum_boundB]
+    simp
+
+end SchedTab
+
 end Erdos592
