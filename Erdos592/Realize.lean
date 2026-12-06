@@ -59,7 +59,14 @@ relativised), the scheduled invariant (`IterState.SchedInv`) discharges
 it, and the scheduled-chain completion theorem is proved conditionally
 on a schedule oracle — the oracle's discharge (schedule preservation
 along steps, from the tree built to the schedule and the flat leaf
-values) is the remaining assembly work (3) (see `PROGRESS.md`).
+values) is the remaining assembly work (3) (see `PROGRESS.md`). The
+`DesignatedRank` section starts that discharge at part (a): the
+designated position is the lex-first uncreated tree position
+(`BuildState.designated_lexMin_created`, both directions), and
+creation is lex-downward-closed among tree positions
+(`IterState.LexClosed`, initial and preserved by either step) — so
+successor positions are created in lex order and the schedule rank is
+the number of created successor positions.
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -1119,5 +1126,273 @@ theorem IterState.exists_chain_to_complete_of_sched
   IterState.exists_chain_to_complete_sched_aux oracle G.play.phi G hG i hsched rfl
 
 end ScheduledChain
+
+section DesignatedRank
+
+/-- A child slot that holds a node lies below the node's successor
+count: the `atPath` computation only succeeds at in-range slots. -/
+theorem WTree.lt_children_length_of_atPath_snoc {T : WTree.{0}} {p : List ℕ}
+    {k : ℕ} {np nq : WTree.{0}} (hp : T.atPath p = some np)
+    (hq : T.atPath (p ++ [k]) = some nq) : k < np.children.length := by
+  induction p generalizing T with
+  | nil =>
+    rw [WTree.atPath_nil] at hp
+    obtain rfl : T = np := Option.some.inj hp
+    simp only [List.nil_append] at hq
+    rw [WTree.atPath_cons, bind_eq_some] at hq
+    obtain ⟨c, hc, -⟩ := hq
+    have hne : T.children[k]? ≠ none := by rw [hc]; simp
+    exact Nat.lt_of_not_ge (fun h => hne (List.getElem?_eq_none_iff.mpr h))
+  | cons a p ih =>
+    rw [List.cons_append] at hq
+    rw [WTree.atPath_cons, bind_eq_some] at hp hq
+    obtain ⟨c₁, hc₁, hcp⟩ := hp
+    obtain ⟨c₂, hc₂, hcq⟩ := hq
+    rw [hc₁] at hc₂
+    obtain rfl : c₁ = c₂ := Option.some.inj hc₂
+    exact ih hcp hcq
+
+/-- The designated position is the lex-first uncreated tree position:
+every tree position lex-smaller than the designated position is
+already created. The proof is a strong induction on the measure
+`r.sum + r.length`: the parent of an uncreated position is either
+uncreated (a strict prefix, smaller measure) or created — and then
+the position's slot either lies below its parent's next slot (already
+created), equals it (the position is pending, contradicting the
+designated position's lex-minimality), or lies above it (recurse on
+the earlier sibling at the parent's next slot, same length but a
+smaller last index). The tree linkage is what keeps the pending case
+honest: the node's successor count is quota plus next slot, so the
+slot equal to the next slot has positive quota behind it. -/
+theorem BuildState.designated_lexMin_created {S : BuildState} {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    (hpre : S.PrefixClosed)
+    {q : List ℕ} (hq : S.IsDesignated q) :
+    ∀ r : List ℕ, (∃ n, T.atPath r = some n) → PosLt r q →
+      r ∈ S.created := by
+  have key : ∀ m : ℕ, ∀ r : List ℕ, r.sum + r.length = m →
+      (∃ n, T.atPath r = some n) → PosLt r q → r ∈ S.created := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | _ m ih =>
+      intro r hrmeas hat hrlt
+      by_cases hr0 : r = []
+      · subst hr0
+        obtain ⟨p₀, hp₀, -, -⟩ := BuildState.mem_pending.mp hq.1
+        exact hpre p₀ hp₀ [] List.nil_prefix
+      · obtain ⟨p, k, rfl⟩ : ∃ p k, r = p ++ [k] :=
+          ⟨r.dropLast, r.getLast hr0, (List.dropLast_append_getLast hr0).symm⟩
+        obtain ⟨n, hatn⟩ := hat
+        have hpre2 : (T.atPath p).isSome :=
+          WTree.atPath_some_of_prefix (p := p) (q := p ++ [k]) ⟨[k], rfl⟩
+            (Option.isSome_iff_exists.mpr ⟨n, hatn⟩)
+        obtain ⟨np, hatp⟩ := Option.isSome_iff_exists.mp hpre2
+        have hk : k < np.children.length :=
+          WTree.lt_children_length_of_atPath_snoc hatp hatn
+        have hsum : (p ++ [k]).sum = p.sum + k := by simp [List.sum_append]
+        have hlen : (p ++ [k]).length = p.length + 1 := by simp
+        by_cases hpc : p ∈ S.created
+        · rcases lt_trichotomy (S.nextSlot p) k with hlt | heq | hgt
+          · -- The earlier sibling is an uncreated tree position
+            -- lex-smaller than `q`, so the induction hypothesis
+            -- contradicts `nextSlot_not_mem`: this case is impossible.
+            exfalso
+            obtain ⟨nq, hatq⟩ := WTree.atPath_snoc_some_of_lt (k := S.nextSlot p)
+              hatp (by omega)
+            have hlt2 : PosLt (p ++ [S.nextSlot p]) (p ++ [k]) :=
+              posLt_append_cons_of_lt hlt [] []
+            have hltq : PosLt (p ++ [S.nextSlot p]) q :=
+              posLt_trans hlt2 hrlt
+            have hmeas : (p ++ [S.nextSlot p]).sum +
+                (p ++ [S.nextSlot p]).length < m := by
+              have hs2 : (p ++ [S.nextSlot p]).sum =
+                  p.sum + S.nextSlot p := by simp [List.sum_append]
+              have hl2 : (p ++ [S.nextSlot p]).length = p.length + 1 := by simp
+              omega
+            exact S.nextSlot_not_mem p
+              (ih _ hmeas (p ++ [S.nextSlot p]) rfl ⟨nq, hatq⟩ hltq)
+          · exfalso
+            obtain ⟨np', hatp', hlen2⟩ := hlink p hpc
+            have hnp : np = np' := Option.some.inj (hatp.symm.trans hatp')
+            subst hnp
+            have hqpos : 0 < S.quota p := by omega
+            have hpend : p ++ [k] ∈ S.pending := by
+              rw [BuildState.mem_pending]
+              exact ⟨p, hpc, hqpos, by rw [heq]⟩
+            rcases hq.2 _ hpend with h | h
+            · subst h
+              exact posLt_irrefl _ hrlt
+            · exact posLt_irrefl _ (posLt_trans h hrlt)
+          · exact S.nextSlot_mem_of_lt p hgt
+        · -- The parent is an uncreated tree position lex-smaller
+          -- than `q`, so the induction hypothesis contradicts the
+          -- case hypothesis: this case is impossible.
+          exfalso
+          have hltp : PosLt p (p ++ [k]) :=
+            posLt_of_strictPrefix ⟨[k], rfl⟩ (by
+              intro hcon
+              have h2 := congrArg List.length hcon
+              simp only [List.length_append, List.length_singleton] at h2
+              omega)
+          have hltq : PosLt p q := posLt_trans hltp hrlt
+          have hmeas : p.sum + p.length < m := by omega
+          exact hpc (ih _ hmeas p rfl ⟨np, hatp⟩ hltq)
+  exact fun r hat hrlt => key _ r rfl hat hrlt
+
+/-- The frontier: a lex-minimal uncreated tree position is pending.
+Its parent is created (a strict prefix, hence lex-smaller), its
+earlier siblings are created (lex-smaller still), so its slot is
+exactly its parent's next slot, and its parent has positive quota
+(the tree gives the slot a child). -/
+theorem BuildState.lexMin_uncreated_pending {S : BuildState} {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    {p : List ℕ} {k : ℕ}
+    (hat : ∃ n, T.atPath (p ++ [k]) = some n)
+    (hu : p ++ [k] ∉ S.created)
+    (hmin : ∀ r : List ℕ, (∃ n, T.atPath r = some n) →
+      PosLt r (p ++ [k]) → r ∈ S.created) :
+    p ++ [k] ∈ S.pending := by
+  obtain ⟨n, hatn⟩ := hat
+  have hpre2 : (T.atPath p).isSome :=
+    WTree.atPath_some_of_prefix (p := p) (q := p ++ [k]) ⟨[k], rfl⟩
+      (Option.isSome_iff_exists.mpr ⟨n, hatn⟩)
+  obtain ⟨np, hatp⟩ := Option.isSome_iff_exists.mp hpre2
+  have hltp : PosLt p (p ++ [k]) :=
+    posLt_of_strictPrefix ⟨[k], rfl⟩ (by
+      intro hcon
+      have h2 := congrArg List.length hcon
+      simp only [List.length_append, List.length_singleton] at h2
+      omega)
+  have hpcreated : p ∈ S.created := hmin p ⟨np, hatp⟩ hltp
+  have hk : k < np.children.length :=
+    WTree.lt_children_length_of_atPath_snoc hatp hatn
+  obtain ⟨np', hatp', hlen⟩ := hlink p hpcreated
+  have hnp : np = np' := Option.some.inj (hatp.symm.trans hatp')
+  subst hnp
+  have hns : S.nextSlot p = k := by
+    apply le_antisymm
+    · by_contra hlt
+      push Not at hlt
+      exact hu (S.nextSlot_mem_of_lt p hlt)
+    · by_contra hlt
+      push Not at hlt
+      have hpos : ∃ nq, T.atPath (p ++ [S.nextSlot p]) = some nq :=
+        WTree.atPath_snoc_some_of_lt hatp (by omega)
+      have hlt2 : PosLt (p ++ [S.nextSlot p]) (p ++ [k]) :=
+        posLt_append_cons_of_lt hlt [] []
+      exact S.nextSlot_not_mem p (hmin _ hpos hlt2)
+  have hq : 0 < S.quota p := by omega
+  rw [BuildState.mem_pending]
+  exact ⟨p, hpcreated, hq, by rw [hns]⟩
+
+/-- Conversely, a lex-minimal uncreated tree position is designated:
+it is pending by the frontier lemma, and it is lex-first among
+pending positions — any other pending position is an uncreated tree
+position, so it cannot precede it (its predecessors are all
+created). -/
+theorem BuildState.designated_of_lexMin_uncreated {S : BuildState}
+    {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    {p : List ℕ} {k : ℕ}
+    (hat : ∃ n, T.atPath (p ++ [k]) = some n)
+    (hu : p ++ [k] ∉ S.created)
+    (hmin : ∀ r : List ℕ, (∃ n, T.atPath r = some n) →
+      PosLt r (p ++ [k]) → r ∈ S.created) :
+    S.IsDesignated (p ++ [k]) := by
+  have hpend : p ++ [k] ∈ S.pending :=
+    BuildState.lexMin_uncreated_pending hlink hat hu hmin
+  refine ⟨hpend, fun r hr => ?_⟩
+  rcases posLt_trichotomy (p ++ [k]) r with h | h | h
+  · exact Or.inr h
+  · exact Or.inl h
+  · exfalso
+    obtain ⟨p', hp', hq', rfl⟩ := BuildState.mem_pending.mp hr
+    obtain ⟨np, hatp, hlen⟩ := hlink p' hp'
+    have hlt : S.nextSlot p' < np.children.length := by omega
+    obtain ⟨nr, hatr⟩ := WTree.atPath_snoc_some_of_lt hatp hlt
+    exact S.nextSlot_not_mem p' (hmin _ ⟨nr, hatr⟩ h)
+
+/-- Creation is lex-downward-closed among tree positions: a created
+tree position's lex-smaller tree positions are created too. The
+designated position is the lex-first uncreated tree position
+(`BuildState.designated_lexMin_created` /
+`BuildState.designated_of_lexMin_uncreated`), so each step creates
+exactly the lex-first uncreated position and the closure is
+preserved — this is the invariant that makes the schedule rank
+well-defined: successor positions are created in lex order, so the
+number of created successor positions is the rank of the next
+designated successor position. -/
+def IterState.LexClosed (G : IterState) : Prop :=
+  ∀ r s : List ℕ, (∃ n, G.region.tree.atPath r = some n) →
+    (∃ n, G.region.tree.atPath s = some n) → PosLt r s →
+    s ∈ G.build.created → r ∈ G.build.created
+
+/-- Creating the designated position preserves lex-closure, at the
+build-state level (the tree is fixed): the new position is the
+lex-first uncreated tree position, so every lex-smaller tree
+position is already created. -/
+theorem BuildState.lexClosed_create {S : BuildState} {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    (hpre : S.PrefixClosed)
+    (hclosed : ∀ r s : List ℕ, (∃ n, T.atPath r = some n) →
+      (∃ n, T.atPath s = some n) → PosLt r s → s ∈ S.created →
+      r ∈ S.created)
+    {p : List ℕ} {qq : ℕ}
+    (hdes : S.IsDesignated (p ++ [S.nextSlot p])) :
+    ∀ r s : List ℕ, (∃ n, T.atPath r = some n) →
+      (∃ n, T.atPath s = some n) → PosLt r s →
+      s ∈ (S.create p (p ++ [S.nextSlot p]) qq).created →
+      r ∈ (S.create p (p ++ [S.nextSlot p]) qq).created := by
+  intro r s hr hs hlt hs2
+  rw [BuildState.create_mem_created] at hs2 ⊢
+  rcases hs2 with rfl | hs2
+  · exact Or.inr (BuildState.designated_lexMin_created hlink hpre hdes r hr hlt)
+  · exact Or.inr (hclosed r s hr hs hlt hs2)
+
+/-- A focus step preserves lex-closure. -/
+theorem IterState.lexClosed_step {G G₂ : IterState} (hlink : G.TreeLinked)
+    (hpre : G.build.PrefixClosed) (hclosed : G.LexClosed)
+    (hstep : IterState.Step G G₂) : G₂.LexClosed := by
+  obtain ⟨p, F, Tp, nq, Xi, Xj, -, -, hdes, -, -, -, -, -, -, -, -, -, -, rfl⟩ :=
+    hstep
+  exact BuildState.lexClosed_create hlink hpre hclosed hdes
+
+/-- A leaf step preserves lex-closure. -/
+theorem IterState.lexClosed_leafStep {G G₂ : IterState} (hlink : G.TreeLinked)
+    (hpre : G.build.PrefixClosed) (hclosed : G.LexClosed)
+    (hstep : IterState.LeafStep G G₂) : G₂.LexClosed := by
+  obtain ⟨p, n, nq, -, -, hdes, -, -, rfl⟩ := hstep
+  exact BuildState.lexClosed_create hlink hpre hclosed hdes
+
+/-- Either step preserves lex-closure. -/
+theorem IterState.lexClosed_anyStep {G G₂ : IterState} (hlink : G.TreeLinked)
+    (hpre : G.build.PrefixClosed) (hclosed : G.LexClosed)
+    (hstep : IterState.AnyStep G G₂) : G₂.LexClosed := by
+  rcases hstep with h | h
+  · exact IterState.lexClosed_step hlink hpre hclosed h
+  · exact IterState.lexClosed_leafStep hlink hpre hclosed h
+
+/-- The initial state is lex-closed: only the root is created, and
+nothing precedes the root in the building order. -/
+theorem IterState.lexClosed_initial (T : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
+    (hdata : ∀ q n, T.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) :
+    (IterState.initial T fund hfund hT tab hdata).LexClosed := by
+  intro r s hr hs hlt hsmem
+  have hsmem' : s ∈ ({[]} : Finset (List ℕ)) := hsmem
+  have hs0 : s = [] := Finset.mem_singleton.mp hsmem'
+  subst hs0
+  cases r with
+  | nil => exact absurd hlt (posLt_irrefl [])
+  | cons a t => cases hlt
+
+end DesignatedRank
 
 end Erdos592

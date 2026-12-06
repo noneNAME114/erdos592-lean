@@ -737,3 +737,13 @@ import Erdos592.Realize
 #print axioms Erdos592.IterState.schedInv_roomAtDesignated
 #print axioms Erdos592.IterState.exists_chain_to_complete_sched_aux
 #print axioms Erdos592.IterState.exists_chain_to_complete_of_sched
+#print axioms Erdos592.WTree.lt_children_length_of_atPath_snoc
+#print axioms Erdos592.BuildState.designated_lexMin_created
+#print axioms Erdos592.BuildState.lexMin_uncreated_pending
+#print axioms Erdos592.BuildState.designated_of_lexMin_uncreated
+#print axioms Erdos592.IterState.LexClosed
+#print axioms Erdos592.BuildState.lexClosed_create
+#print axioms Erdos592.IterState.lexClosed_step
+#print axioms Erdos592.IterState.lexClosed_leafStep
+#print axioms Erdos592.IterState.lexClosed_anyStep
+#print axioms Erdos592.IterState.lexClosed_initial
