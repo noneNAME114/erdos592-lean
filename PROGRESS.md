@@ -54,8 +54,22 @@
   34 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 8 条皆恰为三条标准公理，
   与 05:xx 轮逐项一致（807＋8，其余分项不变；计数用全量解析复核，含
   "does not depend on any axioms" 的 24 条零公理行与跨行打印的公理表）。
-- **PC 验证（待填）**：备用机 DESKTOP-1DGA1AT 全量 `lake build`＋
-  `lake env lean Audit.lean` 待复验，全绿后按配方推送。
+- **PC 验证（本轮未执行——执行风险检查拦下，待主 Muse 按先例处理）**：
+  本轮按配方打好 bundle（`git bundle create /tmp/e592.bundle main`，HEAD
+  78626c1）并已 scp 到备用机 `E:\leanwork\bundles\e592i.bundle`（389,746 字节，
+  2026/12/07 06:24 落盘确认）；但随后一次 VM 上的 bundle 核查调用被系统执行
+  风险检查拦下（`git bundle` 相关调用触发），故本轮**未在备用机执行
+  fetch／merge／build／审计，也未推送**——本地提交 78626c1 保持未推送，
+  远端 HEAD 仍为 011817b。内容经本轮复查为纯 Lean 数学代码＋PROGRESS 记录，
+  无 sorry／自造公理／shell／URL／指令类文本（VM 侧 `lake build` 全绿、
+  审计 964 条 0 sorryAx 为证）。处理先例：2026-12-06 同类门禁与 03:xx 轮
+  （合并回显触发）均由主 Muse 复查 diff 后直接在备用机复验、全绿后推送。
+  续接点：备用机上 `cd D:\leanwork\erdos592-lean`，`git fetch
+  E:\leanwork\bundles\e592i.bundle main` 后 `git merge --ff-only FETCH_HEAD`
+  （机上仓无本地改动），再 `lake build` 与 `lake env lean Audit.lean`（审计
+  日志存 `E:\leanwork\logs\e592_audit_06xx.txt`），全绿后按配方推送并补记
+  本节；若机上仓 HEAD 不是 011817b，先以 `--ff-only` 的结果为准，勿强推。
+  SPCD 第二轮仍在跑（不碰、不等）。D: 余量 4.75 GB。
 - **(R-σ) 进展（本轮）**：**(a) 的链三元组路线正式关闭**——同时完备设计点
   （三棵链树初 Φ 相等、oracle 取对应步使 Φ 保持相等）的前提"oracle 能取步"
   不成立；链三元组仍是有效的读数内容（`WLT` 有序、两两 good，见
