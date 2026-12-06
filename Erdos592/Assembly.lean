@@ -42,6 +42,36 @@ What is NOT done here (named open items, to be discharged one by one):
   themselves have to be extracted from the completed state (the
   iteration builds a single labelled tree; the three trees of the
   paper are not yet Lean objects).
+* Design record (2026-12-06 late round, projection-maintenance
+  infrastructure landed): the reading must be σ-TIED, not merely
+  σ-compatible-looking. `CompleteStateReading` quantifies the trees
+  existentially, so any three pairwise-good trees would discharge
+  `hread` formally — but `IsWinningArchitect` then demands `χ = 1` on
+  every such triple, which no `σ` can guarantee for arbitrary `χ`
+  (e.g. three same-`Blk` scheduled trees are pairwise good by
+  `goodPair_of_blk_eq`, yet `χ` may be `0` on their pairs). Such a
+  discharge would make the Architect arm of the dichotomy unprovable
+  and the conditional TSAL-3 useless. So the trees must be the ones
+  the σ-plays build, and the plays must genuinely record the pair
+  games: the required construction is the three-tree simultaneous
+  iteration of the paper (three trees in parallel, each step's
+  Architect moves given by σ-compatible table data, per-pair play
+  maintenance). What this round built, as reusable infrastructure
+  (`Erdos592/WGame.lean`, section `ProjectionMaintenance`;
+  `Erdos592/GameIter.lean`, section `PlaysEmpty`): the two rounds a
+  focus step determines (`FocusStep.roundI` / `roundJ`, fresh above
+  the bound), the leaf round (`leafRound`), the pair index
+  (`pairIdx`, `0 = (0, 1)`, `1 = (0, 2)`, `2 = (1, 2)`), appending a
+  round to one pair play while preserving `H`-bigness and the value
+  bound (`PartialPlay.appendRound` and its API), the fact that the
+  current iteration's plays stay empty along any chain
+  (`IterState.plays_empty_of_chain`), the formal σ-compatibility
+  predicate (`FocusData.SigmaCompatible`), and the one-step
+  σ-following maintenance lemma (`GamePlay.follows_snoc`). NOT yet
+  built: wiring the maintenance into `StrongPlay.extend` /
+  `extendLeaf` (needs the tree index in the state), the three-tree
+  simultaneous state, and the σ-generated table — those are the next
+  steps, in that order.
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -447,6 +477,48 @@ def IsWinningArchitect (fund : Ordinal.{0} → ℕ → Ordinal.{0})
   ∀ (G' : IterState), G'.fund = fund → G'.play.Complete → G'.Inv →
     ∀ T₁ T₂ T₃ : W3Tree fund, CompleteStateReading fund G' σ T₁ T₂ T₃ →
       χ s(T₁, T₂) = 1 ∧ χ s(T₁, T₃) = 1 ∧ χ s(T₂, T₃) = 1
+
+/-- A focus datum is σ-compatible on the two play prefixes: the
+Architect's move in each of the two games through the node is exactly
+the move σ prescribes on that game's play so far. This is the formal
+form of the "σ-compatible focus data" the game layer has so far only
+mentioned in comments (`Erdos592/WGame.lean`,
+`Erdos592/PlayLedger.lean`): the two prefixes are supplied by the
+caller — in the three-tree simultaneous construction they are the two
+pair plays through the tree the datum belongs to (see the file
+header, R-σ). -/
+def FocusData.SigmaCompatible (σ : ArchitectStrategy) (F : FocusData)
+    (p₁ p₂ : GamePlay) : Prop :=
+  (F.moves₁, F.d₁) = σ p₁ ∧ (F.moves₂, F.d₂) = σ p₂
+
+/-- Appending a round whose move is σ's prescription on the play so
+far keeps the play σ-following: earlier rounds keep their witness
+(the prefix taken at their index is unchanged), and the new round is
+σ's move on the whole old play. This is the one-step maintenance
+lemma for the projection plays: a step whose focus data is
+σ-compatible on the current pair prefixes extends each affected pair
+play to a longer σ-following play. -/
+theorem GamePlay.follows_snoc {σ : ArchitectStrategy} {p : GamePlay} {r : GameRound}
+    (hp : GamePlay.Follows σ p) (hr : (r.movesArch, r.d) = σ p) :
+    GamePlay.Follows σ (p ++ [r]) := by
+  intro i hi
+  rw [List.length_append, List.length_singleton] at hi
+  by_cases hlt : i < p.length
+  · have hget : (p ++ [r]).get ⟨i, by omega⟩ = p.get ⟨i, hlt⟩ := by
+      simp only [List.get_eq_getElem]
+      exact List.getElem_append_left hlt
+    have htake : (p ++ [r]).take i = p.take i :=
+      List.take_append_of_le_length hlt.le
+    rw [hget, htake]
+    exact hp i hlt
+  · have heq : i = p.length := by omega
+    subst heq
+    have hget : (p ++ [r]).get ⟨p.length, by omega⟩ = r := by
+      simp
+    have htake : (p ++ [r]).take p.length = p := by
+      rw [List.take_append_of_le_length (le_refl _), List.take_length]
+    rw [hget, htake]
+    exact hr
 
 end Strategy
 

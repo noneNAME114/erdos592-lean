@@ -1346,4 +1346,59 @@ conditional on the room hypothesis alone. -/
 
 end IterStep
 
+section PlaysEmpty
+
+/-- The pair plays are never extended by the current iteration: a
+focus step and a leaf step both carry the strong play's `plays`
+unchanged, so along any chain the plays stay exactly what they were
+at the start. This pins down the current status of the (R-σ) gap
+(see `Erdos592/Assembly.lean`): the `Follows σ` and `IsHBig`
+conjuncts of `CompleteStateReading` are vacuous on the states the
+iteration actually produces, and the reading's content is the tree
+extraction — the plays must be maintained before the reading can be
+σ-tied (projection maintenance, `Erdos592/WGame.lean`). -/
+theorem IterState.plays_empty_of_chain {G G' : IterState}
+    (h : Relation.ReflTransGen IterState.AnyStep G G')
+    (hplay : ∀ k, G.play.play.plays k = [])
+    (hstrong : ∀ k, G.strong.play.plays k = []) :
+    (∀ k, G'.play.play.plays k = []) ∧ (∀ k, G'.strong.play.plays k = []) := by
+  induction h with
+  | refl => exact ⟨hplay, hstrong⟩
+  | tail hchain hstep ih =>
+    obtain ⟨ihplay, ihstrong⟩ := ih
+    rcases hstep with hstep | hstep
+    · obtain ⟨p, F, Tp, nq, Xi, Xj, -, -, -, -, -, -, -, -, -, -, -, -, -, rfl⟩ := hstep
+      exact ⟨fun k => ihstrong k, fun k => ihstrong k⟩
+    · obtain ⟨p, n, nq, -, -, -, -, -, rfl⟩ := hstep
+      exact ⟨fun k => ihstrong k, fun k => ihstrong k⟩
+
+/-- The initial state's plays are empty, on both the play and the
+strong side. -/
+theorem IterState.initial_plays_empty (T : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
+    (hdata : ∀ q n, T.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) :
+    (∀ k, (IterState.initial T fund hfund hT tab hdata).play.play.plays k = []) ∧
+    (∀ k, (IterState.initial T fund hfund hT tab hdata).strong.play.plays k = []) :=
+  ⟨fun _ => rfl, fun _ => rfl⟩
+
+/-- Any state reachable from the initial state has empty pair plays. -/
+theorem IterState.plays_empty_of_initial_chain (T : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) (hT : MemW fund 3 T) (tab : DataTable)
+    (hdata : ∀ q n, T.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    {G' : IterState}
+    (h : Relation.ReflTransGen IterState.AnyStep
+      (IterState.initial T fund hfund hT tab hdata) G') :
+    (∀ k, G'.play.play.plays k = []) ∧ (∀ k, G'.strong.play.plays k = []) :=
+  IterState.plays_empty_of_chain h
+    (IterState.initial_plays_empty T fund hfund hT tab hdata).1
+    (IterState.initial_plays_empty T fund hfund hT tab hdata).2
+
+end PlaysEmpty
+
 end Erdos592

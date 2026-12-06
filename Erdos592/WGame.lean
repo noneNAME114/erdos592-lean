@@ -1490,4 +1490,151 @@ theorem strongPlay_step (S : StrongPlay) (F : FocusData) (hF : F.Legal) :
 
 end StrongInvariant
 
+section ProjectionMaintenance
+
+/-- The pair index: the unordered pair `{a, b}` of tree indices (in
+`Fin 3`) is played as pair number `0 = (0, 1)`, `1 = (0, 2)`,
+`2 = (1, 2)` — the index convention of `CompleteStateReading` in
+`Erdos592/Assembly.lean`. The diagonal is junk (`2`), never used. -/
+def pairIdx (a b : Fin 3) : Fin 3 :=
+  if (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0) then 0
+  else if (a = 0 ∧ b = 2) ∨ (a = 2 ∧ b = 0) then 1
+  else 2
+
+theorem pairIdx_symm (a b : Fin 3) : pairIdx a b = pairIdx b a := by
+  revert a b
+  decide
+
+theorem pairIdx_zero_one : pairIdx 0 1 = 0 := by decide
+
+theorem pairIdx_zero_two : pairIdx 0 2 = 1 := by decide
+
+theorem pairIdx_one_two : pairIdx 1 2 = 2 := by decide
+
+/-- The round of the first game through a focus step: the Architect's
+move `(moves₁, d₁)` from the focus data, the `G`-successor flag, and
+the first `Δ`-label. The cardinality rule is the legality hypothesis. -/
+def FocusStep.roundI {B : ℕ} (S : FocusStep) (h : S.IsLegal B) : GameRound where
+  movesArch := S.data.moves₁
+  d := S.data.d₁
+  gSucc := S.data.gSucc₁
+  Δ := S.label.Δi
+  hcard := h.1
+
+/-- The round of the second game through a focus step. -/
+def FocusStep.roundJ {B : ℕ} (S : FocusStep) (h : S.IsLegal B) : GameRound where
+  movesArch := S.data.moves₂
+  d := S.data.d₂
+  gSucc := S.data.gSucc₂
+  Δ := S.label.Δj
+  hcard := h.2.1
+
+/-- Every value in the first round's `Δ` is fresh above the bound:
+the common maximum exceeds it, and so does every non-maximal value. -/
+theorem FocusStep.roundI_fresh {B : ℕ} (S : FocusStep) (h : S.IsLegal B) :
+    ∀ x ∈ (S.roundI h).Δ, B < x := by
+  obtain ⟨-, -, hmax, hfI, -, -, -, -, -, -⟩ := h
+  intro x hx
+  by_cases hxm : x = S.label.commonMax
+  · rw [hxm]
+    exact hmax
+  · exact hfI x hx hxm
+
+/-- Every value in the second round's `Δ` is fresh above the bound. -/
+theorem FocusStep.roundJ_fresh {B : ℕ} (S : FocusStep) (h : S.IsLegal B) :
+    ∀ x ∈ (S.roundJ h).Δ, B < x := by
+  obtain ⟨-, -, hmax, -, hfJ, -, -, -, -, -⟩ := h
+  intro x hx
+  by_cases hxm : x = S.label.commonMax
+  · rw [hxm]
+    exact hmax
+  · exact hfJ x hx hxm
+
+/-- The round of a leaf step: the Architect does not move, the node is
+not a `G`-successor, and the label is the singleton terminal value.
+Its cardinality is the silent non-successor case of the rule. -/
+def leafRound (n : ℕ) : GameRound where
+  movesArch := false
+  d := 0
+  gSucc := false
+  Δ := {n}
+  hcard := by simp [prescribedCard]
+
+/-- The leaf round's value is fresh exactly when the terminal value
+exceeds the bound. -/
+theorem leafRound_fresh {B n : ℕ} (h : B < n) :
+    ∀ x ∈ (leafRound n).Δ, B < x := by
+  intro x hx
+  have hx' : x = n := by
+    have hmem : x ∈ ({n} : Finset ℕ) := hx
+    exact Finset.mem_singleton.mp hmem
+  rw [hx']
+  exact h
+
+/-- A partial play's recorded values are bounded by `B`: every value
+in every recorded round's `Δ` is `≤ B`. The empty play is bounded by
+any `B`; appending a fresh round raises the bound to the new maximum. -/
+def PartialPlay.Bounded (P : PartialPlay) (B : ℕ) : Prop :=
+  ∀ k, ∀ r ∈ P.plays k, ∀ x ∈ r.Δ, x ≤ B
+
+/-- The empty play is bounded by any bound. -/
+theorem PartialPlay.bounded_empty (B : ℕ) : StrongPlay.empty.play.Bounded B := by
+  intro k r hr
+  simp [StrongPlay.empty] at hr
+
+/-- Append one round to one pair play of a partial play, keeping the
+other two plays untouched. The `H`-bigness proof uses the old bound:
+every earlier value is `≤ B` and every new value is `> B`. -/
+def PartialPlay.appendRound (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k : Fin 3) (r : GameRound) (hfresh : ∀ x ∈ r.Δ, B < x) : PartialPlay where
+  nodes := P.nodes
+  plays := Function.update P.plays k (P.plays k ++ [r])
+  hHBig := by
+    intro j
+    by_cases hjk : j = k
+    · subst j
+      rw [Function.update_self]
+      exact GamePlay.isHBig_snoc (P.hHBig k) (fun r' hr' x hx y hy =>
+        lt_of_le_of_lt (hB k r' hr' x hx) (hfresh y hy))
+    · rw [Function.update_of_ne hjk]
+      exact P.hHBig j
+
+/-- Appending a round does not touch the focalized nodes. -/
+theorem PartialPlay.appendRound_nodes (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k : Fin 3) (r : GameRound) (hfresh : ∀ x ∈ r.Δ, B < x) :
+    (P.appendRound hB k r hfresh).nodes = P.nodes := rfl
+
+/-- The appended play is the old play with the round snoc'd on. -/
+theorem PartialPlay.appendRound_plays_self (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k : Fin 3) (r : GameRound) (hfresh : ∀ x ∈ r.Δ, B < x) :
+    (P.appendRound hB k r hfresh).plays k = P.plays k ++ [r] := by
+  show Function.update P.plays k (P.plays k ++ [r]) k = P.plays k ++ [r]
+  exact Function.update_self _ _ _
+
+/-- The other two plays are untouched by the append. -/
+theorem PartialPlay.appendRound_plays_of_ne (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    {k j : Fin 3} (hjk : j ≠ k) (r : GameRound) (hfresh : ∀ x ∈ r.Δ, B < x) :
+    (P.appendRound hB k r hfresh).plays j = P.plays j := by
+  show Function.update P.plays k (P.plays k ++ [r]) j = P.plays j
+  exact Function.update_of_ne hjk _ _
+
+/-- Appending a fresh round raises the bound to the maximum of the old
+bound and the new round's largest value. -/
+theorem PartialPlay.appendRound_bounded (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k : Fin 3) (r : GameRound) (hfresh : ∀ x ∈ r.Δ, B < x)
+    (hne : r.Δ.Nonempty) :
+    (P.appendRound hB k r hfresh).Bounded (max B (r.Δ.max' hne)) := by
+  intro j r' hr' x hx
+  by_cases hjk : j = k
+  · subst j
+    rw [PartialPlay.appendRound_plays_self] at hr'
+    rw [List.mem_append, List.mem_singleton] at hr'
+    rcases hr' with hr' | rfl
+    · exact le_trans (hB k r' hr' x hx) (Nat.le_max_left _ _)
+    · exact le_trans (Finset.le_max' _ _ hx) (Nat.le_max_right _ _)
+  · rw [PartialPlay.appendRound_plays_of_ne P hB hjk r hfresh] at hr'
+    exact le_trans (hB j r' hr' x hx) (Nat.le_max_left _ _)
+
+end ProjectionMaintenance
+
 end Erdos592
