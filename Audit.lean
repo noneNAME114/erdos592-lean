@@ -791,3 +791,15 @@ import Erdos592.Realize
 #print axioms Erdos592.schedLeafLists_getElem?_length
 #print axioms Erdos592.schedTree_children_length_zero
 #print axioms Erdos592.schedTree_children_length_pair
+#print axioms Erdos592.list_take_succ_sum
+#print axioms Erdos592.roomSums_eq_sum
+#print axioms Erdos592.schedLeafListsGo_getElem?
+#print axioms Erdos592.schedLeafLists_getElem?
+#print axioms Erdos592.schedTree_leafLists_length
+#print axioms Erdos592.schedTree_leafIndex_lt_length
+#print axioms Erdos592.schedLeafLists_getElem_of_schedTree
+#print axioms Erdos592.schedTree_leafValue_eq
+#print axioms Erdos592.schedTree_leafIndex_lt
+#print axioms Erdos592.schedTree_leafValue_lt
+#print axioms Erdos592.schedTree_leafValue_lt_schedBound
+#print axioms Erdos592.schedTree_leafTerminal_lt_schedBound

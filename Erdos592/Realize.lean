@@ -2295,4 +2295,263 @@ theorem schedTree_children_length_pair {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
 
 end SchedTreePositions
 
+section SchedLeafValues
+
+/-- Taking one more element grows the taken sum by that element. -/
+theorem list_take_succ_sum (Ms : List ℕ) (j : ℕ) (hj : j < Ms.length) :
+    (Ms.take (j + 1)).sum = (Ms.take j).sum + Ms[j]'hj := by
+  induction Ms generalizing j with
+  | nil => simp at hj
+  | cons L Ls ih =>
+    cases j with
+    | zero =>
+      show L = 0 + L
+      omega
+    | succ j' =>
+      have hj' : j' < Ls.length := by
+        simp only [List.length_cons] at hj; omega
+      have htake1 : ((L :: Ls).take (j' + 1 + 1)).sum =
+          L + (Ls.take (j' + 1)).sum := rfl
+      have htake2 : ((L :: Ls).take (j' + 1)).sum = L + (Ls.take j').sum := rfl
+      have hget : (L :: Ls)[j' + 1]'hj = Ls[j']'hj' := rfl
+      rw [htake1, htake2, hget, ih j' hj']
+      omega
+
+/-- The running sum before step `i` is the starting bound plus the
+sum of the first `i` counts. -/
+theorem roomSums_eq_sum (B : ℕ) (ss : List ℕ) (i : ℕ) (hi : i < ss.length) :
+    (roomSums B ss)[i]'(roomSums_lt_length hi) =
+      B + ((roomCounts B ss).take i).sum := by
+  induction ss generalizing B i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases i with
+    | zero =>
+      rw [roomSums_cons_zero]
+      simp
+    | succ j =>
+      have hj : j < ss.length := by
+        simp only [List.length_cons] at hi; omega
+      rw [roomSums_cons_succ B s ss j hj]
+      have htake : ((roomCounts B (s :: ss)).take (j + 1)).sum =
+          (B + s + 2) + ((roomCounts (B + (B + s + 2)) ss).take j).sum := rfl
+      rw [htake, ih (B + (B + s + 2)) j hj]
+      omega
+
+/-- The `j`-th list of the bounded leaf-list recursion is the `j`-th
+count's worth of fresh terminal values, as one consecutive block of
+the increasing sequence starting at the offset accumulated from the
+earlier counts. -/
+theorem schedLeafListsGo_getElem? (off : ℕ) (n : ℕ) (Ms : List ℕ)
+    (j : ℕ) (hj : j < n) (hj' : j < Ms.length) :
+    (schedLeafListsGo off n Ms)[j]? =
+      some ((List.range (Ms[j]'hj')).map (· + (off + (Ms.take j).sum))) := by
+  induction Ms generalizing off n j with
+  | nil => simp at hj'
+  | cons L Ls ih =>
+    cases n with
+    | zero => omega
+    | succ n' =>
+      cases j with
+      | zero =>
+        have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+            (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+        rw [hgo]
+        simp
+      | succ j' =>
+        have hj1 : j' < n' := by omega
+        have hj2 : j' < Ls.length := by
+          simp only [List.length_cons] at hj'; omega
+        have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+            (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+        have hmap : (List.range (Ls[j']'hj2)).map (· + ((off + L) + (Ls.take j').sum)) =
+            (List.range ((L :: Ls)[j' + 1]'hj')).map
+              (· + (off + ((L :: Ls).take (j' + 1)).sum)) := by
+          have hget : (L :: Ls)[j' + 1]'hj' = Ls[j']'hj2 := rfl
+          have htake : ((L :: Ls).take (j' + 1)).sum = L + (Ls.take j').sum := rfl
+          have hoff : (off + L) + (Ls.take j').sum =
+              off + (L + (Ls.take j').sum) := by omega
+          rw [hget, htake, hoff]
+        rw [hgo, List.getElem?_cons_succ, ih (off + L) n' j' hj1 hj2, hmap]
+
+/-- The `j`-th level-one list of the scheduled tree is the `j`-th
+count's worth of fresh terminal values, offset by the sum of the
+earlier counts. -/
+theorem schedLeafLists_getElem? (L₀ : ℕ) (Ls : List ℕ) (j : ℕ)
+    (hj : j < L₀) (hj' : j < Ls.length) :
+    (schedLeafLists (L₀ :: Ls))[j]? =
+      some ((List.range (Ls[j]'hj')).map (· + (Ls.take j).sum)) := by
+  have h := schedLeafListsGo_getElem? 0 L₀ Ls j hj hj'
+  show (schedLeafListsGo 0 L₀ Ls)[j]? = _
+  simpa using h
+
+/-- Under exact coverage, the scheduled tree has exactly the first
+count's worth of level-one nodes. -/
+theorem schedTree_leafLists_length {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2) :
+    (schedLeafLists (roomCounts B (s₀ :: ss'))).length = B + s₀ + 2 := by
+  have hle : B + s₀ + 2 ≤ (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  have hrc : roomCounts B (s₀ :: ss') =
+      (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss' := rfl
+  rw [hrc]
+  exact schedLeafLists_length _ _ hle
+
+/-- Under exact coverage, the `j`-th leaf list of the scheduled tree
+is a genuine tail count: the level-one node index `j` is below the
+`j`-th tail count's index. -/
+theorem schedTree_leafIndex_lt_length {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length) :
+    j < (roomCounts (B + (B + s₀ + 2)) ss').length := by
+  have hle : B + s₀ + 2 ≤ (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  have hGslen := schedTree_leafLists_length hlen
+  omega
+
+/-- Under exact coverage, the `j`-th leaf list of the scheduled tree
+is the `j`-th tail count's worth of fresh values, offset by the sum
+of the earlier tail counts. -/
+theorem schedLeafLists_getElem_of_schedTree {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length) :
+    (schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj =
+      (List.range ((roomCounts (B + (B + s₀ + 2)) ss')[j]'
+        (schedTree_leafIndex_lt_length hlen hj))).map
+        (· + ((roomCounts (B + (B + s₀ + 2)) ss').take j).sum) := by
+  have hjLs := schedTree_leafIndex_lt_length hlen hj
+  have hGslen := schedTree_leafLists_length hlen
+  have hj0 : j < B + s₀ + 2 := by rw [← hGslen]; exact hj
+  have hget? : (schedLeafLists (roomCounts B (s₀ :: ss')))[j]? =
+      some ((List.range ((roomCounts (B + (B + s₀ + 2)) ss')[j]'hjLs)).map
+        (· + ((roomCounts (B + (B + s₀ + 2)) ss').take j).sum)) := by
+    have hrc : roomCounts B (s₀ :: ss') =
+        (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss' := rfl
+    rw [hrc]
+    exact schedLeafLists_getElem? _ _ j hj0 hjLs
+  rw [List.getElem?_eq_getElem hj] at hget?
+  exact Option.some.inj hget?
+
+/-- The leaf value at `[0, j, k]` is `k` past the offset accumulated
+from the earlier leaf lists. -/
+theorem schedTree_leafValue_eq {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hk : k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length) :
+    ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk =
+      k + ((roomCounts (B + (B + s₀ + 2)) ss').take j).sum := by
+  have hlist := schedLeafLists_getElem_of_schedTree hlen hj
+  rw [List.getElem_of_eq hlist hk, List.getElem_map, List.getElem_range]
+
+/-- The leaf index `k` is below the `j`-th tail count — the leaf is
+inside the `j`-th block. -/
+theorem schedTree_leafIndex_lt {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hk : k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length) :
+    k < (roomCounts (B + (B + s₀ + 2)) ss')[j]'
+      (schedTree_leafIndex_lt_length hlen hj) := by
+  have hlist := schedLeafLists_getElem_of_schedTree hlen hj
+  have hlen2 : ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length =
+      (roomCounts (B + (B + s₀ + 2)) ss')[j]'
+        (schedTree_leafIndex_lt_length hlen hj) := by
+    rw [hlist, List.length_map, List.length_range]
+  rw [hlen2] at hk
+  exact hk
+
+/-- (T2) Leaf-terminal-value bound, running-sum form: the leaf at
+`[0, j, k]` of the scheduled tree carries a terminal value below the
+running sum at index `j + 2` — the ceiling in force while its leaves
+are being created (the level-one node `[0, j]` has rank `1 + j`, so
+after it is created the schedule index is `j + 2`). The value is the
+`k`-th element of the `j`-th leaf list, i.e. `k` past the offset
+`(Ls.take j).sum`, with `k < Ls[j]`; the running sum at `j + 2`
+already contains the whole block `(Ls.take j).sum + Ls[j]` plus the
+first count and the starting bound. -/
+theorem schedTree_leafValue_lt {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hk : k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length)
+    (hj2 : j + 2 < (s₀ :: ss').length) :
+    ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk <
+      (roomSums B (s₀ :: ss'))[j + 2]'(roomSums_lt_length hj2) := by
+  have hval := schedTree_leafValue_eq hlen hj hk
+  have hkLs := schedTree_leafIndex_lt hlen hj hk
+  have hS : (roomSums B (s₀ :: ss'))[j + 2]'(roomSums_lt_length hj2) =
+      B + ((roomCounts B (s₀ :: ss')).take (j + 2)).sum :=
+    roomSums_eq_sum B (s₀ :: ss') (j + 2) hj2
+  have htake : ((roomCounts B (s₀ :: ss')).take (j + 2)).sum =
+      (B + s₀ + 2) + (((roomCounts (B + (B + s₀ + 2)) ss').take j).sum +
+        (roomCounts (B + (B + s₀ + 2)) ss')[j]'
+          (schedTree_leafIndex_lt_length hlen hj)) := by
+    have hrc : roomCounts B (s₀ :: ss') =
+        (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss' := rfl
+    rw [hrc]
+    show (B + s₀ + 2) +
+        ((roomCounts (B + (B + s₀ + 2)) ss').take (j + 1)).sum = _
+    rw [list_take_succ_sum _ j (schedTree_leafIndex_lt_length hlen hj)]
+  omega
+
+/-- (T2) Leaf-terminal-value bound, ceiling form: the leaf at
+`[0, j, k]` carries a terminal value below the ceiling at index
+`j + 2` — the form `leafStep_bound_le_of_le` consumes. Inside the
+schedule this is the running sum above; for the last level-one node
+(`j + 2 = ss.length`) the ceiling is the final fold, i.e.
+`roomSums[j+1] + roomCounts[j+1]`, which still contains the whole
+`j`-th block. -/
+theorem schedTree_leafValue_lt_schedBound {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hk : k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length) :
+    ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk <
+      schedBound B (s₀ :: ss') (j + 2) := by
+  by_cases hj2 : j + 2 < (s₀ :: ss').length
+  · rw [schedBound_eq_of_lt hj2]
+    exact schedTree_leafValue_lt hlen hj hk hj2
+  · have hval := schedTree_leafValue_eq hlen hj hk
+    have hkLs := schedTree_leafIndex_lt hlen hj hk
+    have hjLs := schedTree_leafIndex_lt_length hlen hj
+    have hGslen := schedTree_leafLists_length hlen
+    have hlen2 : (s₀ :: ss').length = ss'.length + 1 := rfl
+    have hlast : j + 1 + 1 = (s₀ :: ss').length := by omega
+    show ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk <
+      schedBound B (s₀ :: ss') (j + 1 + 1)
+    rw [schedBound_succ_last hlast]
+    have hS : (roomSums B (s₀ :: ss'))[j + 1]'(roomSums_lt_length (by omega)) =
+        B + ((roomCounts B (s₀ :: ss')).take (j + 1)).sum :=
+      roomSums_eq_sum B (s₀ :: ss') (j + 1) (by omega)
+    have htake : ((roomCounts B (s₀ :: ss')).take (j + 1)).sum =
+        (B + s₀ + 2) + ((roomCounts (B + (B + s₀ + 2)) ss').take j).sum := rfl
+    have hL : (roomCounts B (s₀ :: ss'))[j + 1]'(roomCounts_lt_length (by omega)) =
+        (roomCounts (B + (B + s₀ + 2)) ss')[j]'hjLs :=
+      -- `rw [hrc]` fails here: the goal's `getElem` proof term mentions
+      -- the list being rewritten (motive not type correct). The
+      -- `list_cons_succ` equation is `rfl`, so `exact` closes the goal
+      -- by definitional equality plus proof irrelevance instead.
+      list_cons_succ (B + s₀ + 2) (roomCounts (B + (B + s₀ + 2)) ss') j hjLs
+    omega
+
+/-- (T2), node form: the leaf at `[0, j, k]` — read off the tree by
+`atPath` — carries a terminal value below the ceiling at index
+`j + 2`, the form the schedule oracle consumes when it builds the
+leaf step at the designated leaf position. -/
+theorem schedTree_leafTerminal_lt_schedBound {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length)
+    (hk : k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length)
+    {nq : WTree.{0}} (hat : (schedTree B (s₀ :: ss')).atPath [0, j, k] = some nq)
+    {n : ℕ} (hn : nq = WTree.node 0 (some n) []) :
+    n < schedBound B (s₀ :: ss') (j + 2) := by
+  rw [schedTree_atPath_triple B (s₀ :: ss') hj hk] at hat
+  have h1 : WTree.node 0
+      (some (((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk)) [] = nq :=
+    Option.some.inj hat
+  rw [hn] at h1
+  have hmn : ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj)[k]'hk = n :=
+    Option.some.inj (congrArg WTree.delta h1)
+  rw [← hmn]
+  exact schedTree_leafValue_lt_schedBound hlen hj hk
+
+end SchedLeafValues
+
 end Erdos592
