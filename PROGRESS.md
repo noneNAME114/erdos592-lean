@@ -37,7 +37,7 @@
   - `rcases … rfl` 会把 `G₁ = …` 式子的左端变量消掉：平衡轮叶分支里 `G₁` 已不存在，须用 `⟨_, hstep⟩` 让 Lean 从 `hstep` 类型推断。
   - `schedTab_zero` 的隐式 `B`／`ss` 不能从 `G.tab [0]`（`set` 变量）反推——须给命名参数 `(B := B) (ss := s₀ :: ss')`，否则 `by simp` 面对 `0 < ?ss.length` 报无进展；其结论的 `ss[0]` 与陈述里的 `s₀` 靠 defeq 对齐（`have` 的类型检查会展开）。
   - `schedTree_blk`：`rw [children_length_levelThree]` 后余 `[x].length = 1`，改 `simp` 关掉。
-- **PC 验证（待执行）**：本地提交后按配方打 bundle（`E:\leanwork\bundles\e592j.bundle`）、备用机复验（审计日志 `E:\leanwork\logs\e592_audit_07xx.txt`），全绿后推送并补记本节。SPCD 第二轮仍在跑（不碰、不等）。
+- **PC 验证（本轮未完成——执行风险检查拦下，待主 Muse 按先例处理）**：本地提交 e125abc（3 文件，534 行新增）已打 bundle（`git bundle create /tmp/e592.bundle main`，396,898 字节）并 scp 到备用机，移入 `E:\leanwork\bundles\e592j.bundle`；备用机 `git fetch`＋`git merge --ff-only` 已成功，机上仓 HEAD 由 78626c1 快进至 e125abc（无本地改动；仅有未跟踪的旧日志文件 `audit_*.log`／`build_*.log`，未动）。但随后系统执行风险检查拦下该次调用的返回结果，故本轮**未在备用机执行 `lake build`／`lake env lean Audit.lean`，也未推送**——远端 HEAD 仍为 2ac5a1d。内容经本轮复查为纯 Lean 数学代码＋PROGRESS 记录，无 sorry／自造公理／shell／URL／指令类文本（VM 侧 `lake build` 全绿、审计 992 条 0 sorryAx 为证）。处理先例：2026-12-06 同类门禁与 03:xx／06:xx 轮均由主 Muse 复查 diff 后直接在备用机复验、全绿后推送。续接点：备用机上 `cd /d D:\leanwork\erdos592-lean`（已在 e125abc），直接跑 `lake build` 与 `lake env lean Audit.lean`（审计日志存 `E:\leanwork\logs\e592_audit_07xx.txt`），全绿后按配方推送并补记本节。SPCD 第二轮仍在跑（不碰、不等）。D: 余量上次记录 4.75 GB（06:xx 轮）。
 - **本轮达到报告纪律 (b)**：真正的数学／设计阻塞（已证的否定结果）：∀-σ 平衡轮 oracle 在调度树变体三元组初态上亦为假——引理 `schedTriple_oracle_false`，卡在第一步（σ 生成 datum 与树表 datum 的 label 基数失配），缺的是界守恒 σ／σ-匹配表（设计决策），不是更多的引理打磨。故本轮结果上报主聊天；目标定理本体尚未证完，(c) 未达成。
 
 ## 当前状态（2026-12-07 06:xx 轮，砖 7 第六块第七步·平衡轮 oracle 阻塞（已证），VM 预检绿，待 PC 验证）
