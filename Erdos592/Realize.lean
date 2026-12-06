@@ -66,7 +66,19 @@ designated position is the lex-first uncreated tree position
 creation is lex-downward-closed among tree positions
 (`IterState.LexClosed`, initial and preserved by either step) — so
 successor positions are created in lex order and the schedule rank is
-the number of created successor positions.
+the number of created successor positions. The `SuccRank` section
+finishes part (a): the finite set of successor positions of the fixed
+tree (`WTree.succPositions`), the rank of a position among them
+(`WTree.succRank`, non-root positions in lex order — the root's child
+count is fixed by the top-level group count, outside the schedule),
+the designated successor position's rank equals the number of created
+non-root successor positions (`BuildState.designated_succRank`), and
+the count along a chain (a successor step creates exactly one, a leaf
+step none: `BuildState.createdSuccCount_create` /
+`createdSuccCount_create_of_notSucc`). A `W_3` bridge
+(`WTree.label_ne_zero_isSucc_of_memW_three`) turns every non-leaf
+designated node into a successor position, so the oracle can read the
+schedule index off the created count.
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -1394,5 +1406,269 @@ theorem IterState.lexClosed_initial (T : WTree.{0})
   | cons a t => cases hlt
 
 end DesignatedRank
+
+section SuccRank
+
+/-- The number of nodes of a finite tree, for well-founded recursion
+over subtrees (a child always has a strictly smaller count). -/
+def WTree.nodeCount : WTree.{0} → ℕ
+  | node _ _ cs => 1 + (cs.map WTree.nodeCount).sum
+
+/-- A child subtree has a strictly smaller node count than its parent:
+its count is one summand of the parent's child-count sum. -/
+theorem WTree.nodeCount_lt_of_getElem {α : Ordinal.{0}} {d : Option ℕ}
+    {cs : List WTree.{0}} {i : ℕ} (h : i < cs.length) :
+    WTree.nodeCount (cs[i]'h) < WTree.nodeCount (WTree.node α d cs) := by
+  simp only [WTree.nodeCount]
+  have hmem : WTree.nodeCount (cs[i]'h) ∈ cs.map WTree.nodeCount :=
+    List.mem_map_of_mem (List.getElem_mem h)
+  have hle := List.single_le_sum (fun _ _ => Nat.zero_le _)
+    (WTree.nodeCount (cs[i]'h)) hmem
+  omega
+
+/-- All positions (paths from the root) of a finite tree, as a finite
+set: the root, plus every child position prefixed by its child index.
+Well-founded recursion on the node count, since `cs[i]` is not a
+structural subterm of the node. -/
+def WTree.positions : WTree.{0} → Finset (List ℕ)
+  | node _ _ cs =>
+    insert [] ((Finset.range cs.length).biUnion fun i =>
+      if h : i < cs.length then
+        WTree.positions (cs[i]'h) |>.image (fun p => i :: p) else ∅)
+termination_by T => T.nodeCount
+decreasing_by
+  simp only [WTree.nodeCount]
+  have hmem : WTree.nodeCount (cs[i]'h) ∈ cs.map WTree.nodeCount :=
+    List.mem_map_of_mem (List.getElem_mem h)
+  have hle := List.single_le_sum (fun _ _ => Nat.zero_le _)
+    (WTree.nodeCount (cs[i]'h)) hmem
+  omega
+
+/-- The positions of a tree are exactly the paths `atPath` reaches:
+strong induction on the node count, one child at a time. -/
+theorem WTree.mem_positions_aux : ∀ m : ℕ, ∀ T : WTree.{0},
+    T.nodeCount = m → ∀ p : List ℕ,
+      p ∈ T.positions ↔ ∃ n, T.atPath p = some n := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    intro T hT p
+    cases T with
+    | node α d cs =>
+      have hlt : ∀ {i : ℕ} (hi : i < cs.length),
+          WTree.nodeCount (cs[i]'hi) < m := fun hi =>
+        hT ▸ WTree.nodeCount_lt_of_getElem hi
+      simp only [WTree.positions]
+      constructor
+      · intro hp
+        rw [Finset.mem_insert, Finset.mem_biUnion] at hp
+        rcases hp with rfl | ⟨i, hi, hp⟩
+        · exact ⟨_, WTree.atPath_nil _⟩
+        · rw [Finset.mem_range] at hi
+          rw [dif_pos hi] at hp
+          rw [Finset.mem_image] at hp
+          obtain ⟨q, hq, rfl⟩ := hp
+          obtain ⟨n, hn⟩ := (ih _ (hlt hi) _ rfl q).mp hq
+          refine ⟨n, ?_⟩
+          rw [WTree.atPath_cons, bind_eq_some]
+          exact ⟨cs[i]'hi, List.getElem?_eq_getElem hi, hn⟩
+      · rintro ⟨n, hn⟩
+        cases p with
+        | nil =>
+          rw [Finset.mem_insert]
+          exact Or.inl rfl
+        | cons k q =>
+          rw [WTree.atPath_cons, bind_eq_some] at hn
+          obtain ⟨c, hc, hcq⟩ := hn
+          simp only [WTree.children_node] at hc
+          obtain ⟨hk, hck⟩ := List.getElem?_eq_some_iff.mp hc
+          subst hck
+          rw [Finset.mem_insert, Finset.mem_biUnion]
+          refine Or.inr ⟨k, Finset.mem_range.mpr hk, ?_⟩
+          rw [dif_pos hk, Finset.mem_image]
+          exact ⟨q, (ih _ (hlt hk) _ rfl q).mpr ⟨n, hcq⟩, rfl⟩
+
+/-- The positions of a tree are exactly the paths `atPath` reaches. -/
+theorem WTree.mem_positions {T : WTree.{0}} {p : List ℕ} :
+    p ∈ T.positions ↔ ∃ n, T.atPath p = some n :=
+  WTree.mem_positions_aux T.nodeCount T rfl p
+
+/-- The successor positions of a tree: positions whose node carries a
+successor ordinal label. (Classical filter: successor-hood of an
+ordinal label is not decidable in general.) -/
+noncomputable def WTree.succPositions (T : WTree.{0}) : Finset (List ℕ) :=
+  @Finset.filter _ (fun p => ∃ n, T.atPath p = some n ∧ ∃ β, n.label = β + 1)
+    (Classical.decPred _) T.positions
+
+/-- Membership in the successor positions, in `atPath` form. -/
+theorem WTree.mem_succPositions {T : WTree.{0}} {p : List ℕ} :
+    p ∈ T.succPositions ↔
+      ∃ n, T.atPath p = some n ∧ ∃ β, n.label = β + 1 := by
+  simp only [WTree.succPositions, Finset.mem_filter, WTree.mem_positions]
+  constructor
+  · rintro ⟨⟨n, hn⟩, n', hn', hs⟩
+    exact ⟨n', hn', hs⟩
+  · rintro ⟨n, hn, hs⟩
+    exact ⟨⟨n, hn⟩, n, hn, hs⟩
+
+/-- The rank of a position among the non-root successor positions, in
+lex order: the number of non-root successor positions lex-smaller
+than it. The root is excluded because its child count is fixed by
+the top-level group count, outside the schedule. -/
+noncomputable def WTree.succRank (T : WTree.{0}) (q : List ℕ) : ℕ :=
+  (T.succPositions.filter (fun r => r ≠ [] ∧ PosLt r q)).card
+
+/-- The number of created non-root successor positions — the schedule
+index in force at a state: successor steps create exactly one, leaf
+steps create none. -/
+noncomputable def BuildState.createdSuccCount (S : BuildState) (T : WTree.{0}) : ℕ :=
+  (T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created)).card
+
+/-- The designated successor position's rank is the number of created
+non-root successor positions: the created non-root successor
+positions are exactly the non-root successor positions lex-smaller
+than the designated one. Forward: every lex-smaller tree position is
+created (`designated_lexMin_created`). Backward: a created position
+cannot follow the designated one in lex order, else lex-closure
+(`hclosed`) would create the designated position itself — and it
+cannot equal it, since the designated position is pending, hence
+uncreated. -/
+theorem BuildState.designated_succRank {S : BuildState} {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    (hpre : S.PrefixClosed)
+    (hclosed : ∀ r s : List ℕ, (∃ n, T.atPath r = some n) →
+      (∃ n, T.atPath s = some n) → PosLt r s → s ∈ S.created → r ∈ S.created)
+    {q : List ℕ} (hq : S.IsDesignated q)
+    {nq : WTree.{0}} (hatq : T.atPath q = some nq) (hsucc : ∃ β, nq.label = β + 1) :
+    q ∈ T.succPositions ∧ q ∉ S.created ∧
+      T.succRank q = S.createdSuccCount T := by
+  have hqpos : q ∈ T.succPositions :=
+    WTree.mem_succPositions.mpr ⟨nq, hatq, hsucc⟩
+  have hqnot : q ∉ S.created := by
+    obtain ⟨p, hp, -, rfl⟩ := BuildState.mem_pending.mp hq.1
+    exact S.nextSlot_not_mem p
+  refine ⟨hqpos, hqnot, ?_⟩
+  have hfilter : T.succPositions.filter (fun r => r ≠ [] ∧ PosLt r q) =
+      T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created) := by
+    ext r
+    simp only [Finset.mem_filter, WTree.mem_succPositions]
+    constructor
+    · rintro ⟨⟨n, hrn, hs⟩, hne, hlt⟩
+      exact ⟨⟨n, hrn, hs⟩, hne,
+        BuildState.designated_lexMin_created hlink hpre hq r ⟨n, hrn⟩ hlt⟩
+    · rintro ⟨⟨n, hrn, hs⟩, hne, hmem⟩
+      refine ⟨⟨n, hrn, hs⟩, hne, ?_⟩
+      rcases posLt_trichotomy r q with h | h | h
+      · exact h
+      · exfalso
+        rw [h] at hmem
+        exact hqnot hmem
+      · exfalso
+        exact hqnot (hclosed q r ⟨nq, hatq⟩ ⟨n, hrn⟩ h hmem)
+  rw [WTree.succRank, BuildState.createdSuccCount, hfilter]
+
+/-- The designated successor position's rank, at the iteration-state
+level: the tree linkage, prefix-closure and lex-closure come from the
+invariant state. -/
+theorem IterState.designated_succRank {G : IterState} (hG : G.Inv)
+    (hclosed : G.LexClosed) {q : List ℕ}
+    (hdes : G.build.IsDesignated q) {nq : WTree.{0}}
+    (hatq : G.region.tree.atPath q = some nq) (hsucc : ∃ β, nq.label = β + 1) :
+    q ∈ G.region.tree.succPositions ∧ q ∉ G.build.created ∧
+      G.region.tree.succRank q = G.build.createdSuccCount G.region.tree := by
+  obtain ⟨-, -, -, -, -, hlink, hpre, -, -⟩ := hG
+  exact BuildState.designated_succRank hlink hpre hclosed hdes hatq hsucc
+
+/-- Creating a non-root successor position raises the created
+successor count by exactly one: the new position joins the filtered
+created set and nothing else changes. -/
+theorem BuildState.createdSuccCount_create {S : BuildState} {T : WTree.{0}}
+    {p q : List ℕ} {qq : ℕ}
+    (hqmem : q ∈ T.succPositions) (hqne : q ≠ []) (hqnot : q ∉ S.created) :
+    (S.create p q qq).createdSuccCount T = S.createdSuccCount T + 1 := by
+  simp only [BuildState.createdSuccCount]
+  have hnot : q ∉ T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created) := by
+    simp only [Finset.mem_filter]
+    exact fun ⟨_, _, hmem⟩ => hqnot hmem
+  have hset : T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ (S.create p q qq).created) =
+      insert q (T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created)) := by
+    ext r
+    simp only [Finset.mem_filter, Finset.mem_insert, BuildState.create_mem_created]
+    constructor
+    · rintro ⟨hr, hne, (rfl | hmem)⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨hr, hne, hmem⟩
+    · rintro (rfl | ⟨hr, hne, hmem⟩)
+      · exact ⟨hqmem, hqne, Or.inl rfl⟩
+      · exact ⟨hr, hne, Or.inr hmem⟩
+  rw [hset, Finset.card_insert_of_notMem hnot]
+
+/-- Creating a non-successor position (a leaf step) leaves the created
+successor count unchanged: the new position fails the successor
+filter, so the filtered created set is the same. -/
+theorem BuildState.createdSuccCount_create_of_notSucc {S : BuildState}
+    {T : WTree.{0}} {p q : List ℕ} {qq : ℕ}
+    (hqnot : q ∉ T.succPositions) :
+    (S.create p q qq).createdSuccCount T = S.createdSuccCount T := by
+  simp only [BuildState.createdSuccCount]
+  congr 1
+  ext r
+  simp only [Finset.mem_filter, BuildState.create_mem_created]
+  constructor
+  · rintro ⟨hr, hne, (rfl | hmem)⟩
+    · exact absurd hr hqnot
+    · exact ⟨hr, hne, hmem⟩
+  · rintro ⟨hr, hne, hmem⟩
+    exact ⟨hr, hne, Or.inr hmem⟩
+
+/-- In a genuine `W`-tree every node label is at most the root label:
+labels strictly drop from parent to child. -/
+theorem WTree.label_le_root_of_memW
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {γ : Ordinal.{0}} {T : WTree.{0}} (hT : MemW fund γ T)
+    {q : List ℕ} {nq : WTree.{0}} (hat : T.atPath q = some nq) :
+    nq.label ≤ T.label := by
+  induction q generalizing T γ with
+  | nil =>
+    rw [WTree.atPath_nil] at hat
+    obtain rfl : T = nq := Option.some.inj hat
+    exact le_refl _
+  | cons k q ih =>
+    rw [WTree.atPath_cons, bind_eq_some] at hat
+    obtain ⟨c, hc, hcq⟩ := hat
+    have hcmem : c ∈ T.children := List.mem_of_getElem? hc
+    have hlt : c.label < T.label := label_lt_of_mem_children hfund hT hcmem
+    have hle : nq.label ≤ c.label := ih (memW_child hT hcmem) hcq
+    exact le_trans hle (le_of_lt hlt)
+
+/-- In a `W_3` tree a nonzero label is a successor ordinal (`1`, `2`
+or `3`): the label is at most the root label `3`, hence a natural
+number, and a nonzero natural is a successor. This is what lets the
+schedule oracle treat every non-leaf designated node as a successor
+step. -/
+theorem WTree.label_ne_zero_isSucc_of_memW_three
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : WTree.{0}} (hT : MemW fund 3 T) {q : List ℕ} {nq : WTree.{0}}
+    (hat : T.atPath q = some nq) (h0 : nq.label ≠ 0) :
+    ∃ β, nq.label = β + 1 := by
+  have hle : nq.label ≤ 3 := by
+    have h := WTree.label_le_root_of_memW hfund hT hat
+    rwa [isWTree_root_label hT.1] at h
+  have hlt : nq.label < Ordinal.omega0 :=
+    lt_of_le_of_lt hle (Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩)
+  obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp hlt
+  have hn3 : n ≤ 3 := by
+    have hle' : (n : Ordinal.{0}) ≤ 3 := hn ▸ hle
+    exact_mod_cast hle'
+  have hn0 : n ≠ 0 := by
+    intro h0n
+    apply h0
+    rw [hn, h0n]
+    simp
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact ⟨(m : Ordinal.{0}), by rw [hn]; norm_cast⟩
+
+end SuccRank
 
 end Erdos592

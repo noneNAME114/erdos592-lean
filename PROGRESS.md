@@ -3,6 +3,43 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 12:08 轮，砖 7 第三块·指定位置秩 (a) 后半，VM 预检绿，待 PC 验证）
+
+- **秩计数 (a) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SuccRank` 节——固定树的全部位置有限集 `WTree.positions`
+  （`nodeCount` 度量上的良基递归：子节点计数严格小于父节点，
+  `nodeCount_lt_of_getElem` 经 `List.single_le_sum`；成员刻画
+  `mem_positions`：位置 ⟺ `atPath` 可达，对节点计数作强归纳）／
+  后继位置集 `WTree.succPositions`（`atPath` 可达且节点标号为后继序数，
+  古典滤子）／秩 `WTree.succRank`（lex 序中非根后继位置数：根排除在外，
+  因根子节点数由顶层组数定，不在调度内）／已建计数
+  `BuildState.createdSuccCount`（已建非根后继位置数，即调度下标）／
+  主定理 `BuildState.designated_succRank`（指定后继位置的秩即已建计数：
+  已建非根后继位置恰为 lex 小于指定位置的非根后继位置——正向经
+  `designated_lexMin_created`，反向经 lex 下闭：已建位置若在指定位置
+  之后，下闭会迫使指定位置已建，矛盾；亦给 `q ∈ succPositions` 与
+  `q ∉ created`）与迭代态包装 `IterState.designated_succRank`（链接、
+  前缀闭、下闭取自不变态）／沿链计数 `createdSuccCount_create`
+  （创建非根后继位置恰增一：新位置入滤子集）／
+  `createdSuccCount_create_of_notSucc`（创建非后继位置——叶步——计数不变）／
+  `W_3` 桥 `WTree.label_le_root_of_memW`（节点标号 ≤ 根标号，沿路标号严格
+  递减）＋`label_ne_zero_isSucc_of_memW_three`（非零标号是后继序数：标号
+  ≤ 3 故为自然数 1／2／3）。`Audit.lean` 补 15 条新声明（624 → 639 条）。
+  VM 预检绿（`lake build Erdos592.Realize` 948 jobs；`lake env lean
+  Audit.lean` 639 条声明、0 sorryAx：新 15 条皆恰为三条标准公理）。
+  **证明纠错**：`createdSuccCount` 须 `noncomputable`（依赖非计算的
+  `succPositions`）；`succRank` 的滤子改用推断实例（`PosLt` 可判定，
+  与 `hfilter` 的实例一致，否则 `rw [hfilter]` 找不到模式）；
+  `rintro` 嵌套析取模式须加括号 `⟨hr, hne, (rfl | hmem)⟩`；
+  `fun` 模式里不能用 rcases 的 `-` 清除模式（改 `_`）。
+  **下一步（调度 oracle 的兑现，(b)＋(c)）**：(b) `SchedTree` 构造——按
+  lex 序造 `levelThree` 表，使第 `i` 个后继位置的子节点数恰为
+  `roomCounts[i]`、表界和恰为 `ss[i]`，叶终值扁平 ≤ 初始 bound（本轮的
+  秩计数是其索引依据：`succRank` 即表下标）；(c) oracle 组装——后继步经
+  `step_bound_scheduled` 进下标（计数恰增一）、叶步经
+  `leafStep_bound_eq_of_le` 留下标（计数不变），`LexClosed` 随 `SchedInv`
+  一起穿过 oracle。本轮未达报告纪律 (a)/(b)/(c)，例行推进，安静结束。
+
 ## 当前状态（2026-12-06 10:08 轮，砖 7 第三块·指定位置秩 (a) 前半，PC 验证通过，已推送）
 
 - **指定位置即 lex 首未建树位置（本轮，PC 验证）**：`Erdos592/Realize.lean`
