@@ -3,6 +3,52 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 09:21，砖 7 第三块·调度步链定理框架，VM 预检通过，待 PC 验证）
+
+- **调度步链定理框架（本轮，VM 预检绿，待 PC 验证）**：按设计裁定 (F)
+  出路 (i) 落地接口层。`Erdos592/Realize.lean` 新增 `ScheduledChain` 节：
+  `schedBound`（调度下标 `i` 处的在施 bound，表内取 `roomBounds[i]`、
+  表外取整表折叠终值）＋`schedBound_eq_of_lt`／`schedBound_final`／
+  `schedBound_succ_last`（末步后终值即末调度 bound＋末表界＋1）；
+  `IterState.SchedInv`（调度不变量：下标 `i ≤ ss.length`、bound 为
+  `schedBound B ss i`、表内时指定后继节点数恰为 `roomCounts[i]` 且其表界和
+  恰为 `ss[i]`）；`IterState.schedInv_roomAtDesignated`（调度不变量经
+  `roomCounts_room_focusData` discharge 指定位置的 Room）；条件式完成定理
+  `exists_chain_to_complete_sched_aux`／`exists_chain_to_complete_of_sched`
+  （以调度 oracle 为假设作 Φ-归纳：每未完成调度态有下一步调度步，则有有限
+  AnyStep 链到完整不变态；oracle 的步是 AnyStep，故终态仍由
+  `complete_collapse` 收束，与 room 条件式同理）。另把步 oracle 的假设从
+  全 Room 弱化为 `IterState.RoomAtDesignated`（仅指定位置的 Room；
+  `exists_anyStep_of_unfinished` 的证明只在指定位置用 Room，
+  `Room.roomAtDesignated` 衔接旧的 room 条件式定理，口径不变）。
+  `Audit.lean` 补 10 条新声明（604 → 614 条）。VM 预检：`lake build
+  Erdos592.Realize` 全绿（948 jobs，仅既有 linter 警告）；`lake env lean
+  Audit.lean` 614 条声明、0 sorryAx：502 条恰为 [propext,
+  Classical.choice, Quot.sound]、65 条 [propext, Quot.sound]、25 条
+  [propext]、1 条 [Quot.sound]、21 条零公理；新 10 条皆在三条标准公理或其
+  子集内。**下一步（唯一剩余阻塞：调度 oracle 的兑现）**：证每未完成调度态
+  有下一步调度步并保持 `SchedInv`——需三件：(a) 指定位置的秩即已取后继步
+  数（字典序指定机制：`IsDesignated` 为 lex 首 pending 位置，DFS 先序＝
+  字典序；需 `designated_of_last_pos`／`designated_of_deepest` 与
+  `ChainInv` 的维持）；(b) 按 (a) 的树表构造（`SchedTree`：每后继位置数按其
+  字典序秩取 `roomCounts`、表界和按秩取 `ss`、叶终值扁平 ≤ 初始 bound）；
+  (c) 步保持：后继步经 `step_bound_scheduled`（末步经
+  `schedBound_succ_last`）进下标，叶步经 `leafStep_bound_eq_of_le` 留下标。
+  “调度链够用”的论证已随框架落地：oracle 的步即 AnyStep，完整终态的收束
+  与之前相同，选择权在 Builder（裁定 (D) 自选 X 集＋指定节点机制）——
+  待 (a)–(c) 兑现后不再是附带义务。
+  本轮未达报告纪律 (a)/(b)/(c)，例行推进，安静结束。
+
+## 当前状态（2026-12-06 08:31，设计裁定 (F)）
+
+- **设计裁定 (F)（Lewis 2026-12-06 08:31 拍板）：Room 阻塞走出路 (i)——调度步链定理。**
+  把 AnyStep 限制为按固定枚举（BFS 指派序）取指定位置的调度步，只对调度链
+  证 Room 与 Φ-下降，roomCounts 沿该枚举直接适用；组装接线按此推进，
+  调度可以硬接到 levelThree 表。**附带义务**：组装时必须给出"调度链够用"
+  的论证——为何调度链的完成性蕴含目标定理 Erdos592GammaThree（论证基础：
+  裁定 (D) 的步自选 X 集 + 指定节点机制，选择权在我方）；若该论证不成立，
+  停下来回到决定点重新上报，不得默认通过。出路 (ii) 生长树 (A) 就此搁置。
+
 ## 当前状态（2026-12-06 早上，续）
 
 - **砖 7 第三块·棘轮引理与 Room 阻塞的精确化（本轮，PC 验证）**：

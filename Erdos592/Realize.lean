@@ -47,10 +47,19 @@ own table bound, so that room holds at every successor step via
 a successor step leaves the bound at the terminal index just written,
 so the bound follows `roomBounds` along the schedule; a leaf step
 whose terminal value lies within the bound leaves the bound unchanged,
-so the schedule index counts successor steps only). The remaining
-assembly work (3) — wiring the schedule to the `levelThree` tables
-and the designated positions, and proving `Room` at every reachable
-state from the scheduled tree — is still open (see `PROGRESS.md`).
+so the schedule index counts successor steps only). The ratchet
+section (`BoundRatchet`) shows the obstruction: room at every
+`AnyStep`-reachable state of a fixed tree is impossible when two
+incomparable successor positions exist, so design ruling (F) restricts
+the iteration to the scheduled chain (route (i)). The last section
+(`ScheduledChain`) carries that out at the interface level: room is
+only ever needed at the designated position
+(`IterState.RoomAtDesignated`, to which the step oracle is now
+relativised), the scheduled invariant (`IterState.SchedInv`) discharges
+it, and the scheduled-chain completion theorem is proved conditionally
+on a schedule oracle — the oracle's discharge (schedule preservation
+along steps, from the tree built to the schedule and the flat leaf
+values) is the remaining assembly work (3) (see `PROGRESS.md`).
 
 Sources: our paper (`erdos592_paper.tex`, §4–§6, Lemmas
 `lem:onestep`/`lem:nested`, Theorem `thm:ext`) and Schipperus's thesis
@@ -302,15 +311,37 @@ def IterState.Room (G : IterState) : Prop :=
       nq.label ≠ 0 →
       G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length
 
-/-- The step-availability oracle, discharged conditionally on room: at
-an unfinished invariant state there is always a next game step — a
-leaf step at a designated leaf, a focus step at a designated
-successor node — and the stepped state satisfies every invariant. A
-designated limit node is impossible in a `W_3` tree: its label would
-be a limit ordinal, hence `≥ ω`, while every label below the root is
-`≤ 3`. -/
+/-- Room at the designated position only: the room inequality is
+asked solely of the lex-first pending position — the one the next
+step is taken at (`BuildState.IsDesignated` is unique). The full
+`IterState.Room` asks it of every pending position; the step oracle
+below needs only this designated form, and the scheduled chain of
+design ruling (F) discharges exactly this form (see
+`IterState.SchedInv`). -/
+def IterState.RoomAtDesignated (G : IterState) : Prop :=
+  ∀ p F, p ∈ G.build.created → 0 < G.build.quota p →
+    G.build.IsDesignated (p ++ [G.build.nextSlot p]) →
+    G.tab (p ++ [G.build.nextSlot p]) = some F → F.Legal →
+    ∀ nq, G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq →
+      nq.label ≠ 0 →
+      G.strong.bound + F.boundA + F.boundB + 1 < nq.children.length
+
+/-- Full room implies room at the designated position. -/
+theorem IterState.Room.roomAtDesignated {G : IterState} (h : G.Room) :
+    G.RoomAtDesignated :=
+  fun p F hp hqpos _hdes htab hF nq hat hnq0 =>
+    h p F hp hqpos htab hF nq hat hnq0
+
+/-- The step-availability oracle, discharged conditionally on room at
+the designated position: at an unfinished invariant state there is
+always a next game step — a leaf step at a designated leaf, a focus
+step at a designated successor node — and the stepped state satisfies
+every invariant. A designated limit node is impossible in a `W_3`
+tree: its label would be a limit ordinal, hence `≥ ω`, while every
+label below the root is `≤ 3`. Only the designated position is ever
+consulted, so the full `IterState.Room` is not needed here. -/
 theorem IterState.exists_anyStep_of_unfinished {G : IterState}
-    (hG : G.Inv) (hroom : G.Room) (hunf : G.play.Unfinished) :
+    (hG : G.Inv) (hroom : G.RoomAtDesignated) (hunf : G.play.Unfinished) :
     ∃ G₂, IterState.AnyStep G G₂ ∧ G₂.Inv := by
   -- `obtain` clears the destructured hypothesis, so keep a copy of `hG`
   -- for the step-preservation calls below.
@@ -346,7 +377,7 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
     exact (IterState.leafStep_ledgerStep hG hp hqpos hqdes hat hn).2
   · -- Focus case: table data + room + successor realisability.
     obtain ⟨F, htab, hF, hFpos, hFlabel⟩ := hData _ _ hat hnq0
-    have hroom' := hroom p F hp hqpos htab hF nq hat hnq0
+    have hroom' := hroom p F hp hqpos hqdes htab hF nq hat hnq0
     have hmemW := memW_atPath G.htree hat
     -- Do not `subst` the node equation in the successor branch: it
     -- would eliminate `nq`, which the rest of the branch still names.
@@ -418,7 +449,7 @@ theorem IterState.exists_chain_to_complete_any_aux_of_room
       rw [PlayState.complete_iff_not_unfinished] at hcomp
       exact not_not.mp hcomp
     obtain ⟨G₂, hstep, hG₂⟩ := IterState.exists_anyStep_of_unfinished hG
-      (hroom G Relation.ReflTransGen.refl hG) hunf
+      ((hroom G Relation.ReflTransGen.refl hG).roomAtDesignated) hunf
     have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
       rw [← hphi]
       exact PlayState.ledgerStep_phi_decrease (IterState.anyStep_ledgerStep hG hstep).1
@@ -431,8 +462,12 @@ theorem IterState.exists_chain_to_complete_any_aux_of_room
 /-- Theorem `thm:completion`, game-layer form, conditional on room:
 from any invariant state, if room holds at every reachable invariant
 state, there is a finite chain of game steps ending in a complete
-invariant state. The remaining open problem is room itself — its
-preservation along a chain, or a growing-tree refactor. -/
+invariant state. Room at every reachable state is impossible for a
+fixed tree with two incomparable successor positions (see the
+obstruction note in `PROGRESS.md`); the way forward is the
+scheduled-chain form `exists_chain_to_complete_of_sched` below
+(design ruling (F)), which asks room only at the designated position
+along the scheduled chain. -/
 theorem IterState.exists_chain_to_complete_of_room
     (G : IterState) (hG : G.Inv)
     (hroom : ∀ G₁ : IterState, Relation.ReflTransGen IterState.AnyStep G G₁ →
@@ -933,5 +968,156 @@ theorem step_bound_eq_of_realized {G : IterState} {p : List ℕ} {F : FocusData}
   rw [step_bound_eq, commonMax_eq_of_realized hδ Tp Xi hrecI]
 
 end BoundRatchet
+
+section ScheduledChain
+
+/-- The bound in force at schedule index `i`: the `i`-th scheduled
+bound while successor steps remain, and the final bound — the fold of
+`b ↦ b + s + 1` over the whole table-bound list — once the schedule
+is exhausted (no successor step is left to take). -/
+def schedBound (B : ℕ) (ss : List ℕ) (i : ℕ) : ℕ :=
+  if h : i < ss.length then (roomBounds B ss)[i]'(roomBounds_lt_length h)
+  else ss.foldl (fun b s => b + s + 1) B
+
+/-- Inside the schedule, the bound in force is the scheduled bound. -/
+theorem schedBound_eq_of_lt {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i < ss.length) :
+    schedBound B ss i = (roomBounds B ss)[i]'(roomBounds_lt_length hi) := by
+  unfold schedBound
+  rw [dif_pos hi]
+
+/-- Past the schedule, the bound in force is the final folded bound. -/
+theorem schedBound_final {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : ¬ i < ss.length) :
+    schedBound B ss i = ss.foldl (fun b s => b + s + 1) B := by
+  unfold schedBound
+  rw [dif_neg hi]
+
+/-- The final bound, reached just after the last successor step: if
+`i` is the last index of the schedule, the bound at `i + 1` is the
+scheduled bound at `i` grown by the last step's table bound plus one
+— the value `StrongPlay.extend` leaves behind there, by
+`step_bound_scheduled`'s terminal form. -/
+theorem schedBound_succ_last {B : ℕ} {ss : List ℕ} {i : ℕ}
+    (hi : i + 1 = ss.length) :
+    schedBound B ss (i + 1) =
+      (roomBounds B ss)[i]'(roomBounds_lt_length (by omega)) +
+        ss[i]'(by omega) + 1 := by
+  unfold schedBound
+  rw [dif_neg (by omega : ¬ i + 1 < ss.length)]
+  induction ss generalizing B i with
+  | nil => simp at hi
+  | cons s ss ih =>
+    cases ss with
+    | nil =>
+      have hi0 : i = 0 := by
+        simp only [List.length_cons, List.length_nil] at hi; omega
+      subst hi0
+      rfl
+    | cons t ss' =>
+      have hlen : 1 ≤ i := by
+        simp only [List.length_cons] at hi; omega
+      obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+      have hi' : j + 1 = (t :: ss').length := by
+        simp only [List.length_cons] at hi ⊢; omega
+      have h := ih (B := B + s + 1) (i := j) hi'
+      have hfold : (s :: t :: ss').foldl (fun b s => b + s + 1) B =
+          (t :: ss').foldl (fun b s => b + s + 1) (B + s + 1) := rfl
+      rw [hfold, h, roomBounds_cons_succ B s (t :: ss') j
+        (by simp only [List.length_cons] at hi ⊢; omega),
+        list_cons_succ s (t :: ss') j
+        (by simp only [List.length_cons] at hi ⊢; omega)]
+
+/-- The scheduled invariant at index `i` (design ruling (F), route
+(i)): the state lies on the scheduled chain — the bound is the
+scheduled bound at `i`, and, while successor steps remain, the
+designated successor node (if any) has exactly the scheduled child
+count at `i` and its table datum has exactly the scheduled
+table-bound sum at `i`. Only the designated position is constrained:
+the schedule fixes the order in which positions are stepped (the
+lex-first designated position), so room is only ever needed there —
+see `IterState.RoomAtDesignated`. The index `i` counts successor
+steps taken so far; leaf steps leave it unchanged. -/
+def IterState.SchedInv (B : ℕ) (ss : List ℕ) (i : ℕ) (G : IterState) : Prop :=
+  i ≤ ss.length ∧
+  G.strong.bound = schedBound B ss i ∧
+  ∀ (hi : i < ss.length) (p : List ℕ) (F : FocusData) (nq : WTree.{0}),
+    p ∈ G.build.created → 0 < G.build.quota p →
+    G.build.IsDesignated (p ++ [G.build.nextSlot p]) →
+    G.tab (p ++ [G.build.nextSlot p]) = some F → F.Legal →
+    G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq →
+    nq.label ≠ 0 →
+    nq.children.length = (roomCounts B ss)[i]'(roomCounts_lt_length hi) ∧
+    ss[i]'hi = F.boundA + F.boundB
+
+/-- The scheduled invariant discharges room at the designated
+position: the bound is the scheduled bound at `i`, the designated
+node's count is the scheduled count at `i`, and its table-bound sum
+is the scheduled sum at `i` — exactly the data
+`roomCounts_room_focusData` needs. -/
+theorem IterState.schedInv_roomAtDesignated {B : ℕ} {ss : List ℕ} {i : ℕ}
+    {G : IterState} (hi : i < ss.length) (hsched : G.SchedInv B ss i) :
+    G.RoomAtDesignated := by
+  obtain ⟨-, hB, hdes⟩ := hsched
+  intro p F hp hqpos hqdes htab hF nq hat hnq0
+  obtain ⟨hL, hs⟩ := hdes hi p F nq hp hqpos hqdes htab hF hat hnq0
+  rw [hB, schedBound_eq_of_lt hi, hL]
+  exact roomCounts_room_focusData hi F hs
+
+/-- The scheduled-chain completion theorem (design ruling (F), route
+(i)): from a state on the scheduled chain, if every unfinished
+scheduled state admits a next scheduled step — the schedule oracle,
+whose discharge (schedule preservation along steps, from the tree
+built to the schedule and the flat leaf values) is the remaining work
+of brick 7 part 3 — then there is a finite chain of game steps ending
+in a complete invariant state. Φ strictly decreases along the chain,
+so the chain terminates; the oracle's steps are `AnyStep`s, so the
+complete end state is a genuine completed play and
+`complete_collapse` applies to it exactly as in the room-conditional
+form. In particular no step outside the schedule is ever needed: the
+Builder chooses the `X`-sets at each step (design ruling (D)) and the
+designated position is forced at each state, so the only freedom is
+the step's labels, which the schedule realises. -/
+theorem IterState.exists_chain_to_complete_sched_aux
+    {B : ℕ} {ss : List ℕ}
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∀ i : ℕ, G₁.SchedInv B ss i →
+        ∃ G₂ i₂, IterState.AnyStep G₁ G₂ ∧ G₂.Inv ∧ G₂.SchedInv B ss i₂)
+    (M : Multiset Ordinal.{0}) :
+    ∀ G : IterState, G.Inv → ∀ i : ℕ, G.SchedInv B ss i → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ G : IterState, G.Inv → ∀ i : ℕ, G.SchedInv B ss i →
+      G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv) M ?_
+  intro M ih G hG i hsched hphi
+  rcases Classical.em G.play.Complete with hcomp | hcomp
+  · exact ⟨G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · have hunf : G.play.Unfinished := by
+      rw [PlayState.complete_iff_not_unfinished] at hcomp
+      exact not_not.mp hcomp
+    obtain ⟨G₂, i₂, hstep, hG₂, hsched₂⟩ := oracle G hG hunf i hsched
+    have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
+      rw [← hphi]
+      exact PlayState.ledgerStep_phi_decrease (IterState.anyStep_ledgerStep hG hstep).1
+    obtain ⟨G', hchain, hcomp', hG'⟩ := ih G₂.play.phi hdec G₂ hG₂ i₂ hsched₂ rfl
+    exact ⟨G', Relation.ReflTransGen.head hstep hchain, hcomp', hG'⟩
+
+/-- Theorem `thm:completion`, scheduled-chain form, conditional on the
+schedule oracle: from a state on the scheduled chain there is a finite
+chain of game steps ending in a complete invariant state. -/
+theorem IterState.exists_chain_to_complete_of_sched
+    {B : ℕ} {ss : List ℕ}
+    (oracle : ∀ G₁ : IterState, G₁.Inv → G₁.play.Unfinished →
+      ∀ i : ℕ, G₁.SchedInv B ss i →
+        ∃ G₂ i₂, IterState.AnyStep G₁ G₂ ∧ G₂.Inv ∧ G₂.SchedInv B ss i₂)
+    (G : IterState) (hG : G.Inv) {i : ℕ} (hsched : G.SchedInv B ss i) :
+    ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+      G'.Inv :=
+  IterState.exists_chain_to_complete_sched_aux oracle G.play.phi G hG i hsched rfl
+
+end ScheduledChain
 
 end Erdos592

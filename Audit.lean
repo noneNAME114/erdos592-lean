@@ -665,6 +665,8 @@ import Erdos592.Realize
 #print axioms Erdos592.IterState.exists_chain_to_complete_any_aux
 #print axioms Erdos592.IterState.exists_chain_to_complete_any
 #print axioms Erdos592.IterState.Room
+#print axioms Erdos592.IterState.RoomAtDesignated
+#print axioms Erdos592.IterState.Room.roomAtDesignated
 #print axioms Erdos592.IterState.exists_anyStep_of_unfinished
 #print axioms Erdos592.IterState.exists_chain_to_complete_any_aux_of_room
 #print axioms Erdos592.IterState.exists_chain_to_complete_of_room
@@ -727,3 +729,11 @@ import Erdos592.Realize
 #print axioms Erdos592.step_bound_scheduled
 #print axioms Erdos592.commonMax_eq_of_realized
 #print axioms Erdos592.step_bound_eq_of_realized
+#print axioms Erdos592.schedBound
+#print axioms Erdos592.schedBound_eq_of_lt
+#print axioms Erdos592.schedBound_final
+#print axioms Erdos592.schedBound_succ_last
+#print axioms Erdos592.IterState.SchedInv
+#print axioms Erdos592.IterState.schedInv_roomAtDesignated
+#print axioms Erdos592.IterState.exists_chain_to_complete_sched_aux
+#print axioms Erdos592.IterState.exists_chain_to_complete_of_sched
