@@ -3,7 +3,7 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-06 12:08 轮，砖 7 第三块·指定位置秩 (a) 后半，VM 预检绿，待 PC 验证）
+## 当前状态（2026-12-06 12:08 轮，砖 7 第三块·指定位置秩 (a) 后半，PC 验证通过，已推送）
 
 - **秩计数 (a) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
   新增 `SuccRank` 节——固定树的全部位置有限集 `WTree.positions`
@@ -25,8 +25,12 @@
   `W_3` 桥 `WTree.label_le_root_of_memW`（节点标号 ≤ 根标号，沿路标号严格
   递减）＋`label_ne_zero_isSucc_of_memW_three`（非零标号是后继序数：标号
   ≤ 3 故为自然数 1／2／3）。`Audit.lean` 补 15 条新声明（624 → 639 条）。
-  VM 预检绿（`lake build Erdos592.Realize` 948 jobs；`lake env lean
-  Audit.lean` 639 条声明、0 sorryAx：新 15 条皆恰为三条标准公理）。
+  本轮验证（PC）：`lake build` 全绿（1101 jobs，仅既有 linter 警告）；
+  `lake env lean Audit.lean` 639 条声明、0 sorryAx：526 条恰为
+  [propext, Classical.choice, Quot.sound]、66 条 [propext, Quot.sound]、
+  25 条 [propext]、1 条 [Quot.sound]、21 条零公理；新 15 条皆恰为
+  三条标准公理，与 VM 预检计数逐项一致。提交 81fa3bc 已按验完再推流程
+  推送到 GitHub。
   **证明纠错**：`createdSuccCount` 须 `noncomputable`（依赖非计算的
   `succPositions`）；`succRank` 的滤子改用推断实例（`PosLt` 可判定，
   与 `hfilter` 的实例一致，否则 `rw [hfilter]` 找不到模式）；
