@@ -943,3 +943,40 @@ import Erdos592.Assembly
 #print axioms Erdos592.GamePlay.follows_snoc
 #print axioms Erdos592.ThreeIterState.stepFocus_follows
 #print axioms Erdos592.ThreeIterState.stepLeaf_follows
+
+-- Axiom audit for brick 7 part 6 step 2: the σ-generation table
+-- (`sigmaGenData` and its API, the legality preservation lemmas, the
+-- `SigmaGenTable` structure and its generation API, the σ refinement
+-- for leaf steps, and the three-tree focus/leaf step wrappers that keep
+-- every pair play σ-following)
+#print axioms Erdos592.sigmaGenData
+#print axioms Erdos592.sigmaGenData_moves₁
+#print axioms Erdos592.sigmaGenData_d₁
+#print axioms Erdos592.sigmaGenData_moves₂
+#print axioms Erdos592.sigmaGenData_d₂
+#print axioms Erdos592.sigmaGenData_pos
+#print axioms Erdos592.sigmaGenData_label
+#print axioms Erdos592.sigmaGenData_gSucc₁
+#print axioms Erdos592.sigmaGenData_gSucc₂
+#print axioms Erdos592.sigmaGenData_Fi
+#print axioms Erdos592.sigmaGenData_Fj
+#print axioms Erdos592.sigmaGenData_sigmaCompatible
+#print axioms Erdos592.FocusData.boundA_le_of
+#print axioms Erdos592.FocusData.boundB_le_of
+#print axioms Erdos592.sigmaGenData_legal_of
+#print axioms Erdos592.sigmaGenData_legal_of_forced_empty
+#print axioms Erdos592.schedDatum_forced_empty
+#print axioms Erdos592.sigmaGenData_schedDatum_legal
+#print axioms Erdos592.SigmaGenTable
+#print axioms Erdos592.SigmaGenTable.genData
+#print axioms Erdos592.SigmaGenTable.genData_of_tab
+#print axioms Erdos592.SigmaGenTable.genData_sigmaCompatible
+#print axioms Erdos592.SigmaGenTable.genData_legal_of_forced_empty
+#print axioms Erdos592.ArchitectStrategy.refineSilent
+#print axioms Erdos592.ArchitectStrategy.refineSilent_apply_left
+#print axioms Erdos592.ArchitectStrategy.refineSilent_apply_right
+#print axioms Erdos592.ArchitectStrategy.refineSilent_apply_of_ne
+#print axioms Erdos592.GamePlay.follows_refineSilent
+#print axioms Erdos592.ThreeIterState.stepFocusGen_follows
+#print axioms Erdos592.ThreeIterState.stepFocusTable_follows
+#print axioms Erdos592.ThreeIterState.stepLeafRefined_follows

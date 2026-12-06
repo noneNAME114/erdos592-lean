@@ -20,6 +20,63 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 01:xx 轮，砖 7 第六块第二步·σ-生成表，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第二步完成（本轮）**：(R-σ) σ-生成表
+  （`Erdos592/Assembly.lean` 新 `SigmaTable` 节，31 条新声明）：
+  - **生成规则（已证）**：`sigmaGenData σ G t F₀`——模板 `F₀` 的树侧
+    分量（位置、标号、`G`-后继标志、强制集、声明）原样保留，两路
+    moves 取 σ 在当前两路对局
+    `G.plays (treeGamePair t 0)`／`G.plays (treeGamePair t 1)` 上的
+    应答；10 条 `rfl` 分量引理（`moves₁`／`d₁`／`moves₂`／`d₂`／
+    `pos`／`label`／`gSucc₁`／`gSucc₂`／`Fi`／`Fj`）。
+  - **σ-相容由构造得证**：`sigmaGenData_sigmaCompatible`（生成数
+    据的两个 moves 恰为 σ 在两路当前对局上的应答，故
+    `SigmaCompatible` 成立，无需额外假设）。
+  - **合法性（已证）**：`FocusData.boundA_le_of`／`boundB_le_of`
+    （bound 随 move 模式单调：同 move 标志、同 `G`-后继标志、
+    `d` 不减则 bound 不减）；`sigmaGenData_legal_of`（σ 保持模板
+    的 move 模式且 `d` 不减时生成数据合法）；
+    `sigmaGenData_legal_of_forced_empty`（模板无强制集时任意 σ
+    的生成数据都合法）；`schedDatum_forced_empty`（每条调度数据
+    的强制集皆空）＋`sigmaGenData_schedDatum_legal`（调度表上任
+    意 σ 的生成数据都合法——调度迭代的合法性无障碍）。
+  - **表对象（已证）**：`SigmaGenTable` 结构（σ＋模板
+    `DataTable`）＋`genData`（模板在 `q` 处的数据经
+    `sigmaGenData` 生成）＋`genData_of_tab`／
+    `genData_sigmaCompatible`／`genData_legal_of_forced_empty`。
+  - **σ 精修（已证）**：`ArchitectStrategy.refineSilent`（在给定
+    两路对局前缀上答 `(false, 0)`，其余与 σ 一致）＋
+    `refineSilent_apply_left`／`_right`／`_of_ne`；
+    `GamePlay.follows_refineSilent`（精修前缀不是对局的真前
+    缀时，精修不破坏已有对局的循性）。
+  - **接线（已证）**：`ThreeIterState.stepFocusGen_follows`／
+    `stepFocusTable_follows`（表生成焦点步保三路对局循 σ，无
+    额外假设）；`ThreeIterState.stepLeafRefined_follows`（叶步保
+    三路对局循精修 σ，条件为对局分离假设 `hpre`）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
+  linter 警告）；`lake env lean Audit.lean` 850 条声明、0 sorryAx：
+  702 条恰为 [propext, Classical.choice, Quot.sound]（其中 1 条
+  `createdSuccCount_eq_filter_lt_of_designated` 的公理表跨行打
+  印）、90 条 [propext, Quot.sound]、33 条 [propext]、1 条
+  [Quot.sound]、24 条零公理（与 00:08 轮逐项一致：675＋27、
+  86＋4，其余不变）。
+  **PC 验证**：待进行。
+- **(R-σ) 进展（本轮）**：σ-生成表建成——焦点步的
+  `SigmaCompatible` 前提由构造兑现，不再是假设；(R-σ-leaf) 有
+  条件兑现——叶步的循性归结为精修 σ
+  （`refineSilent`）＋对局分离假设。新开子项
+  **(R-σ-leaf-prefix)**：两路当前对局互不为对方的真前缀——待
+  三树步结构论证（焦点步／叶步对两路对局的追加方式），下轮或
+  其后兑现。精修 σ 是否仍必胜属 (R-win) 的问题（精修只改迭代
+  中实际到达的前缀，改为实际走出的着法），记下不展开。子缺口
+  ② 仍半开：三棵树尚未从完成态抽出并证 `GoodPair`／`WLT`。
+  下一步：把表接进 `StepFocus`／`StepLeaf` 关系（状态带树编
+  号＋带表），再做子缺口 ② 的抽取。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第二步是例行
+  推进（σ-生成表建成），非砖级完成；无数学阻塞；目标定理
+  本体尚未证完。故本轮安静结束，进度只记于此与提交历史。
+
 ## 当前状态（2026-12-07 00:08 轮，砖 7 第六块第一步·三树同时迭代态，VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第一步完成（本轮）**：(R-σ) 子缺口 ① 的投影维
@@ -225,12 +282,20 @@
   两个子缺口：①投影 plays 的维护——2026-12-07 00:08 轮已接线
   （三树同时迭代态 `ThreeIterState`：焦点步／叶步同步扩展三路
   对局，`stepFocus_follows`／`stepLeaf_follows` 保循 σ，
-  `stepFocus_threeInv`／`stepLeaf_threeInv` 保 `H`-big）；②三
-  棵树本身尚未从完成态抽出并证 `GoodPair`／`WLT`（三棵树现在
-  是对象——`(trees k).region.tree`——但读数仍未兑现）。新开子
-  项 **(R-σ-leaf)**：叶步的循 σ 性依赖 σ 在两路对局前缀上应答
-  `(false, 0)` 的前提，待 σ-生成表建成后由 σ 精修或 `Follows`
-  精修兑现。
+  `stepFocus_threeInv`／`stepLeaf_threeInv` 保 `H`-big）；
+  σ-生成表——2026-12-07 01:xx 轮已建成（`SigmaTable` 节：
+  `sigmaGenData` 由构造给 σ-相容数据，焦点步的
+  `SigmaCompatible` 前提不再是假设；
+  `stepFocusGen_follows`／`stepFocusTable_follows` 保循 σ；
+  叶步经 `refineSilent` 精修 σ 后保循性，
+  `stepLeafRefined_follows`）。②三棵树本身尚未从完成态抽出
+  并证 `GoodPair`／`WLT`（三棵树现在是对象——
+  `(trees k).region.tree`——但读数仍未兑现）。新开子项
+  **(R-σ-leaf-prefix)**：叶步精修的分离假设——两路当前对局互
+  不为对方的真前缀，待三树步结构论证。精修 σ 是否仍必胜属
+  (R-win) 的问题，记下不展开。下一步：把表接进
+  `StepFocus`／`StepLeaf` 关系（状态带树编号＋带表），再做
+  子缺口 ② 的抽取。
 - **(R-dich) 二分法**（步骤 3）：任一树染色，要么 Architect 有
   必胜策略，要么一切充分大的 Builder 对局皆胜。
 - **(R-build) Builder 分支**（步骤 4）：由"Builder 皆胜"造出

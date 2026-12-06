@@ -67,11 +67,21 @@ What is NOT done here (named open items, to be discharged one by one):
   current iteration's plays stay empty along any chain
   (`IterState.plays_empty_of_chain`), the formal σ-compatibility
   predicate (`FocusData.SigmaCompatible`), and the one-step
-  σ-following maintenance lemma (`GamePlay.follows_snoc`). NOT yet
-  built: wiring the maintenance into `StrongPlay.extend` /
-  `extendLeaf` (needs the tree index in the state), the three-tree
-  simultaneous state, and the σ-generated table — those are the next
-  steps, in that order.
+  σ-following maintenance lemma (`GamePlay.follows_snoc`). Built since
+  (2026-12-07 01:xx round): the three-tree simultaneous state
+  (`ThreeIterState` with focus/leaf step synchronisation, `GameIter.lean`,
+  section `ThreeTree`) and the σ-generation table (`Assembly.lean`,
+  section `SigmaTable`): `sigmaGenData` reads the two moves off σ at
+  the two current pair plays, so table-generated focus data is
+  σ-compatible by construction and table-generated focus steps keep
+  every pair play σ-following (`stepFocusGen_follows` /
+  `stepFocusTable_follows`); leaf steps keep the plays following the
+  σ refined to stay silent at the two current prefixes
+  (`stepLeafRefined_follows`, conditional on the play-separation
+  hypothesis (R-σ-leaf-prefix)). NOT yet built: wiring the table into
+  `StrongPlay.extend` / `extendLeaf` (needs the tree index in the
+  state), and the extraction of the three trees from a completed state
+  with `GoodPair` / `WLT` (sub-gap ②).
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -586,6 +596,313 @@ theorem ThreeIterState.stepLeaf_follows {G : ThreeIterState}
       exact hfol k
 
 end Strategy
+
+section SigmaTable
+
+open Classical
+
+/-- The σ-generation rule: the focus data for the next step of the
+three-tree iteration, generated from a strategy σ, the current
+three-tree state `G`, the stepping tree `t`, and a template datum `F₀`
+carrying the tree-side components (focus position, label, `G`-successor
+flags, forced sets, declarations). The two moves are σ's answers on
+the two pair plays through `t`; everything else is copied from the
+template. This is the σ-generation table in functional form: the table
+does not invent moves, it reads them off σ at the current plays, so
+the generated data is σ-compatible by construction
+(`sigmaGenData_sigmaCompatible`) and no step needs σ-compatibility as
+a separate hypothesis. Legality is the template's business: the
+generated data is legal whenever the template's forced sets fit the
+new bounds — always when the template has no forced sets
+(`sigmaGenData_legal_of_forced_empty`, the scheduled case), and in
+general when σ keeps the template's move pattern with at least as
+large a `d` (`sigmaGenData_legal_of`). -/
+def sigmaGenData (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) : FocusData :=
+  { F₀ with
+    moves₁ := (σ (G.plays (treeGamePair t 0))).1,
+    d₁ := (σ (G.plays (treeGamePair t 0))).2,
+    moves₂ := (σ (G.plays (treeGamePair t 1))).1,
+    d₂ := (σ (G.plays (treeGamePair t 1))).2 }
+
+theorem sigmaGenData_moves₁ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).moves₁ = (σ (G.plays (treeGamePair t 0))).1 := rfl
+
+theorem sigmaGenData_d₁ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).d₁ = (σ (G.plays (treeGamePair t 0))).2 := rfl
+
+theorem sigmaGenData_moves₂ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).moves₂ = (σ (G.plays (treeGamePair t 1))).1 := rfl
+
+theorem sigmaGenData_d₂ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).d₂ = (σ (G.plays (treeGamePair t 1))).2 := rfl
+
+theorem sigmaGenData_pos (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).pos = F₀.pos := rfl
+
+theorem sigmaGenData_label (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).label = F₀.label := rfl
+
+theorem sigmaGenData_gSucc₁ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).gSucc₁ = F₀.gSucc₁ := rfl
+
+theorem sigmaGenData_gSucc₂ (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).gSucc₂ = F₀.gSucc₂ := rfl
+
+theorem sigmaGenData_Fi (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).Fi = F₀.Fi := rfl
+
+theorem sigmaGenData_Fj (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).Fj = F₀.Fj := rfl
+
+/-- The generated data is σ-compatible on the two current pair plays,
+by construction: its two moves are exactly σ's answers there. -/
+theorem sigmaGenData_sigmaCompatible (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) :
+    (sigmaGenData σ G t F₀).SigmaCompatible σ (G.plays (treeGamePair t 0))
+      (G.plays (treeGamePair t 1)) := by
+  unfold FocusData.SigmaCompatible
+  refine ⟨?_, ?_⟩ <;>
+    simp only [sigmaGenData_moves₁, sigmaGenData_d₁, sigmaGenData_moves₂,
+      sigmaGenData_d₂, Prod.mk.eta]
+
+/-- The bound of a focus datum is monotone in the move pattern: the
+same move flag and `G`-successor flag, and at least as large a `d`,
+give at least as large a bound. -/
+theorem FocusData.boundA_le_of {F F' : FocusData}
+    (hm : F'.moves₁ = F.moves₁) (hd : F.d₁ ≤ F'.d₁) (hg : F'.gSucc₁ = F.gSucc₁) :
+    F.boundA ≤ F'.boundA := by
+  unfold FocusData.boundA
+  rw [hm, hg]
+  by_cases h : F.moves₁
+  · simp only [h, if_true]
+    exact hd
+  · simp [h]
+
+/-- The second game's bound is monotone in its move pattern. -/
+theorem FocusData.boundB_le_of {F F' : FocusData}
+    (hm : F'.moves₂ = F.moves₂) (hd : F.d₂ ≤ F'.d₂) (hg : F'.gSucc₂ = F.gSucc₂) :
+    F.boundB ≤ F'.boundB := by
+  unfold FocusData.boundB
+  rw [hm, hg]
+  by_cases h : F.moves₂
+  · simp only [h, if_true]
+    exact hd
+  · simp [h]
+
+/-- The generated data stays legal when σ answers with the template's
+move pattern and at least as large a `d` in each game: the bounds only
+grow, so the forced sets still fit. -/
+theorem sigmaGenData_legal_of (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) (hF₀ : F₀.Legal)
+    (h₁ : (σ (G.plays (treeGamePair t 0))).1 = F₀.moves₁)
+    (hd₁ : F₀.d₁ ≤ (σ (G.plays (treeGamePair t 0))).2)
+    (h₂ : (σ (G.plays (treeGamePair t 1))).1 = F₀.moves₂)
+    (hd₂ : F₀.d₂ ≤ (σ (G.plays (treeGamePair t 1))).2) :
+    (sigmaGenData σ G t F₀).Legal := by
+  obtain ⟨hA, hB⟩ := hF₀
+  refine ⟨le_trans hA ?_, le_trans hB ?_⟩
+  · exact FocusData.boundA_le_of (by rw [sigmaGenData_moves₁]; exact h₁)
+      (by rw [sigmaGenData_d₁]; exact hd₁) (sigmaGenData_gSucc₁ σ G t F₀)
+  · exact FocusData.boundB_le_of (by rw [sigmaGenData_moves₂]; exact h₂)
+      (by rw [sigmaGenData_d₂]; exact hd₂) (sigmaGenData_gSucc₂ σ G t F₀)
+
+/-- The generated data is legal for every σ when the template has no
+forced sets: the legality bounds are vacuous. This is the scheduled
+case — every `schedDatum` has empty forced sets
+(`schedDatum_forced_empty`), so the σ-generation table never breaks
+legality on the scheduled iteration. -/
+theorem sigmaGenData_legal_of_forced_empty (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (F₀ : FocusData) (hFi : F₀.Fi = ∅) (hFj : F₀.Fj = ∅) :
+    (sigmaGenData σ G t F₀).Legal := by
+  refine ⟨?_, ?_⟩
+  · rw [sigmaGenData_Fi, hFi]
+    simp
+  · rw [sigmaGenData_Fj, hFj]
+    simp
+
+/-- Every scheduled datum has empty forced sets. -/
+theorem schedDatum_forced_empty (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3)
+    (s : ℕ) :
+    (schedDatum n lbl h s).Fi = ∅ ∧ (schedDatum n lbl h s).Fj = ∅ :=
+  ⟨rfl, rfl⟩
+
+/-- The σ-generation table never breaks legality on scheduled data:
+any σ's answers generate legal data from a `schedDatum` template. -/
+theorem sigmaGenData_schedDatum_legal (σ : ArchitectStrategy) (G : ThreeIterState)
+    (t : Fin 3) (n : WTree.{0}) (lbl : ℕ) (h : 1 ≤ lbl ∧ lbl ≤ 3) (s : ℕ) :
+    (sigmaGenData σ G t (schedDatum n lbl h s)).Legal :=
+  sigmaGenData_legal_of_forced_empty σ G t _ rfl rfl
+
+/-- A σ-generation table: a strategy σ together with a template data
+table. At a step, the table generates the focus data by taking the
+template's datum at the step position and overwriting its two moves
+with σ's answers on the two current pair plays through the stepping
+tree (`SigmaGenTable.genData`). The template supplies the tree-side
+data (position, label, forced sets, declarations); σ supplies the
+moves. The next step after this one is wiring the table into the
+three-tree step relations — the state must carry the tree index (see
+the file header, R-σ). -/
+structure SigmaGenTable where
+  σ : ArchitectStrategy
+  tab : DataTable
+
+/-- The focus data the table generates at position `q` in the
+three-tree state `G` stepping tree `t`. -/
+def SigmaGenTable.genData (T : SigmaGenTable) (G : ThreeIterState)
+    (t : Fin 3) (q : List ℕ) : Option FocusData :=
+  (T.tab q).map (sigmaGenData T.σ G t)
+
+theorem SigmaGenTable.genData_of_tab {T : SigmaGenTable} {G : ThreeIterState}
+    {t : Fin 3} {q : List ℕ} {F₀ : FocusData}
+    (h : T.tab q = some F₀) :
+    T.genData G t q = some (sigmaGenData T.σ G t F₀) := by
+  simp [SigmaGenTable.genData, h]
+
+/-- The data the table generates is σ-compatible on the two current
+pair plays, by construction. -/
+theorem SigmaGenTable.genData_sigmaCompatible {T : SigmaGenTable} {G : ThreeIterState}
+    {t : Fin 3} {q : List ℕ} {F : FocusData}
+    (hF : T.genData G t q = some F) :
+    F.SigmaCompatible T.σ (G.plays (treeGamePair t 0)) (G.plays (treeGamePair t 1)) := by
+  cases htab : T.tab q with
+  | none => simp [SigmaGenTable.genData, htab] at hF
+  | some F₀ =>
+    have hFeq : F = sigmaGenData T.σ G t F₀ := by
+      rw [SigmaGenTable.genData_of_tab htab] at hF
+      exact (Option.some.inj hF).symm
+    subst hFeq
+    exact sigmaGenData_sigmaCompatible T.σ G t F₀
+
+/-- The data the table generates from a template with empty forced
+sets is legal, for every σ. -/
+theorem SigmaGenTable.genData_legal_of_forced_empty {T : SigmaGenTable}
+    {G : ThreeIterState} {t : Fin 3} {q : List ℕ} {F : FocusData}
+    (hF : T.genData G t q = some F)
+    (hforced : ∀ F₀, T.tab q = some F₀ → F₀.Fi = ∅ ∧ F₀.Fj = ∅) :
+    F.Legal := by
+  cases htab : T.tab q with
+  | none => simp [SigmaGenTable.genData, htab] at hF
+  | some F₀ =>
+    have hFeq : F = sigmaGenData T.σ G t F₀ := by
+      rw [SigmaGenTable.genData_of_tab htab] at hF
+      exact (Option.some.inj hF).symm
+    obtain ⟨hFi, hFj⟩ := hforced F₀ htab
+    subst hFeq
+    exact sigmaGenData_legal_of_forced_empty T.σ G t F₀ hFi hFj
+
+/-- Refine a strategy to stay silent at two given play prefixes: the
+refined strategy answers `(false, 0)` at exactly those two prefixes
+and agrees with σ everywhere else. This is the σ refinement that
+discharges the leaf premise (R-σ-leaf): a leaf step appends the silent
+round `(false, 0)` to the two pair plays through the stepping tree, so
+the plays follow the σ refined at those two prefixes — provided the
+refined prefixes do not occur as proper prefixes of the plays being
+followed (`GamePlay.follows_refineSilent`). Whether the refined
+strategy is still winning is the (R-win) question: the refinement only
+changes σ at prefixes actually reached by this iteration, to the move
+actually played there. -/
+noncomputable def ArchitectStrategy.refineSilent (σ : ArchitectStrategy)
+    (p₁ p₂ : GamePlay) : ArchitectStrategy :=
+  fun p => if p = p₁ ∨ p = p₂ then (false, 0) else σ p
+
+theorem ArchitectStrategy.refineSilent_apply_left {σ : ArchitectStrategy}
+    {p₁ p₂ : GamePlay} :
+    σ.refineSilent p₁ p₂ p₁ = (false, 0) := by
+  simp [ArchitectStrategy.refineSilent]
+
+theorem ArchitectStrategy.refineSilent_apply_right {σ : ArchitectStrategy}
+    {p₁ p₂ : GamePlay} :
+    σ.refineSilent p₁ p₂ p₂ = (false, 0) := by
+  simp [ArchitectStrategy.refineSilent]
+
+theorem ArchitectStrategy.refineSilent_apply_of_ne {σ : ArchitectStrategy}
+    {p p₁ p₂ : GamePlay} (h₁ : p ≠ p₁) (h₂ : p ≠ p₂) :
+    σ.refineSilent p₁ p₂ p = σ p := by
+  simp [ArchitectStrategy.refineSilent, h₁, h₂]
+
+/-- Refining σ at two prefixes preserves following of a play, provided
+neither refined prefix occurs as a proper prefix of the play (the
+rounds already recorded keep their witness, since the refined strategy
+agrees with σ on every strict prefix of the play). -/
+theorem GamePlay.follows_refineSilent {σ : ArchitectStrategy} {p p₁ p₂ : GamePlay}
+    (h : GamePlay.Follows σ p)
+    (hpre : ∀ i (_hi : i < p.length), p.take i ≠ p₁ ∧ p.take i ≠ p₂) :
+    GamePlay.Follows (σ.refineSilent p₁ p₂) p := by
+  intro i hi
+  rw [ArchitectStrategy.refineSilent_apply_of_ne (hpre i hi).1 (hpre i hi).2]
+  exact h i hi
+
+/-- A three-tree focus step whose data is generated by the σ-generation
+table keeps every pair play σ-following: the generated data is
+σ-compatible by construction, so `stepFocus_follows` applies with no
+extra hypothesis. This is the focus half of the table wiring. -/
+theorem ThreeIterState.stepFocusGen_follows {G : ThreeIterState}
+    {σ : ArchitectStrategy} {t : Fin 3} {p : List ℕ} {F₀ : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hdata : Tp.data = sigmaGenData σ G t F₀)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k)) :
+    ∀ k, GamePlay.Follows σ
+      ((G.stepFocus t p (sigmaGenData σ G t F₀) Tp nq Xi Xj hG hT).plays k) :=
+  ThreeIterState.stepFocus_follows hdata hfol
+    (sigmaGenData_sigmaCompatible σ G t F₀)
+
+/-- The table form: a focus step whose data is the table's generated
+datum at some position keeps every pair play following the table's σ. -/
+theorem ThreeIterState.stepFocusTable_follows {G : ThreeIterState}
+    {T : SigmaGenTable} {t : Fin 3} {p : List ℕ} {q : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hgen : T.genData G t q = some F) (hdata : Tp.data = F)
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) :
+    ∀ k, GamePlay.Follows T.σ
+      ((G.stepFocus t p F Tp nq Xi Xj hG hT).plays k) := by
+  cases htab : T.tab q with
+  | none => simp [SigmaGenTable.genData, htab] at hgen
+  | some F₀ =>
+    have hFeq : F = sigmaGenData T.σ G t F₀ := by
+      rw [SigmaGenTable.genData_of_tab htab] at hgen
+      exact (Option.some.inj hgen).symm
+    subst hFeq
+    exact ThreeIterState.stepFocusGen_follows hdata hfol
+
+/-- A three-tree leaf step keeps every pair play following the σ
+refined to stay silent at the two pair prefixes through the stepping
+tree — the leaf half of the table wiring, discharging (R-σ-leaf)
+conditionally on the play-separation hypothesis `hpre`: neither of the
+two current plays occurs as a proper prefix of any current play. The
+separation itself is the remaining open sub-item
+(R-σ-leaf-prefix). -/
+theorem ThreeIterState.stepLeafRefined_follows {G : ThreeIterState}
+    {σ : ArchitectStrategy} {t : Fin 3} {p : List ℕ} {n : ℕ}
+    {nq : WTree.{0}} {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hpre : ∀ k, ∀ i (_hi : i < (G.plays k).length),
+      (G.plays k).take i ≠ G.plays (treeGamePair t 0) ∧
+      (G.plays k).take i ≠ G.plays (treeGamePair t 1)) :
+    ∀ k, GamePlay.Follows
+      (σ.refineSilent (G.plays (treeGamePair t 0)) (G.plays (treeGamePair t 1)))
+      ((G.stepLeaf t p n nq hG hfresh).plays k) := by
+  have hfol' : ∀ k, GamePlay.Follows
+      (σ.refineSilent (G.plays (treeGamePair t 0)) (G.plays (treeGamePair t 1)))
+      (G.plays k) :=
+    fun k => GamePlay.follows_refineSilent (hfol k) (hpre k)
+  exact ThreeIterState.stepLeaf_follows hfol'
+    ⟨ArchitectStrategy.refineSilent_apply_left,
+      ArchitectStrategy.refineSilent_apply_right⟩
+
+end SigmaTable
 
 section FundPreservation
 
