@@ -12,7 +12,7 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-06 14:08 轮，砖 7 第三块·(i′) 重做完成，VM 预检绿，审计待 PC 构建确认）
+## 当前状态（2026-12-06 14:08 轮，砖 7 第三块·(i′) 重做完成，PC 验证通过，已推送）
 
 - **(i′) 重做完成（本轮，VM 预检绿）**：按 Lewis 14:00 裁定把调度链改到
   超递增调度＋放宽 bound 分量。`Erdos592/Realize.lean`：
@@ -46,11 +46,14 @@
     （`roomBounds_cons`＋`roomBounds_succ` 合并为 `roomSums_succ`），
     新增 `roomCounts_le_roomSums_of_lt` 与 `leafStep_bound_le_of_le`，
     639 → 640 条。
-  **本轮验证（VM 预检）**：`lake build` 全绿（1101 jobs，仅既有 linter
+  **本轮验证（PC）**：`lake build` 全绿（1101 jobs，仅既有 linter
   警告）；`lake env lean Audit.lean` 640 条声明、0 sorryAx：527 条恰为
   [propext, Classical.choice, Quot.sound]、66 条 [propext, Quot.sound]、
   25 条 [propext]、1 条 [Quot.sound]、21 条零公理；新 2 条皆恰为三条
-  标准公理，改述的条目皆在三条标准公理或其子集内。PC 验证待补。
+  标准公理，改述的条目皆在三条标准公理或其子集内，与 VM 预检计数逐项
+  一致。提交 f672f70 已按验完再推流程推送到 GitHub。
+  执行注记：本轮 VM 与 PC 的 git 输出各触发一次执行风险提示（纯 git
+  stdout，无指令内容），核对为误报后按既定流程继续（同 10:08、13:08 轮）。
   **证明纠错**：`roomCounts_cons_succ` 的递归参数须同步改为
   `B + (B + s + 2)`（漏改会使后继引理的 `rw` 产生 `B + s + 1` 残留，
   共 5 处报错）；`roomCounts_room_focusData` 的隐式 `B` 在 `have` 中
