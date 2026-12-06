@@ -829,3 +829,4 @@ import Erdos592.Realize
 #print axioms Erdos592.IterState.exists_chain_to_complete_schedPlus_aux
 #print axioms Erdos592.IterState.exists_chain_to_complete_of_schedPlus
 #print axioms Erdos592.IterState.schedInvPlus_initial
+#print axioms Erdos592.IterState.exists_complete_sched_state

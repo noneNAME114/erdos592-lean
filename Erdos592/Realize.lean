@@ -3415,4 +3415,45 @@ theorem IterState.schedInvPlus_initial {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
 
 end SchedOracle
 
+section SchedAssembly
+
+/-- The scheduled-chain completion, packaged as one existence theorem:
+from the initial state on the scheduled tree there is a finite chain
+of game steps ending in a complete invariant state whose build is
+fully discharged (`pending = ∅`), whose strong play satisfies the
+strong invariant, and whose region is exact. This is the whole content
+of brick 7 part 3's (b)+(c) in a single statement — the completed play
+that the TSAL-3 assembly consumes — and it closes the scheduled-chain
+wiring of part 3 itself.
+
+Scope note (honest): this does NOT prove `Erdos592GammaThree`. The
+remaining pipeline from a completed play to the partition relation —
+the dichotomy (paper step 3), the Builder branch (step 4), the
+Erdős–Milner reduction (step 6), and the `σ`-strategy interface that
+turns a completed play into TSAL-3's colour-`1` triangle — does not
+exist in Lean yet (only `otW_three`, the representation step 1, is
+proved). Those are the next phase of brick 7, not a wiring detail. -/
+theorem IterState.exists_complete_sched_state
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund) :
+    ∃ G', Relation.ReflTransGen IterState.AnyStep
+        (IterState.initial (schedTree B (s₀ :: ss')) fund hfund
+          (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+          (fun q n hat h0 => schedTab_spec hlen hfund hat h0)) G' ∧
+      G'.play.Complete ∧ G'.Inv ∧ G'.build.pending = ∅ ∧
+      G'.strong.StrongInvariant ∧ G'.region.Exact G'.fund := by
+  have hG₀inv := IterState.initial_inv (schedTree B (s₀ :: ss')) fund hfund
+    (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+    (fun q n hat h0 => schedTab_spec hlen hfund hat h0)
+  have hG₀closed := IterState.lexClosed_initial (schedTree B (s₀ :: ss'))
+    fund hfund (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+    (fun q n hat h0 => schedTab_spec hlen hfund hat h0)
+  have hplus₀ := IterState.schedInvPlus_initial hlen hfund (schedTree_memW hlen)
+  obtain ⟨G', hchain, hcomp, hG'⟩ :=
+    IterState.exists_chain_to_complete_of_schedPlus hlen _ hG₀inv hG₀closed hplus₀
+  obtain ⟨hpend, hSI, hExact⟩ := IterState.complete_collapse hG' hcomp
+  exact ⟨G', hchain, hcomp, hG', hpend, hSI, hExact⟩
+
+end SchedAssembly
+
 end Erdos592

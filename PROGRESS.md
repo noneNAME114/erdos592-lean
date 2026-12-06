@@ -20,6 +20,64 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 21:08 轮，砖 7 第三块·调度链完成态打包，VM 预检绿）
+
+- **(d) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedAssembly` 节，1 条新声明——把 (b)＋(c) 的全部内容打包
+  为一条存在定理，砖 7 第三块的调度链接线至此以独立定理形式收束：
+  - `IterState.exists_complete_sched_state`（任一满足边条件的
+    `B s₀ ss'` 与任一 `IsFundSeq fund`：从调度树上的初始态出发，
+    有有限 `AnyStep` 链到达完整不变态 `G'`，且
+    `G'.build.pending = ∅`、`G'.strong.StrongInvariant`、
+    `G'.region.Exact G'.fund`——经 `schedInvPlus_initial`（初始态
+    在链上）＋`exists_chain_to_complete_of_schedPlus`（调度链完成）
+    ＋`complete_collapse`（(C2) 收束）三步合成）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1101 jobs，仅 linter
+  警告）；`lake env lean Audit.lean` 707 条声明、0 sorryAx：571 条恰为
+  [propext, Classical.choice, Quot.sound]、85 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条零公理；
+  新 1 条恰为三条标准公理，与 20:08 轮计数逐项一致（706＋1；审计输出
+  中 `createdSuccCount_eq_filter_lt_of_designated` 一条占三行，计数
+  时已扣除换行）。
+  **范围核实（本轮发现，记为组装阻塞，见下）**：从完整态到
+  `Erdos592GammaThree` 的距离不是"与砖 1–6 的机器接线"——管线的
+  步骤 3（二分法）、步骤 4（Builder 分支）、步骤 6（Erdős–Milner
+  归约）与 σ-策略接口在 Lean 里全都不存在（仅步骤 1 的 `otW_three`
+  已证；σ 只出现在注释里的"σ-相容"字样）。故砖 7 的下一阶段是先建
+  这些管线件，再做 TSAL-3 组装；不是一两轮能接完的收尾。本轮不自
+  造接口定义、不改陈述口径，按报告纪律 (b) 把缺口精确记下（见下节）。
+  本轮未达报告纪律 (a)/(c)，例行推进，安静结束。
+  **PC 验证**：3970a08＋e9cf2a7＋3f0953a＋本轮提交待 00:50 后首轮在
+  备用机复验，全绿后按配方推送；本轮不碰备用机（YM SPCD 第二轮在跑）。
+
+## 组装阻塞（2026-12-06 21:08 轮核实）：完整态 → Erdos592GammaThree 的管线缺口
+
+- **阻塞（范围层，精确陈述）**：`exists_complete_sched_state`
+  给出的是**无染色、无策略**的完成对局：调度树被完整建成、标签皆
+  为 Δ-恢复值、强不变量成立。但 `PartitionRel (ω ^ (ω ^ 3))` 是
+  对**任意染色** `χ` 的断言，论文管线从完成态到该断言需要四件
+  Lean 里不存在的东西：
+  1. **二分法（步骤 3）**：对任意 `χ`，要么 Builder 大对局皆胜、
+     要么存在必胜 Architect 策略 σ——Lean 里无二分法陈述、无 σ
+     的定义（`WGame.lean` 的 `FocusData` 只有"σ-相容"的注释，
+     无策略对象）。
+  2. **Builder 分支（步骤 4）**："Builder 皆胜 ⟹ 存在 `ω^(ω^3)` 型
+     0-色齐性集"的构造——Lean 里不存在。
+  3. **Erdős–Milner 归约（步骤 6）**：`Blk` 相等对可预染 0 色、
+     只需在 good 对上分胜负——Lean 里不存在。
+  4. **σ 接口**：把完成态的三个对投影读成 σ-对局、得三对皆 1 色
+     的 TSAL-3 三角形——Lean 里无 TSAL-3 陈述，`FocusData` 的
+     `moves₁/d₁` 等字段与 σ 的胜性之间无任何已证联系。
+  - 已有且可用的只有：`otW_three`（步骤 1，`ot(W_3) =
+    ω ^ (ω ^ 3)`）、good 对／Δ-标号机器（砖 2–3）、同时对局与
+    (EXT)／Φ／保持引理（砖 4–6）、本轮的调度链完成态。
+  - 结论：砖 7 的"最后一块"不是接线，是**新建管线阶段**——先以
+    条件式定理把 TSAL-3 的接口钉死（二分法与 σ 作显式假设），再逐
+    件兑现假设；工期口径不变（γ=3 约 6–18 个月），但组装部分的
+    占比须上调。本轮不停工、不自选接口形状，先把缺口记清，下一轮
+    从 TSAL-3 的条件式陈述起步。
+- **PC 验证**：见上节。
+
 ## 当前状态（2026-12-06 20:08 轮，砖 7 第三块·(c) oracle 组装本体，VM 预检绿）
 
 - **(c) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`

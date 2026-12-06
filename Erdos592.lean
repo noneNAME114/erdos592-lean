@@ -96,7 +96,7 @@ state, conditional on a step-availability oracle (the step's label must
 be recovered from the region's `X`-data at the new node — the brick-6
 residual, carried as an explicit hypothesis), plus the (C2) collapse and
 the initial state. See `Erdos592/GameIter.lean`.
-Brick 7 (part 3, in progress): successor-node realisability for the
+Brick 7 (part 3, done): successor-node realisability for the
 step oracle — child `Seq` sets are pairwise disjoint, any admissible
 label shape at a successor node is realised by an `X`-set, and with
 room (children count above bound plus capacities) every legal focus
@@ -106,8 +106,13 @@ suspicion: every `W`-tree has a leaf position, and the nine invariants
 are jointly unsatisfiable for a genuine `W_3` tree
 (`IterState.not_inv`), so the repair must touch `DataAvailable`
 itself. The room invariant is still an open design question (see
-`PROGRESS.md`).
-Brick 7 (next): discharge the step oracle and assemble
-`Erdos592GammaThree`.
+`PROGRESS.md`). The scheduled-chain completion is packaged as
+`IterState.exists_complete_sched_state`: from the initial state on
+the scheduled tree there is a finite chain of game steps to a complete
+invariant state with empty pending, strong invariant and exact region.
+Brick 7 (next): the pipeline from a completed play to
+`Erdos592GammaThree` — the dichotomy, the Builder branch, the
+Erdős–Milner reduction and the `σ`-strategy interface, none of which
+exists in Lean yet (see `PROGRESS.md`, 21:08 round).
 -/
 
