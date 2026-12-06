@@ -1,7 +1,71 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 裁定（2026-12-06 14:00，Lewis）：砖 7 第三块 (b) 叶终值阻塞走出路 (i′)
+
+13:08 轮上报的叶终值计数阻塞，Lewis 裁定走 **(i′) 超递增调度＋放宽 bound
+分量**：重定 `roomCounts` 使每项超过此前各项和＋本步表界（如
+`L_{k+1} = (Σ_{j≤k} L_j) + s_{k+1} + 2`），`SchedInv` 的 bound 等式放宽为
+上界。下一轮起按 (i′) 重做 `RoomSchedule`／`BoundEvolution`／
+`ScheduledChain` 相关引理并接 (b)／(c)。(ii) 生长树 (A) 继续搁置。
+
+
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
+
+## 当前状态（2026-12-06 14:08 轮，砖 7 第三块·(i′) 重做完成，VM 预检绿，审计待 PC 构建确认）
+
+- **(i′) 重做完成（本轮，VM 预检绿）**：按 Lewis 14:00 裁定把调度链改到
+  超递增调度＋放宽 bound 分量。`Erdos592/Realize.lean`：
+  - `RoomSchedule`：`roomCounts` 改为超递增递归（参数即运行和 `S`，
+    `L = S + s + 2`，下一步 `S' = S + L`；首项 `B + s₀ + 2` 不变）；
+    `roomBounds`（逐段 bound）删除，改为 `roomSums`（运行和表
+    `Sᵢ = B + Σ_{j<i} Lⱼ`，即 bound 的上界）；`roomCounts_getElem_eq`／
+    `roomCounts_room`／`roomCounts_room_focusData` 改述为运行和形式；
+    `roomBounds_cons`＋`roomBounds_succ` 合并为 `roomSums_succ`
+    （`Sᵢ₊₁ = Sᵢ + Lᵢ`）；新增 `roomCounts_le_roomSums_of_lt`（早项
+    ≤ 后段运行和，超递增的实质内容），`roomCounts_exceeds_prev` 改由
+    它＋`getElem_eq` 经 omega 得出；`roomCounts_strictMono` 不变。
+  - 新增 `SchedCeil` 节：`schedBound` 改为上界函数（表内取
+    `roomSums[i]`，表外取整表折叠 `S ↦ S + (S + u + 2)` 的终值）＋
+    `schedBound_eq_of_lt`／`schedBound_final`／`schedBound_succ_last`
+    （末步后上界 `= Sᵢ + Lᵢ`）；上移至 `BoundEvolution` 之前，因新
+    `step_bound_scheduled` 需要它。
+  - `BoundEvolution`：`step_bound_scheduled` 改为上界形式（`bound ≤
+    schedBound i` ⟹ 步后 `bound ≤ schedBound (i+1)`，末步经
+    `schedBound_succ_last`，不再要求 `i+1 < ss.length`）；新增
+    `leafStep_bound_le_of_le`（叶值与旧 bound 皆 ≤ 上界则步后 bound 仍
+    ≤ 上界——(c) 叶步接线的力学件）；`leafStep_bound_eq_of_le` 保留
+    （仍成立，(c) 不再依赖它）。
+  - `ScheduledChain`：`IterState.SchedInv` 的 bound 分量由等式改为上界
+    （`≤ schedBound B ss i`，其余两分量不变）；`schedInv_roomAtDesignated`
+    随之改证（上界＋`roomCounts_room_focusData` 经 omega discharge
+    指定位置 Room）；条件式完成定理（`exists_chain_to_complete_sched_aux`／
+    `of_sched`）证明不动（只透传 `SchedInv`）。文件头注释同步改述
+    （(i′) 超递增＋上界；叶步把 bound 顶到终值、上界吸收）。
+  - `Audit.lean` 同步：`roomBounds*` 9 条改为 `roomSums*` 8 条
+    （`roomBounds_cons`＋`roomBounds_succ` 合并为 `roomSums_succ`），
+    新增 `roomCounts_le_roomSums_of_lt` 与 `leafStep_bound_le_of_le`，
+    639 → 640 条。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1101 jobs，仅既有 linter
+  警告）；`lake env lean Audit.lean` 640 条声明、0 sorryAx：527 条恰为
+  [propext, Classical.choice, Quot.sound]、66 条 [propext, Quot.sound]、
+  25 条 [propext]、1 条 [Quot.sound]、21 条零公理；新 2 条皆恰为三条
+  标准公理，改述的条目皆在三条标准公理或其子集内。PC 验证待补。
+  **证明纠错**：`roomCounts_cons_succ` 的递归参数须同步改为
+  `B + (B + s + 2)`（漏改会使后继引理的 `rw` 产生 `B + s + 1` 残留，
+  共 5 处报错）；`roomCounts_room_focusData` 的隐式 `B` 在 `have` 中
+  无法推断，须写 `(B := B)`（两处：`step_bound_scheduled` 与
+  `schedInv_roomAtDesignated`）。
+  **下一步（(b) SchedTree 构造＋(c) oracle 组装）**：(b) 按 lex 序造
+  `levelThree` 表——第 `i` 个后继位置的子节点数恰为超递增
+  `roomCounts[i]`、表界和恰为 `ss[i]`、叶终值取 lex 序的新鲜递增序列
+  `0, 1, 2, …`；须证的叶值上界：下标 `i` 处叶值 `< Sᵢ`（已建叶数
+  ≤ 运行和），供 `leafStep_bound_le_of_le` 使用。(c) oracle 组装：
+  后继步经 `step_bound_scheduled` 进下标（计数恰增一），叶步经
+  `leafStep_bound_le_of_le` 留下标（计数不变），`LexClosed` 随
+  `SchedInv` 一起穿过 oracle；指定位置的第三分量（新指定节点的计数／
+  表界和）由 (b) 的树表＋`designated_succRank` 供给。本轮未达报告纪律
+  (a)/(b)/(c)，例行推进，安静结束。
 
 ## 当前状态（2026-12-06 13:08 轮，砖 7 第三块·叶终值阻塞——调度链设计决定点，本轮按报告纪律 (b) 上报）
 
