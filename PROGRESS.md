@@ -57,7 +57,14 @@
   [propext, Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、24 条
   零公理；新 17 条皆恰为三条标准公理，与 01:xx 轮逐项一致
   （702＋17）。
-  **PC 验证**：待本轮按工作流送备用机复验，全绿后推送。
+  **PC 验证**：已完成——备用机 DESKTOP-1DGA1AT 全量 `lake build`
+  全绿（1102 jobs，增量构建）＋`lake env lean Audit.lean` 全绿（867
+  条声明、0 sorryAx；审计输出与 VM 逐字节一致：719 条恰为
+  [propext, Classical.choice, Quot.sound]、90 条 [propext,
+  Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、24 条零公理）；
+  提交 dfaa010 已按配方推送，远端 HEAD dfaa010 已确认。bundle 走
+  E:\leanwork\bundles\e592e.bundle。SPCD 第二轮仍在跑（不碰、
+  不等）。D: 余量约 4.75 GB（本轮未新增大件）。
 - **(R-σ) 进展（本轮）**：表正式接进三树步关系与链——焦点步的
   `SigmaCompatible` 前提由构造兑现（上一轮）现已落进关系层；叶步
   的精修 σ 随表走，`Follows` 不变量沿链保持（以链上各态分离为条
