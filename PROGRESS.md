@@ -20,6 +20,70 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 03:xx 轮，砖 7 第六块第四步·平衡轮，VM 预检绿，PC 验证待裁定）
+
+- **砖 7 第六块第四步完成（本轮）**：(R-σ) 平衡轮
+  （`Erdos592/Assembly.lean` 新 `BalancedRounds` 节，28 条新声明）：
+  - **树编号表步（已证）**：`StepFocusTableAt`／`TableStepAt`（树编
+    号进入关系；叶步在表层精修 σ）＋`stepFocusTableAt_threeInv`／
+    `stepFocusTableAt_follows`（焦点步无需分离假设）／
+    `tableStepAt_threeInv`／`tableStepAt_follows`（复用
+    `TableStep` 的两条保持引理）／两条 `plays_length`（每步恰两
+    路对局各 +1 轮，第三路不动）。
+  - **计数引理（已证）**：`touched_count_eq_two`（三棵不同树恰各
+    触两路对局——每路对局恰属其两棵树；有限型上 `decide` 证，与
+    `treeGamePair_ne` 同款）。
+  - **平衡轮（已证）**：`BalancedRound`（三步一轮、一树一步、至
+    多一个叶步且必为轮首步；第二、三步为焦点步）＋
+    `balancedRound_plays_length`（每轮每路对局 +2 轮）／
+    `balancedRound_length_eq`（保等长）／
+    `balancedRound_separated`（轮界分离，经
+    `prefix_sep_of_plays_length_eq`）／`balancedRound_follows`（轮
+    首分离供叶步精修条件，两焦点步无需分离）。
+  - **平衡链（已证）**：`BalancedChain`（`ReflTransGen` 轮链）＋
+    `balancedChain_threeInv`／`balancedChain_length_eq`／
+    `balancedChain_separated`（每轮界分离）／
+    `balancedChain_follows`（从等长初态＋初始循 σ 出发，沿链保
+    循性，无残余逐态分离假设——分离由轮纪律在链前缀上供给）。
+  - **入口（已证）**：`initial_plays_empty`／
+    `initial_plays_length_eq`（初态三路对局皆空、等长，平衡链可
+    自初态起步）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
+  linter 警告）；`lake env lean Audit.lean` 895 条声明、0 sorryAx：
+  746 条恰为 [propext, Classical.choice, Quot.sound]、90 条
+  [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、24 条
+  零公理；新 28 条中 27 条恰为三条标准公理、1 条
+  （`touched_count_eq_two`，`decide` 证）仅 [propext]（与 02:xx
+  轮逐项一致：719→746 有 27 条新增恰为三条标准公理，余分项
+  90／33→34／1／24 不变；此前轮次的逐行计数曾漏计跨行打印的公理
+  表，本轮用全量解析复核）。
+  **设计记录（本轮）**：叶步必为轮首步的原因——轮中叶步会在已记
+  录轮次上精修 σ：首轮反例为树 0 焦点步后 `plays 2 = []` 是
+  `plays 0` 的严格前缀，若此时树 1 叶步精修 `[]`，已记录的首轮
+  （着法为 `σ []`，未必沉默）将不再循精修后的 σ；轮界等长时无当
+  前对局是他局的严格前缀，精修安全。平衡轮是纪律层面的兑现，
+  不改步定义；叶步在轮界之外发生的调度仍受此纪律约束（留待调度
+  器设计时处理）。
+- **(R-σ) 进展（本轮）**：**(R-σ-leaf-prefix) 兑现**——叶步精修条
+  件由平衡轮纪律供给，不再是假设；`balancedChain_follows` 是
+  (R-σ) 投影维护的链级收口：等长初态＋初始循 σ 足以保整条平衡链
+  的循性。子缺口 ② 仍开：三棵树尚未从完成态抽出并证
+  `GoodPair`／`WLT`；下一步：子缺口 ② 的抽取。
+- **PC 验证（本轮未完成，待 Lewis 裁定）**：提交 48d5c47 已打
+  bundle（`/tmp/e592.bundle`）送备用机
+  `E:\leanwork\bundles\e592f.bundle`，机上仓库已 fast-forward 到
+  48d5c47；但随后机上 `lake build`＋审计**未执行**——合并回显触发
+  执行风险检查（execution-risk check），按安全规则本轮不得在备用
+  机上构建该内容，需 Lewis 裁定是否继续。GitHub 推送亦未执行（未
+  验证不得推；另本轮 GitHub 直连曾一次被代理重置）。VM 本地提交
+  已落盘（48d5c47），下一班先在备用机复验、再推；本轮 PROGRESS
+  更新随本地提交落盘，待复验后补记。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第四步是例行
+  推进（平衡轮＋链），非砖级完成；无数学阻塞（分离的纪律兑现是
+  已有路线的落实）；目标定理本体尚未证完。PC 验证阻塞属流程阻
+  塞、非数学阻塞，由主代理转告 Lewis 裁定，不属 (b) 的数学阻塞
+  上报。
+
 ## 当前状态（2026-12-07 02:xx 轮，砖 7 第六块第三步·表接线，VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第三步完成（本轮）**：(R-σ) 表接线
