@@ -63,11 +63,17 @@ only ever needed at the designated position
 (`IterState.RoomAtDesignated`, to which the step oracle is now
 relativised), the scheduled invariant (`IterState.SchedInv` — the
 bound below the ceiling `schedBound B ss i`, the designated node at
-the scheduled count and table sum) discharges it, and the
+the scheduled count and table sum, and the tree pinned to the
+scheduled tree) discharges it, and the
 scheduled-chain completion theorem is proved conditionally on a
 schedule oracle — the oracle's discharge (schedule preservation along
 steps, from the tree built to the schedule and the flat leaf values)
 is the remaining assembly work (3) (see `PROGRESS.md`). The
+`SchedTree` section builds that tree (`schedTree B ss`: a single
+top-level group whose level-one lists are consecutive blocks of the
+fresh increasing terminal sequence, so its flattened terminals are
+one initial segment) and proves it a genuine `W_3` tree
+(`schedTree_memW`). The
 `DesignatedRank` section starts that discharge at part (a): the
 designated position is the lex-first uncreated tree position
 (`BuildState.designated_lexMin_created`, both directions), and
@@ -888,6 +894,226 @@ theorem roomCounts_room_focusData {B : ℕ} {ss : List ℕ} {i : ℕ}
 
 end RoomSchedule
 
+section SchedTree
+
+/-- Concatenating ranges: the initial segment of length `m + n` is the
+initial segment of length `m` followed by the initial segment of
+length `n` shifted by `m`. -/
+theorem range_add_map (m n : ℕ) :
+    List.range (m + n) = List.range m ++ (List.range n).map (· + m) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e : m + (n + 1) = (m + n) + 1 := by omega
+    rw [e, List.range_succ, ih, List.range_succ, List.map_append,
+      List.map_singleton, List.append_assoc, Nat.add_comm n m]
+
+/-- The leaf-terminal lists of the scheduled tree, built from the tail
+of the count list by a bounded recursion: the `j`-th list is the
+`j`-th count's worth of fresh terminal values, as one consecutive
+block of the increasing sequence `0, 1, 2, …` — the offset is threaded
+through, so the flattened list is a single initial segment of `ℕ`.
+`n` is fuel: only the first `n` entries of the count list are used,
+so the definition is total even when the count list is short (the API
+lemmas below all carry the side condition that it is long enough). -/
+def schedLeafListsGo (off : ℕ) (n : ℕ) : List ℕ → List (List ℕ)
+  | [] => []
+  | L :: Ls =>
+    match n with
+    | 0 => []
+    | n' + 1 => (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls
+
+/-- The level-one terminal lists of the scheduled tree, from a count
+list `Ls`: the first entry fixes how many level-one nodes there are,
+and the remaining entries fix their leaf counts; the values are the
+fresh increasing sequence, each list one consecutive block. -/
+def schedLeafLists : List ℕ → List (List ℕ)
+  | [] => []
+  | L₀ :: Ls => schedLeafListsGo 0 L₀ Ls
+
+/-- The `levelThree` table of the scheduled tree: a single top-level
+group, whose level-one nodes are the scheduled ones. One group is
+enough: the successor positions are then `[0]` and `[0, j]`, in lex
+order, of ranks `0` and `1 + j` — exactly the schedule's indices. -/
+def schedGroups (B : ℕ) (ss : List ℕ) : List (List (List ℕ)) :=
+  [schedLeafLists (roomCounts B ss)]
+
+/-- The scheduled tree: the `W_3` tree built to fit the schedule
+(`B`, `ss`) — its successor positions, in lex order, have exactly the
+scheduled child counts, and its leaves carry the fresh increasing
+terminal values. -/
+def schedTree (B : ℕ) (ss : List ℕ) : WTree.{0} :=
+  levelThree (schedGroups B ss)
+
+/-- The length of the bounded leaf-list recursion: at most the fuel,
+at most the count list. -/
+theorem schedLeafListsGo_length (off : ℕ) (n : ℕ) (Ms : List ℕ) :
+    (schedLeafListsGo off n Ms).length = min n Ms.length := by
+  induction Ms generalizing off n with
+  | nil =>
+    cases n with
+    | zero => rfl
+    | succ n' => rfl
+  | cons L Ls ih =>
+    cases n with
+    | zero => rfl
+    | succ n' =>
+      have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+          (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+      rw [hgo, List.length_cons, ih, List.length_cons]
+      omega
+
+/-- Flattening the bounded leaf-list recursion gives one initial
+segment, shifted by the starting offset. -/
+theorem schedLeafListsGo_flatten (off : ℕ) (n : ℕ) (Ms : List ℕ)
+    (h : n ≤ Ms.length) :
+    (schedLeafListsGo off n Ms).flatten =
+      (List.range ((Ms.take n).sum)).map (· + off) := by
+  revert h
+  induction Ms generalizing off n with
+  | nil =>
+    intro h
+    have hn : n = 0 := by simpa using h
+    subst hn
+    rfl
+  | cons L Ls ih =>
+    intro h
+    cases n with
+    | zero => rfl
+    | succ n' =>
+      have h' : n' ≤ Ls.length := by
+        simp only [List.length_cons] at h; omega
+      have hsum : ((L :: Ls).take (n' + 1)).sum = L + (Ls.take n').sum := rfl
+      have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+          (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+      rw [hsum, hgo, List.flatten_cons, ih (off + L) n' h', range_add_map,
+        List.map_append, List.map_map]
+      have hfun : (· + (off + L)) = (· + off) ∘ (· + L) := by
+        funext x
+        simp only [Function.comp_apply]
+        omega
+      rw [hfun]
+
+/-- Flattening the level-one lists gives one initial segment. -/
+theorem schedLeafLists_flatten (L₀ : ℕ) (Ls : List ℕ) (h : L₀ ≤ Ls.length) :
+    (schedLeafLists (L₀ :: Ls)).flatten =
+      List.range ((Ls.take L₀).sum) := by
+  show (schedLeafListsGo 0 L₀ Ls).flatten = List.range ((Ls.take L₀).sum)
+  rw [schedLeafListsGo_flatten 0 L₀ Ls h]
+  simp
+
+/-- The number of level-one lists is the first count, when the count
+list is long enough. -/
+theorem schedLeafLists_length (L₀ : ℕ) (Ls : List ℕ) (h : L₀ ≤ Ls.length) :
+    (schedLeafLists (L₀ :: Ls)).length = L₀ := by
+  show (schedLeafListsGo 0 L₀ Ls).length = L₀
+  rw [schedLeafListsGo_length]
+  exact min_eq_left h
+
+/-- Every leaf list in the bounded recursion is nonempty, when every
+count is positive. -/
+theorem schedLeafListsGo_mem_nonempty (off : ℕ) (n : ℕ) (Ms : List ℕ)
+    (hpos : ∀ L ∈ Ms, 0 < L) {g : List ℕ}
+    (hg : g ∈ schedLeafListsGo off n Ms) : g ≠ [] := by
+  revert hpos hg
+  induction Ms generalizing off n with
+  | nil =>
+    intro hpos hg
+    have hgo : schedLeafListsGo off n [] = [] := by simp only [schedLeafListsGo]
+    rw [hgo] at hg
+    simp at hg
+  | cons L Ls ih =>
+    intro hpos hg
+    cases n with
+    | zero =>
+      have hgo : schedLeafListsGo off 0 (L :: Ls) = [] := rfl
+      rw [hgo] at hg
+      simp at hg
+    | succ n' =>
+      have hgo : schedLeafListsGo off (n' + 1) (L :: Ls) =
+          (List.range L).map (· + off) :: schedLeafListsGo (off + L) n' Ls := rfl
+      rw [hgo, List.mem_cons] at hg
+      rcases hg with rfl | hg
+      · have hL : 0 < L := hpos L List.mem_cons_self
+        intro hnil
+        have h0 : ((List.range L).map (· + off)).length = 0 := by
+          rw [hnil]; rfl
+        rw [List.length_map, List.length_range] at h0
+        omega
+      · exact ih (off + L) n' (fun M hM => hpos M (List.mem_cons_of_mem L hM)) hg
+
+/-- Every level-one list of the scheduled tree is nonempty, when every
+count is positive. -/
+theorem schedLeafLists_mem_nonempty (L₀ : ℕ) (Ls : List ℕ)
+    (hpos : ∀ L ∈ L₀ :: Ls, 0 < L) {g : List ℕ}
+    (hg : g ∈ schedLeafLists (L₀ :: Ls)) : g ≠ [] :=
+  schedLeafListsGo_mem_nonempty 0 L₀ Ls
+    (fun M hM => hpos M (List.mem_cons_of_mem L₀ hM)) hg
+
+/-- Every scheduled count is positive (it is a running sum plus a
+table bound plus two). -/
+theorem roomCounts_pos (B : ℕ) (ss : List ℕ) (i : ℕ) (hi : i < ss.length) :
+    0 < (roomCounts B ss)[i]'(roomCounts_lt_length hi) := by
+  have h := roomCounts_getElem_eq B ss i hi
+  rw [h]
+  omega
+
+/-- An initial segment is strictly increasing. -/
+theorem pairwise_range : ∀ N : ℕ, (List.range N).Pairwise (· < ·)
+  | 0 => List.Pairwise.nil
+  | N + 1 => by
+    rw [List.range_succ, List.pairwise_append]
+    refine ⟨pairwise_range N, List.pairwise_singleton _ _, ?_⟩
+    intro a ha b hb
+    rw [List.mem_range] at ha
+    simp only [List.mem_singleton] at hb
+    subst hb
+    exact ha
+
+/-- The scheduled tree is a genuine `W_3` tree (for any fundamental
+sequence): one top-level group, every level-one list nonempty (its
+count is at least two), and the flattened terminal values are one
+initial segment, hence strictly increasing. The side condition is the
+schedule's exact-coverage condition: the table-bound list has length
+`B + s₀ + 3`, one more than the first count — so the single group's
+level-one nodes are exactly the schedule's successor positions after
+the first. -/
+theorem schedTree_memW {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2) {fund : Ordinal.{0} → ℕ → Ordinal.{0}} :
+    MemW fund 3 (schedTree B (s₀ :: ss')) := by
+  have hle : B + s₀ + 2 ≤ (roomCounts (B + (B + s₀ + 2)) ss').length := by
+    rw [roomCounts_length]; omega
+  have hlen1 : (schedLeafLists ((B + s₀ + 2) ::
+      roomCounts (B + (B + s₀ + 2)) ss')).length = B + s₀ + 2 :=
+    schedLeafLists_length _ _ hle
+  have hpos : ∀ M ∈ (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss', 0 < M := by
+    intro M hM
+    rw [List.mem_cons] at hM
+    rcases hM with rfl | hM
+    · omega
+    · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hM
+      rw [roomCounts_length] at hi
+      exact roomCounts_pos (B + (B + s₀ + 2)) ss' i hi
+  show MemW fund 3 (levelThree [schedLeafLists (roomCounts B (s₀ :: ss'))])
+  rw [show roomCounts B (s₀ :: ss') =
+      (B + s₀ + 2) :: roomCounts (B + (B + s₀ + 2)) ss' from rfl]
+  apply memW_levelThree
+  · intro g hg
+    rw [List.mem_singleton] at hg
+    subst hg
+    refine ⟨?_, ?_⟩
+    · intro hnil
+      rw [hnil, List.length_nil] at hlen1
+      omega
+    · intro h hh
+      exact schedLeafLists_mem_nonempty _ _ hpos hh
+  · simp
+  · simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
+    rw [schedLeafLists_flatten _ _ hle]
+    exact pairwise_range _
+
+end SchedTree
+
 section SchedCeil
 
 /-- The ceiling for the bound at schedule index `i` (design ruling
@@ -1117,19 +1343,29 @@ datum has exactly the scheduled table-bound sum at `i`. Only the
 designated position is constrained: the schedule fixes the order in
 which positions are stepped (the lex-first designated position), so
 room is only ever needed there — see `IterState.RoomAtDesignated`.
+The tree itself is pinned: the state lies on the scheduled tree
+(`schedTree B ss`). The pin is load-bearing for the schedule oracle
+in `exists_chain_to_complete_of_sched`: the oracle must produce the
+next scheduled step from *any* state satisfying the invariant, and
+the child-count / leaf-value facts it needs hold for the scheduled
+tree only — a state on another tree could satisfy the first three
+components and still have no next scheduled step. Steps preserve the
+tree (`step` / `leafStep` only touch `Xi` / `Xj` / `lab`), so the pin
+travels along the chain for free.
 The index `i` counts successor steps taken so far; leaf steps leave
 it unchanged. -/
 def IterState.SchedInv (B : ℕ) (ss : List ℕ) (i : ℕ) (G : IterState) : Prop :=
   i ≤ ss.length ∧
   G.strong.bound ≤ schedBound B ss i ∧
-  ∀ (hi : i < ss.length) (p : List ℕ) (F : FocusData) (nq : WTree.{0}),
+  (∀ (hi : i < ss.length) (p : List ℕ) (F : FocusData) (nq : WTree.{0}),
     p ∈ G.build.created → 0 < G.build.quota p →
     G.build.IsDesignated (p ++ [G.build.nextSlot p]) →
     G.tab (p ++ [G.build.nextSlot p]) = some F → F.Legal →
     G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq →
     nq.label ≠ 0 →
     nq.children.length = (roomCounts B ss)[i]'(roomCounts_lt_length hi) ∧
-    ss[i]'hi = F.boundA + F.boundB
+    ss[i]'hi = F.boundA + F.boundB) ∧
+  G.region.tree = schedTree B ss
 
 /-- The scheduled invariant discharges room at the designated
 position: the bound is below the ceiling at `i`, the designated
@@ -1139,7 +1375,7 @@ is the scheduled sum at `i` — exactly the data
 theorem IterState.schedInv_roomAtDesignated {B : ℕ} {ss : List ℕ} {i : ℕ}
     {G : IterState} (hi : i < ss.length) (hsched : G.SchedInv B ss i) :
     G.RoomAtDesignated := by
-  obtain ⟨-, hB, hdes⟩ := hsched
+  obtain ⟨-, hB, hdes, -⟩ := hsched
   intro p F hp hqpos hqdes htab hF nq hat hnq0
   obtain ⟨hL, hs⟩ := hdes hi p F nq hp hqpos hqdes htab hF hat hnq0
   rw [schedBound_eq_of_lt hi] at hB

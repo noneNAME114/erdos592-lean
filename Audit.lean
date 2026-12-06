@@ -763,3 +763,17 @@ import Erdos592.Realize
 #print axioms Erdos592.BuildState.createdSuccCount_create_of_notSucc
 #print axioms Erdos592.WTree.label_le_root_of_memW
 #print axioms Erdos592.WTree.label_ne_zero_isSucc_of_memW_three
+#print axioms Erdos592.range_add_map
+#print axioms Erdos592.schedLeafListsGo
+#print axioms Erdos592.schedLeafLists
+#print axioms Erdos592.schedGroups
+#print axioms Erdos592.schedTree
+#print axioms Erdos592.schedLeafListsGo_length
+#print axioms Erdos592.schedLeafListsGo_flatten
+#print axioms Erdos592.schedLeafLists_flatten
+#print axioms Erdos592.schedLeafLists_length
+#print axioms Erdos592.schedLeafListsGo_mem_nonempty
+#print axioms Erdos592.schedLeafLists_mem_nonempty
+#print axioms Erdos592.roomCounts_pos
+#print axioms Erdos592.pairwise_range
+#print axioms Erdos592.schedTree_memW
