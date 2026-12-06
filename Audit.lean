@@ -15,6 +15,7 @@ import Erdos592.PlayLedger
 import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
+import Erdos592.Assembly
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -830,3 +831,31 @@ import Erdos592.Realize
 #print axioms Erdos592.IterState.exists_chain_to_complete_of_schedPlus
 #print axioms Erdos592.IterState.schedInvPlus_initial
 #print axioms Erdos592.IterState.exists_complete_sched_state
+#print axioms Erdos592.lift_iSup_01
+#print axioms Erdos592.iSup_Iio_lift_01
+#print axioms Erdos592.lift_omega_opow_01
+#print axioms Erdos592.lift_omega_tower
+#print axioms Erdos592.w3OrderIso
+#print axioms Erdos592.treeColoring
+#print axioms Erdos592.wlt_isWellOrder_subtype
+#print axioms Erdos592.typeW3
+#print axioms Erdos592.homogSet_of_treeHomog
+#print axioms Erdos592.triangle_of_treeTriangle
+#print axioms Erdos592.Blk
+#print axioms Erdos592.OscillationPartition
+#print axioms Erdos592.GoodPair
+#print axioms Erdos592.goodPair_of_blk_eq
+#print axioms Erdos592.ArchitectStrategy
+#print axioms Erdos592.GamePlay.Follows
+#print axioms Erdos592.GamePlay.follows_nil
+#print axioms Erdos592.CompleteStateReading
+#print axioms Erdos592.IsWinningArchitect
+#print axioms Erdos592.IterState.fund_step
+#print axioms Erdos592.IterState.fund_leafStep
+#print axioms Erdos592.IterState.fund_eq_of_reflTransGen
+#print axioms Erdos592.Triangle
+#print axioms Erdos592.BuilderBranch
+#print axioms Erdos592.EMReduction
+#print axioms Erdos592.tsal3_of_complete_state
+#print axioms Erdos592.gammaThree_of_treeAssembly
+#print axioms Erdos592.erdos592GammaThree_of_conditional

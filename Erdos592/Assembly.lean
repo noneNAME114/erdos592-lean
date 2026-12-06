@@ -1,0 +1,608 @@
+/-
+Brick 7 (part 4): the TSAL-3 interface, in conditional form.
+
+The 21:08 round established that the pipeline from a completed scheduled
+play (`IterState.exists_complete_sched_state`, brick 7 part 3) to
+`Erdos592GammaThree` does not exist in Lean yet: the dichotomy (paper
+step 3), the Builder branch (step 4), the Erdős–Milner reduction
+(step 6) and the `σ`-strategy interface that turns a completed play into
+TSAL-3's colour-`1` triangle are all missing (only `otW_three`, the
+representation step 1, is proved). This file nails the interface down:
+
+* §1 transports colourings between the ordinal side
+  `(ω ^ (ω ^ 3)).ToType` and the tree side `W₃` (proved, from
+  `otW_three`): `w3OrderIso`, the colouring pullback `treeColoring`,
+  and the two transport lemmas that carry a homogeneous set and a
+  colour-`1` triangle across.
+* §2 the good-pair interface: `Blk`, the oscillation partition and
+  `GoodPair`, following Schipperus's thesis definition (equal `Blk`,
+  or disjoint `Seq`s, good induced partitions, disjoint `Full` sets,
+  and the two min-order conditions).
+* §3 the `σ`-strategy interface: `ArchitectStrategy` (a strategy for
+  one pair game, over the existing `GamePlay`), `GamePlay.Follows`,
+  the reading `CompleteStateReading` of a completed state as three
+  pairwise-good trees whose pair projections follow `σ` and are
+  `H`-big, and `IsWinningArchitect`.
+* §4 the conditional TSAL-3 theorem: from a winning `σ` and a reading
+  of the completed scheduled state, the colour-`1` triangle
+  (`Triangle`). The completed state itself is supplied by brick 7 part
+  3; the reading is the outstanding hypothesis.
+* §5 the conditional assembly: dichotomy + Builder branch + TSAL-3 +
+  Erdős–Milner reduction (as explicit hypotheses) imply
+  `Erdos592GammaThree`.
+
+What is NOT done here (named open items, to be discharged one by one):
+* (R-σ) the reading hypothesis of `tsal3_of_complete_state`: read
+  three pairwise-good trees off a completed scheduled state, with all
+  three pair projections following `σ` and `H`-big. Two sub-gaps:
+  the projection plays `G'.play.play.plays` are currently stubs — no
+  step ever extends them (`StrongPlay.extend` carries `plays` over
+  unchanged) — so projection maintenance has to be built before the
+  "follows `σ`" conjunct can be discharged; and the three trees
+  themselves have to be extracted from the completed state (the
+  iteration builds a single labelled tree; the three trees of the
+  paper are not yet Lean objects).
+* (R-dich) the Ramsey dichotomy (paper step 3): for every tree
+  colouring, either Architect has a winning strategy or every large
+  Builder play wins (i.e. the Builder-branch conclusion).
+* (R-build) the Builder branch (paper step 4): from "every large
+  Builder play wins" to a pairwise-good `0`-homogeneous set of order
+  type `ω ^ (ω ^ 3)`.
+* (R-EM) the Erdős–Milner reduction (paper step 6): the `EMReduction`
+  disjunction below. Its proof belongs to the dichotomy stage: the
+  second arm is the already-done case, the first arm is the assumption
+  under which the dichotomy is applied.
+* (R-osc) the oscillation partition in `GoodPair` is stated as the
+  "no separator strictly between" reading of the thesis's "partition
+  defined by its oscillation" (thesis §6, `lem:correct`); it is to be
+  cross-checked against Schipperus's formal definition when the
+  dichotomy is proved. Only `OscillationPartition`'s body would change;
+  `GoodPair`'s shape is stable.
+* (R-win) `IsWinningArchitect` is stated at the completed-state level
+  (every completed state with a `σ`-reading yields the triangle),
+  because the pair-game-to-tree production function does not exist
+  yet. When it is built, this definition is to be re-proved equivalent
+  to the pair-level winning statement.
+
+No `sorry`, no `native_decide`, no new axioms anywhere in this file:
+every theorem is proved from the stated hypotheses, and the pipeline
+hypotheses are carried as explicit premises, never as axioms.
+-/
+
+import Erdos592.Realize
+import Erdos592.Statement
+import Mathlib.SetTheory.Ordinal.Enum
+import Mathlib.Data.Sym.Sym2
+
+open Ordinal Erdos592
+
+namespace Erdos592
+
+section Transport
+
+/-- `lift` (from `Ordinal.{0}` to `Ordinal.{1}`) commutes with `⨆`
+over a small index type. -/
+theorem lift_iSup_01 {ι : Type 1} [Small.{1, 1} ι] [Small.{0, 1} ι]
+    (f : ι → Ordinal.{0}) :
+    Ordinal.lift.{1} (⨆ i, f i) = ⨆ i, Ordinal.lift.{1} (f i) := by
+  apply le_antisymm
+  · by_contra hlt
+    rw [not_le] at hlt
+    obtain ⟨b', hb'⟩ :=
+      Ordinal.liftInitialSeg.mem_range_of_rel' (⨆ i, f i) (⨆ i, Ordinal.lift.{1} (f i)) hlt
+    have hlb : Ordinal.lift.{1} b' = ⨆ i, Ordinal.lift.{1} (f i) := hb'
+    rw [← hlb] at hlt
+    have hlt' : b' < ⨆ i, f i := Ordinal.lift_lt.mp hlt
+    obtain ⟨i, hi⟩ := (Ordinal.lt_iSup_iff).mp hlt'
+    have hle : Ordinal.lift.{1} (f i) ≤ ⨆ j, Ordinal.lift.{1} (f j) :=
+      Ordinal.le_iSup (fun j => Ordinal.lift.{1} (f j)) i
+    rw [← hlb] at hle
+    exact absurd (lt_of_lt_of_le (Ordinal.lift_lt.mpr hi) hle) (lt_irrefl _)
+  · rw [Ordinal.iSup_le_iff]
+    intro i
+    exact Ordinal.lift_le.mpr (Ordinal.le_iSup f i)
+
+/-- Reindexing an `⨆` over `Iio (lift b)` to an `⨆` over `Iio b`. -/
+theorem iSup_Iio_lift_01 (b : Ordinal.{0}) (g : Ordinal.{1} → Ordinal.{1}) :
+    (⨆ x : Set.Iio (Ordinal.lift.{1} b), g x.1)
+      = ⨆ y : Set.Iio b, g (Ordinal.lift.{1} y.1) := by
+  apply le_antisymm
+  · rw [Ordinal.iSup_le_iff]
+    intro x
+    obtain ⟨y, hy⟩ :=
+      Ordinal.liftInitialSeg.mem_range_of_rel' b x.1 x.2
+    have hyl : Ordinal.lift.{1} y = x.1 := hy
+    have hyb : y < b := Ordinal.lift_lt.mp (hyl ▸ x.2)
+    have hle : g x.1 ≤ ⨆ y : Set.Iio b, g (Ordinal.lift.{1} y.1) := by
+      rw [← hyl]
+      exact Ordinal.le_iSup (fun y : Set.Iio b => g (Ordinal.lift.{1} y.1)) ⟨y, hyb⟩
+    exact hle
+  · rw [Ordinal.iSup_le_iff]
+    intro y
+    have hyb : (Ordinal.lift.{1} y.1) < Ordinal.lift.{1} b :=
+      Ordinal.lift_lt.mpr y.2
+    exact Ordinal.le_iSup (fun x : Set.Iio (Ordinal.lift.{1} b) => g x.1)
+      ⟨(Ordinal.lift.{1} y.1), hyb⟩
+
+/-- `lift` commutes with `ω ^ ·` (universe `0 → 1`). -/
+theorem lift_omega_opow_01 (a : Ordinal.{0}) :
+    Ordinal.lift.{1} (ω ^ a) = ω ^ Ordinal.lift.{1} a := by
+  induction a using Ordinal.limitRecOn with
+  | zero => simp [Ordinal.opow_zero, Ordinal.lift_one]
+  | add_one a ih =>
+    rw [Ordinal.opow_add_one, Ordinal.lift_mul, ih, Ordinal.lift_omega0,
+      Ordinal.lift_add_one, Ordinal.opow_add_one]
+  | limit b hb ih =>
+    have hne : (ω : Ordinal.{0}) ≠ 0 := by simp
+    have hne' : (ω : Ordinal.{1}) ≠ 0 := by simp
+    rw [Ordinal.opow_limit hne hb,
+      Ordinal.opow_limit hne' (Ordinal.isSuccLimit_lift.mpr hb),
+      lift_iSup_01, iSup_Iio_lift_01]
+    apply iSup_congr
+    intro x
+    exact ih x.1 x.2
+
+/-- The `ω`-tower at `γ = 3` is stable under `lift`. -/
+theorem lift_omega_tower :
+    Ordinal.lift.{1} (ω ^ (ω ^ (3 : Ordinal.{0})))
+      = ω ^ (ω ^ (3 : Ordinal.{1})) := by
+  rw [lift_omega_opow_01, lift_omega_opow_01, Ordinal.lift_ofNat]
+
+/-- The type of `W₃` trees (for a fixed fundamental sequence). -/
+abbrev W3Tree (fund : Ordinal.{0} → ℕ → Ordinal.{0}) : Type 1 :=
+  {T : WTree.{0} // MemW fund 3 T}
+
+/-- The order isomorphism between the `ω ^ (ω ^ 3)`-many points (lifted
+to `Type 1`) and the `W₃` trees: the representation step 1
+(`otW_three`) made usable for colourings. -/
+noncomputable def w3OrderIso (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ) :
+    @OrderIso (ULift.{1} (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType)
+      {T : WTree.{0} // MemW fund 3 T} inferInstance (wltLinearOrder hfund 3).toLE := by
+  classical
+  -- Step A: `(ω ^ (ω ^ 3) : Ordinal.{1}).ToType ≃o W₃`-trees, via `enum` + `otW_three`.
+  letI : LinearOrder {T : WTree.{0} // MemW fund 3 T} := wltLinearOrder hfund 3
+  haveI : IsWellOrder {T : WTree.{0} // MemW fund 3 T}
+      (fun a b => WLT a.1 b.1) := wlt_isWellOrder hfund 3
+  have htype : Ordinal.type (fun a b : {T : WTree.{0} // MemW fund 3 T} => WLT a.1 b.1)
+      = ω ^ (ω ^ (3 : Ordinal.{1})) := otW_three hfund hmono hcof
+  have hA := Ordinal.enum (fun a b : {T : WTree.{0} // MemW fund 3 T} => WLT a.1 b.1)
+  rw [htype] at hA
+  let eA : (ω ^ (ω ^ (3 : Ordinal.{1}))).ToType ≃o
+      {T : WTree.{0} // MemW fund 3 T} :=
+    (Ordinal.ToType.mk (o := ω ^ (ω ^ (3 : Ordinal.{1})))).symm.trans
+      (OrderIso.ofRelIsoLT hA)
+  -- Step B: `(ω ^ (ω ^ 3) : Ordinal.{1}).ToType ≃o ULift` of the `Ordinal.{0}` points.
+  have hB := Ordinal.enum
+    (ULift.down ⁻¹'o (· < · : (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → _ → Prop))
+  rw [Ordinal.type_ulift, Ordinal.type_toType, lift_omega_tower] at hB
+  let eB : (ω ^ (ω ^ (3 : Ordinal.{1}))).ToType ≃o
+      ULift.{1} (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType :=
+    (Ordinal.ToType.mk (o := ω ^ (ω ^ (3 : Ordinal.{1})))).symm.trans
+      (OrderIso.ofRelIsoLT hB)
+  exact eB.symm.trans eA
+
+/-- The pullback of an ordinal colouring to a colouring of pairs of
+`W₃` trees, along `w3OrderIso`. -/
+noncomputable def treeColoring (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ)
+    (col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2) :
+    Sym2 (W3Tree fund) → Fin 2 :=
+  letI : LinearOrder (W3Tree fund) := wltLinearOrder hfund 3
+  fun s => col (Sym2.map
+    (fun (T : W3Tree fund) => ((w3OrderIso fund hfund hmono hcof).symm T).down) s)
+
+/-- `WLT` is a well-order on any set of `W₃` trees, as a subtype.
+Proved directly from `wlt_isWellOrder` (the ambient well-order). -/
+theorem wlt_isWellOrder_subtype {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (A : Set (W3Tree fund)) :
+    IsWellOrder ↥A (fun a b => WLT a.1.1 b.1.1) where
+  trichotomous a b h1 h2 := Subtype.ext
+    ((wlt_isWellOrder hfund 3).trichotomous a.1 b.1 h1 h2)
+  wf := InvImage.wf Subtype.val (wlt_isWellOrder hfund 3).wf
+
+/-- Order type of a set of `W₃` trees, via the explicit `WLT` relation.
+`typeLT` cannot be used here: it needs a `LinearOrder` instance on
+`W₃` trees, which only exists locally (from `wltLinearOrder hfund 3`),
+never in a theorem statement. The well-order proof is passed
+explicitly, as in `otW`. -/
+noncomputable def typeW3 (fund : Ordinal.{0} → ℕ → Ordinal.{0}) (hfund : IsFundSeq fund)
+    (A : Set (W3Tree fund)) : Ordinal.{1} :=
+  @Ordinal.type ↥A (fun a b => WLT a.1.1 b.1.1) (wlt_isWellOrder_subtype hfund A)
+
+/-- Transport of a homogeneous set from `W₃`-trees back to ordinals:
+a `0`-homogeneous set of `W₃`-trees of order type `ω ^ (ω ^ 3)`
+(at `Ordinal.{1}`, i.e. the lift) gives a `0`-homogeneous set of
+ordinals of order type `ω ^ (ω ^ 3)`. -/
+theorem homogSet_of_treeHomog {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ)
+    {col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2}
+    {A : Set (W3Tree fund)} (hA : typeW3 fund hfund A = ω ^ (ω ^ (3 : Ordinal.{1})))
+    (hhom : ∀ x ∈ A, ∀ y ∈ A, x ≠ y →
+      treeColoring fund hfund hmono hcof col s(x, y) = 0) :
+    ∃ A' : Set (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType,
+      typeLT A' = ω ^ (ω ^ (3 : Ordinal.{0})) ∧
+      ∀ x ∈ A', ∀ y ∈ A', x ≠ y → col s(x, y) = 0 := by
+  classical
+  letI : LinearOrder (W3Tree fund) := wltLinearOrder hfund 3
+  let e := w3OrderIso fund hfund hmono hcof
+  refine ⟨(fun x => e (ULift.up x)) ⁻¹' A, ?_, ?_⟩
+  · -- Order type: `lift (typeLT A') = typeLT A`, via the restricted order iso.
+    let iso : ULift ↥((fun x => e (ULift.up x)) ⁻¹' A) ≃o ↥A :=
+      { toFun := fun x => ⟨e (ULift.up x.down.1), x.down.2⟩
+        invFun := fun y => ULift.up ⟨(e.symm y.1).down, by
+          show e (ULift.up (e.symm y.1).down) ∈ A
+          rw [ULift.up_down, OrderIso.apply_symm_apply]
+          exact y.2⟩
+        left_inv := fun x => by
+          dsimp only
+          have hdown : (e.symm (e (ULift.up x.down.1))).down = x.down.1 := by
+            rw [OrderIso.symm_apply_apply, ULift.down_up]
+          simp only [hdown]
+        right_inv := fun y => by
+          apply Subtype.ext
+          show e (ULift.up (e.symm y.1).down) = y.1
+          rw [ULift.up_down]
+          exact e.apply_symm_apply y.1
+        map_rel_iff' := fun {a b} => by
+          show e (ULift.up a.down.1) ≤ e (ULift.up b.down.1) ↔ a ≤ b
+          exact e.map_rel_iff' }
+    haveI : IsWellOrder ↥A (· < ·) := wlt_isWellOrder_subtype hfund A
+    have htype : typeLT (ULift ↥((fun x => e (ULift.up x)) ⁻¹' A)) = typeLT ↥A := by
+      rw [Ordinal.type_eq]
+      exact ⟨iso.toRelIsoLT⟩
+    have h1 : Ordinal.lift.{1}
+        (typeLT ↥((fun x => e (ULift.up x)) ⁻¹' A)) = typeLT ↥A := by
+      rw [← Ordinal.type_lt_ulift]
+      exact htype
+    have h2 : Ordinal.lift.{1}
+        (typeLT ↥((fun x => e (ULift.up x)) ⁻¹' A)) = ω ^ (ω ^ (3 : Ordinal.{1})) := by
+      rw [h1]
+      exact hA
+    have h3 : Ordinal.lift.{1}
+        (typeLT ↥((fun x => e (ULift.up x)) ⁻¹' A))
+          = Ordinal.lift.{1} (ω ^ (ω ^ (3 : Ordinal.{0}))) := by
+      rw [h2, lift_omega_tower]
+    exact Ordinal.lift_inj.mp h3
+  · intro x hx y hy hne
+    have hxe : e (ULift.up x) ∈ A := hx
+    have hye : e (ULift.up y) ∈ A := hy
+    have hne' : e (ULift.up x) ≠ e (ULift.up y) := by
+      intro hcon
+      apply hne
+      have h2 := congrArg ULift.down (e.injective hcon)
+      rwa [ULift.down_up, ULift.down_up] at h2
+    have h0 := hhom _ hxe _ hye hne'
+    have h1 : (w3OrderIso fund hfund hmono hcof).symm (e (ULift.up x)) = ULift.up x :=
+      OrderIso.symm_apply_apply _ _
+    have h2 : (w3OrderIso fund hfund hmono hcof).symm (e (ULift.up y)) = ULift.up y :=
+      OrderIso.symm_apply_apply _ _
+    simp only [treeColoring, Sym2.map_mk] at h0
+    rw [h1, h2] at h0
+    exact h0
+
+/-- Transport of a colour-`1` triangle from `W₃`-trees back to ordinals. -/
+theorem triangle_of_treeTriangle {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ)
+    {col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2}
+    {T₁ T₂ T₃ : W3Tree fund}
+    (h12 : WLT T₁.1 T₂.1) (h23 : WLT T₂.1 T₃.1)
+    (hc12 : treeColoring fund hfund hmono hcof col s(T₁, T₂) = 1)
+    (hc13 : treeColoring fund hfund hmono hcof col s(T₁, T₃) = 1)
+    (hc23 : treeColoring fund hfund hmono hcof col s(T₂, T₃) = 1) :
+    ∃ x y z : (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType,
+      x ≠ y ∧ x ≠ z ∧ y ≠ z ∧
+      col s(x, y) = 1 ∧ col s(x, z) = 1 ∧ col s(y, z) = 1 := by
+  classical
+  letI : LinearOrder (W3Tree fund) := wltLinearOrder hfund 3
+  let e := w3OrderIso fund hfund hmono hcof
+  refine ⟨(e.symm T₁).down, (e.symm T₂).down, (e.symm T₃).down, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro hcon
+    have h1 : e.symm T₁ = e.symm T₂ := by
+      have h2 := congrArg ULift.up hcon
+      rwa [ULift.up_down, ULift.up_down] at h2
+    have hT : T₁ = T₂ := e.symm.injective h1
+    exact (ne_of_lt h12) hT
+  · intro hcon
+    have h1 : e.symm T₁ = e.symm T₃ := by
+      have h2 := congrArg ULift.up hcon
+      rwa [ULift.up_down, ULift.up_down] at h2
+    have hT : T₁ = T₃ := e.symm.injective h1
+    exact (ne_of_lt (wlt_trans hfund 3 T₁.1 T₂.1 T₃.1 T₁.2 T₂.2 T₃.2 h12 h23)) hT
+  · intro hcon
+    have h1 : e.symm T₂ = e.symm T₃ := by
+      have h2 := congrArg ULift.up hcon
+      rwa [ULift.up_down, ULift.up_down] at h2
+    have hT : T₂ = T₃ := e.symm.injective h1
+    exact (ne_of_lt h23) hT
+  · have h1 : ((w3OrderIso fund hfund hmono hcof).symm T₁).down = (e.symm T₁).down := rfl
+    have h2 : ((w3OrderIso fund hfund hmono hcof).symm T₂).down = (e.symm T₂).down := rfl
+    simp only [treeColoring, Sym2.map_mk] at hc12
+    rw [h1, h2] at hc12
+    exact hc12
+  · have h1 : ((w3OrderIso fund hfund hmono hcof).symm T₁).down = (e.symm T₁).down := rfl
+    have h2 : ((w3OrderIso fund hfund hmono hcof).symm T₃).down = (e.symm T₃).down := rfl
+    simp only [treeColoring, Sym2.map_mk] at hc13
+    rw [h1, h2] at hc13
+    exact hc13
+  · have h1 : ((w3OrderIso fund hfund hmono hcof).symm T₂).down = (e.symm T₂).down := rfl
+    have h2 : ((w3OrderIso fund hfund hmono hcof).symm T₃).down = (e.symm T₃).down := rfl
+    simp only [treeColoring, Sym2.map_mk] at hc23
+    rw [h1, h2] at hc23
+    exact hc23
+
+end Transport
+
+section GoodPair
+
+/-- Schipperus's first block invariant of a tree: at a successor root
+label it is the number of successors of the root (thesis, `Blk`
+definition). For `γ = 3` the root label is `3`, a successor, so this
+is the full definition at the level we need; the limit-root case
+(`Blk = n` where the successor to the root is labelled `γ(n)`) does
+not occur in `W₃`. -/
+def Blk (T : WTree.{0}) : ℕ := T.children.length
+
+/-- The partition of `Seq T` defined by its oscillation with `Seq S`
+(thesis §6, `lem:correct`): two elements of `Seq T` lie in the same
+block exactly when no element of `Seq S` lies strictly between them.
+The blocks cover `Seq T` and are pairwise disjoint. See the file
+header (R-osc) for the verification status of this reading. -/
+def OscillationPartition (T S : WTree.{0}) (D : Finset (Finset ℕ)) : Prop :=
+  (∀ C ∈ D, C ⊆ T.Seq) ∧
+  (∀ x ∈ T.Seq, ∃ C ∈ D, x ∈ C) ∧
+  (∀ C₁ ∈ D, ∀ C₂ ∈ D, C₁ ≠ C₂ → Disjoint C₁ C₂) ∧
+  ∀ x ∈ T.Seq, ∀ y ∈ T.Seq,
+    (∃ C ∈ D, x ∈ C ∧ y ∈ C) ↔
+      ∀ z ∈ S.Seq, ¬ ((x < z ∧ z < y) ∨ (y < z ∧ z < x))
+
+/-- A pair of trees is *good* (thesis, good-pair definition): either
+their block types agree, or their `Seq`s are disjoint, the induced
+oscillation partitions are good, the `Full` sets are disjoint, and
+the two min-order conditions hold — the smaller-`Blk` tree's `Seq`
+starts below the larger's, and its largest element below the larger's
+minimum is below every value of the larger tree's root `Δ`-label.
+The min-order conditions are phrased without `min'` (existential /
+universal form), which is equivalent when the `Seq`s are nonempty and
+vacuous otherwise; `Seq` is nonempty for every `W₃` tree. -/
+def GoodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0}) (T S : WTree.{0}) : Prop :=
+  Blk T = Blk S ∨
+    (Disjoint T.Seq S.Seq ∧
+     (Blk T < Blk S → ∃ a ∈ T.Seq, ∀ b ∈ S.Seq, a < b) ∧
+     (Blk S < Blk T → ∃ b ∈ S.Seq, ∀ a ∈ T.Seq, b < a) ∧
+     ∃ D E : Finset (Finset ℕ),
+       OscillationPartition T S D ∧ OscillationPartition S T E ∧
+       IsGoodPartition fund T D ∧ IsGoodPartition fund S E ∧
+       Disjoint (FullSet fund (Xvals T.Seq D) T) (FullSet fund (Xvals S.Seq E) S) ∧
+       (Blk T < Blk S → ∀ k ∈ T.Seq, (∀ b ∈ S.Seq, k < b) →
+         (∀ a ∈ T.Seq, (∀ b ∈ S.Seq, a < b) → a ≤ k) →
+         ∀ m ∈ deltaLabel fund (Xvals S.Seq E) S, k < m) ∧
+       (Blk S < Blk T → ∀ k ∈ S.Seq, (∀ a ∈ T.Seq, k < a) →
+         (∀ b ∈ S.Seq, (∀ a ∈ T.Seq, b < a) → b ≤ k) →
+         ∀ m ∈ deltaLabel fund (Xvals T.Seq D) T, k < m))
+
+/-- Equal block types make a good pair (first disjunct of the thesis
+definition). -/
+theorem goodPair_of_blk_eq {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {T S : WTree.{0}} (h : Blk T = Blk S) : GoodPair fund T S :=
+  Or.inl h
+
+end GoodPair
+
+section Strategy
+
+/-- An Architect strategy for one pair game: given the play so far, the
+Architect's next move — whether he moves, and his number `d`. This is
+what a `GameRound` consumes (`movesArch`, `d`); the move *kind*
+(`away` / `belowFirst` / `belowDelta` of the paper §2.3) is abstracted
+away in the current game layer, which does not record it in
+`GameRound`. -/
+abbrev ArchitectStrategy : Type := GamePlay → Bool × ℕ
+
+/-- A play follows `σ` when every round's move is the one `σ`
+prescribes on the play so far. -/
+def GamePlay.Follows (σ : ArchitectStrategy) (p : GamePlay) : Prop :=
+  ∀ i (h : i < p.length),
+    ((p.get ⟨i, h⟩).movesArch, (p.get ⟨i, h⟩).d) = σ (p.take i)
+
+/-- The empty play follows every strategy. -/
+theorem GamePlay.follows_nil (σ : ArchitectStrategy) : GamePlay.Follows σ [] := by
+  intro i h
+  simp only [List.length_nil] at h
+  exact absurd h (Nat.not_lt_zero i)
+
+/-- The reading of a completed scheduled state as three pairwise-good
+`W₃` trees whose pair projections are genuine `σ`-plays: the three
+trees are ordered `T₁ < T₂ < T₃` in `WLT`, pairwise good, and each of
+the three pair-projection plays of the completed state follows `σ`
+and is `H`-big. The index convention for the projections is
+`0 = (T₁, T₂)`, `1 = (T₁, T₃)`, `2 = (T₂, T₃)`; it is to be verified
+when projection maintenance is built (see the file header, R-σ). -/
+def CompleteStateReading (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (G' : IterState) (σ : ArchitectStrategy)
+    (T₁ T₂ T₃ : W3Tree fund) : Prop :=
+  WLT T₁.1 T₂.1 ∧ WLT T₂.1 T₃.1 ∧
+  GoodPair fund T₁.1 T₂.1 ∧ GoodPair fund T₁.1 T₃.1 ∧ GoodPair fund T₂.1 T₃.1 ∧
+  ∀ k : Fin 3, GamePlay.Follows σ (G'.play.play.plays k) ∧
+    GamePlay.IsHBig (G'.play.play.plays k)
+
+/-- `σ` is winning for `χ` (completed-state form): every complete
+invariant state whose three trees can be read off as a
+`CompleteStateReading` yields the colour-`1` triangle. Stated at the
+completed-state level because the pair-game-to-tree production
+function does not exist yet (see the file header, R-win); when it is
+built, this is to be re-proved equivalent to the pair-level winning
+statement ("every complete `H`-big `σ`-play produces a pair of colour
+`1`"). -/
+def IsWinningArchitect (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (σ : ArchitectStrategy) (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∀ (G' : IterState), G'.fund = fund → G'.play.Complete → G'.Inv →
+    ∀ T₁ T₂ T₃ : W3Tree fund, CompleteStateReading fund G' σ T₁ T₂ T₃ →
+      χ s(T₁, T₂) = 1 ∧ χ s(T₁, T₃) = 1 ∧ χ s(T₂, T₃) = 1
+
+end Strategy
+
+section FundPreservation
+
+/-- A focus step keeps the fundamental sequence. -/
+theorem IterState.fund_step (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).fund = G.fund := rfl
+
+/-- A leaf step keeps the fundamental sequence. -/
+theorem IterState.fund_leafStep (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).fund = G.fund := rfl
+
+/-- Any chain of game steps keeps the fundamental sequence. -/
+theorem IterState.fund_eq_of_reflTransGen {G G' : IterState}
+    (h : Relation.ReflTransGen IterState.AnyStep G G') :
+    G'.fund = G.fund := by
+  induction h with
+  | refl => rfl
+  | tail hchain hstep ih =>
+    rcases hstep with hstep | hstep
+    · obtain ⟨p, F, Tp, nq, Xi, Xj, -, -, -, -, -, -, -, -, -, -, -, -, -, rfl⟩ := hstep
+      rw [IterState.fund_step]
+      exact ih
+    · obtain ⟨p, n, nq, -, -, -, -, -, rfl⟩ := hstep
+      rw [IterState.fund_leafStep]
+      exact ih
+
+end FundPreservation
+
+section Interface
+
+/-- A colour-`1` homogeneous triangle of pairwise-good trees: the
+conclusion of TSAL-3 (`lem:tsal3`). -/
+def Triangle (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∃ T₁ T₂ T₃ : W3Tree fund,
+    WLT T₁.1 T₂.1 ∧ WLT T₂.1 T₃.1 ∧
+    GoodPair fund T₁.1 T₂.1 ∧ GoodPair fund T₁.1 T₃.1 ∧ GoodPair fund T₂.1 T₃.1 ∧
+    χ s(T₁, T₂) = 1 ∧ χ s(T₁, T₃) = 1 ∧ χ s(T₂, T₃) = 1
+
+/-- The Builder branch (paper step 4): a pairwise-good set of `W₃`
+trees of order type `ω ^ (ω ^ 3)` (at `Ordinal.{1}`, the lift of the
+ordinal side) that is homogeneous in colour `0`. -/
+def BuilderBranch (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∃ A : Set (W3Tree fund),
+    typeW3 fund hfund A = ω ^ (ω ^ (3 : Ordinal.{1})) ∧
+    (∀ x ∈ A, ∀ y ∈ A, x ≠ y → χ s(x, y) = 0) ∧
+    (∀ x ∈ A, ∀ y ∈ A, x ≠ y → GoodPair fund x.1 y.1)
+
+/-- The Erdős–Milner reduction (paper step 6), in the "we can assume,
+or we are done" form of the thesis proof of the one-or-two-summand
+theorem: either every pair of distinct equal-`Blk` trees has colour
+`0`, or there is already a full-order-type `0`-homogeneous set. The
+second arm is the already-done case; the first is the assumption
+under which the dichotomy is applied. -/
+def EMReduction (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  (∀ T S : W3Tree fund, T ≠ S → Blk T.1 = Blk S.1 → χ s(T, S) = 0) ∨
+  (∃ A : Set (W3Tree fund),
+    typeW3 fund hfund A = ω ^ (ω ^ (3 : Ordinal.{1})) ∧
+    ∀ x ∈ A, ∀ y ∈ A, x ≠ y → χ s(x, y) = 0)
+
+/-- TSAL-3 (`lem:tsal3`) in conditional form: from a winning Architect
+strategy and a reading of a completed scheduled state (supplied by
+`IterState.exists_complete_sched_state`, brick 7 part 3), the
+colour-`1` triangle. The reading hypothesis is the outstanding gap
+(R-σ): the completed state exists; extracting the three trees and
+verifying that the three pair projections follow `σ` is not yet
+built. -/
+theorem tsal3_of_complete_state {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    {χ : Sym2 (W3Tree fund) → Fin 2}
+    (hwin : ∃ σ, IsWinningArchitect fund σ χ)
+    (hread : ∀ G' : IterState, G'.fund = fund →
+      Relation.ReflTransGen IterState.AnyStep
+        (IterState.initial (schedTree B (s₀ :: ss')) fund hfund
+          (schedTree_memW hlen) (schedTab B (s₀ :: ss'))
+          (fun _q _n hat h0 => schedTab_spec hlen hfund hat h0)) G' →
+      G'.play.Complete → G'.Inv →
+      ∃ T₁ T₂ T₃ : W3Tree fund, CompleteStateReading fund G' (Classical.choose hwin) T₁ T₂ T₃) :
+    Triangle fund χ := by
+  classical
+  have hσ : IsWinningArchitect fund (Classical.choose hwin) χ :=
+    Classical.choose_spec hwin
+  obtain ⟨G', hG'chain, hG'complete, hG'inv, -, -, -⟩ :=
+    IterState.exists_complete_sched_state hlen hfund
+  have hG'fund : G'.fund = fund :=
+    IterState.fund_eq_of_reflTransGen hG'chain
+  obtain ⟨T₁, T₂, T₃, hreadT⟩ := hread G' hG'fund hG'chain hG'complete hG'inv
+  obtain ⟨h12, h23, hg12, hg13, hg23, hplays⟩ := hreadT
+  obtain ⟨hc12, hc13, hc23⟩ :=
+    hσ G' hG'fund hG'complete hG'inv T₁ T₂ T₃ ⟨h12, h23, hg12, hg13, hg23, hplays⟩
+  exact ⟨T₁, T₂, T₃, h12, h23, hg12, hg13, hg23, hc12, hc13, hc23⟩
+
+/-- The conditional assembly: dichotomy + Builder branch + TSAL-3 +
+Erdős–Milner reduction (as explicit hypotheses) give, for one fixed
+ordinal colouring, either a `0`-homogeneous set of order type
+`ω ^ (ω ^ 3)` or a colour-`1` triangle. -/
+theorem gammaThree_of_treeAssembly {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ)
+    {col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2}
+    (hEM : EMReduction fund hfund (treeColoring fund hfund hmono hcof col))
+    (hDich : (∀ T S : W3Tree fund, T ≠ S → Blk T.1 = Blk S.1 →
+        treeColoring fund hfund hmono hcof col s(T, S) = 0) →
+      (∃ σ, IsWinningArchitect fund σ (treeColoring fund hfund hmono hcof col)) ∨
+      BuilderBranch fund hfund (treeColoring fund hfund hmono hcof col))
+    (hTSAL3 : (∃ σ, IsWinningArchitect fund σ (treeColoring fund hfund hmono hcof col)) →
+      Triangle fund (treeColoring fund hfund hmono hcof col)) :
+    (∃ A : Set (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType,
+      typeLT A = ω ^ (ω ^ (3 : Ordinal.{0})) ∧
+      ∀ x ∈ A, ∀ y ∈ A, x ≠ y → col s(x, y) = 0) ∨
+    (∃ x y z : (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType,
+      x ≠ y ∧ x ≠ z ∧ y ≠ z ∧
+      col s(x, y) = 1 ∧ col s(x, z) = 1 ∧ col s(y, z) = 1) := by
+  rcases hEM with hEM0 | ⟨A, hA, hhom⟩
+  · rcases hDich hEM0 with ⟨σ, hwin⟩ | hbuild
+    · obtain ⟨T₁, T₂, T₃, h12, h23, hg12, hg13, hg23, hc12, hc13, hc23⟩ :=
+        hTSAL3 ⟨σ, hwin⟩
+      exact Or.inr (triangle_of_treeTriangle hfund hmono hcof h12 h23 hc12 hc13 hc23)
+    · obtain ⟨A, hA, hhom, -⟩ := hbuild
+      exact Or.inl (homogSet_of_treeHomog hfund hmono hcof hA hhom)
+  · exact Or.inl (homogSet_of_treeHomog hfund hmono hcof hA hhom)
+
+/-- The `γ = 3` theorem in conditional form: from the Erdős–Milner
+reduction, the dichotomy and TSAL-3 — each as an explicit hypothesis
+for every ordinal colouring — the statement `Erdos592GammaThree`.
+Discharging the three hypotheses is the remaining assembly work. -/
+theorem erdos592GammaThree_of_conditional {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    (hmono : ∀ γ, Order.IsSuccLimit γ → StrictMono (fund γ))
+    (hcof : ∀ γ, Order.IsSuccLimit γ → ⨆ k, fund γ k = γ)
+    (hEM : ∀ col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2,
+      EMReduction fund hfund (treeColoring fund hfund hmono hcof col))
+    (hDich : ∀ col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2,
+      (∀ T S : W3Tree fund, T ≠ S → Blk T.1 = Blk S.1 →
+        treeColoring fund hfund hmono hcof col s(T, S) = 0) →
+      (∃ σ, IsWinningArchitect fund σ (treeColoring fund hfund hmono hcof col)) ∨
+      BuilderBranch fund hfund (treeColoring fund hfund hmono hcof col))
+    (hTSAL3 : ∀ col : Sym2 (ω ^ (ω ^ (3 : Ordinal.{0}))).ToType → Fin 2,
+      (∃ σ, IsWinningArchitect fund σ (treeColoring fund hfund hmono hcof col)) →
+      Triangle fund (treeColoring fund hfund hmono hcof col)) :
+    Erdos592GammaThree := by
+  show PartitionRel (ω ^ (ω ^ (3 : Ordinal.{0})))
+  rw [partitionRel_iff_partitionRelColoring]
+  intro col
+  exact gammaThree_of_treeAssembly hfund hmono hcof (hEM col) (hDich col) (hTSAL3 col)
+
+end Interface
+
+end Erdos592

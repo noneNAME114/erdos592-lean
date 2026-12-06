@@ -15,6 +15,7 @@ import Erdos592.PlayLedger
 import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
+import Erdos592.Assembly
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592
@@ -110,9 +111,19 @@ itself. The room invariant is still an open design question (see
 `IterState.exists_complete_sched_state`: from the initial state on
 the scheduled tree there is a finite chain of game steps to a complete
 invariant state with empty pending, strong invariant and exact region.
-Brick 7 (next): the pipeline from a completed play to
-`Erdos592GammaThree` — the dichotomy, the Builder branch, the
-Erdős–Milner reduction and the `σ`-strategy interface, none of which
-exists in Lean yet (see `PROGRESS.md`, 21:08 round).
+Brick 7 (part 4, done): the TSAL-3 interface in conditional form —
+the ordinal/tree colouring transport (`w3OrderIso`, `treeColoring`,
+from `otW_three`), the good-pair interface (`Blk`,
+`OscillationPartition`, `GoodPair`), the `σ`-strategy interface
+(`ArchitectStrategy`, `GamePlay.Follows`, `CompleteStateReading`,
+`IsWinningArchitect`), the conditional TSAL-3 theorem
+(`tsal3_of_complete_state`, from a winning `σ` and a reading of the
+completed scheduled state), and the conditional assembly
+(`gammaThree_of_treeAssembly`, `erdos592GammaThree_of_conditional`).
+See `Erdos592/Assembly.lean`. Still open: discharging the reading
+hypothesis (three-tree extraction + projection maintenance), the
+dichotomy, the Builder branch, and the Erdős–Milner reduction proof.
+Brick 7 (next): discharge those four hypotheses, then brick 8 (the
+family generalisation `Erdos592ThreeSummandFamily`).
 -/
 

@@ -20,6 +20,89 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 23:00 轮，砖 7 第四块·TSAL-3 条件接口，VM 预检绿）
+
+- **砖 7 第四块完成（本轮，VM 预检绿）**：新文件
+  `Erdos592/Assembly.lean`（28 条新声明），把 21:08 轮摸清的总装缺口
+  以条件式定理钉死——接口形状已定，假设逐件待兑现：
+  - **§1 序数／树染色搬运（已证）**：`lift_iSup_01`／
+    `iSup_Iio_lift_01`／`lift_omega_opow_01`／`lift_omega_tower`
+    （`lift` 与 `⨆`、`ω ^ ·` 交换，0→1 宇宙）；`w3OrderIso`
+    （`(ω ^ (ω ^ 3)).ToType` 的 `ULift` 与 `W₃` 树之间的序同构，
+    由 `otW_three`＋`Ordinal.enum` 合成）；`treeColoring`（序数
+    染色的树侧拉回）；`homogSet_of_treeHomog`（树侧 0-齐性集搬回
+    序数侧）、`triangle_of_treeTriangle`（树侧 1-色三角形搬回序数侧）。
+    树侧序型不用 `typeLT`（`W₃` 无全局 `LinearOrder` 实例，定理
+    陈述里无法合成）——新设 `typeW3`（`@Ordinal.type`＋显式
+    `WLT` 关系＋`wlt_isWellOrder_subtype` 显式良序证明，`otW` 的
+    写法）；`IsWellOrder` 在此 Mathlib 版只含 `wf`＋
+    `Std.Trichotomous`（函数式 `¬r a b → ¬r b a → a = b`），
+    `IsTrans` 是派生实例，不是字段。
+  - **§2 good 对接口**：`Blk`（根后继数）、`OscillationPartition`
+    （"无分隔元严格居间"读法，见下）、`GoodPair`（论文定义五条件：
+    `Blk` 相等或 `Seq` 不交＋好诱导分划＋`Full` 集不交＋两条
+    min-序条件，min 用 ∃∀ 形式写，避 `min'` 非空性）、
+    `goodPair_of_blk_eq`。
+  - **§3 σ 接口**：`ArchitectStrategy`（`GamePlay → Bool × ℕ`，
+    `GameRound` 不记 move 种类，故种类被抽象掉）、
+    `GamePlay.Follows`（逐轮与 σ 在此前缀上的取值一致；
+    `GamePlay` 是 `List` 的 abbrev，点记法会解析成 `List.Follows`，
+    故一律写全名调用）、`CompleteStateReading`（完成态读出三棵
+    两两 good 的树，三对投影皆循 σ 且 `H`-big；投影下标约定
+    0=(T₁,T₂)、1=(T₁,T₃)、2=(T₂,T₃））、`IsWinningArchitect`
+    （完成态层面的胜性——对局到树的生产函数尚不存在，故先在此
+    层面陈述，见下）。
+  - **§4 条件式 TSAL-3**：`tsal3_of_complete_state`（必胜 σ＋完成
+    调度态的读数 ⟹ `Triangle`；完成态由砖 7 第三块的
+    `exists_complete_sched_state` 供给；`fund` 沿 `AnyStep` 链
+    不变由 `IterState.fund_eq_of_reflTransGen` 证——`Step`／
+    `LeafStep` 各一行的 `rfl` 引理合成）。
+  - **§5 条件式总装**：`gammaThree_of_treeAssembly`（EM 归约＋
+    二分法＋Builder 分支＋TSAL-3 作显式假设 ⟹ 对固定序数染色，
+    0-齐性集或 1-色三角形）与
+    `erdos592GammaThree_of_conditional`（三假设对一切染色成立
+    ⟹ `Erdos592GammaThree`，经
+    `partitionRel_iff_partitionRelColoring`）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter
+  警告）；`lake env lean Audit.lean` 735 条声明、0 sorryAx：
+  595 条恰为 [propext, Classical.choice, Quot.sound]、89 条
+  [propext, Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条
+  零公理（`createdSuccCount_eq_filter_lt_of_designated` 一条占
+  三行，计入恰三条组；与 21:08 轮逐项一致：571＋24、85＋4，
+  其余不变）。**计数订正**：22:30 验证记录写的"682 条恰依赖
+  [propext, Classical.choice, Quot.sound]"实为依赖总数
+  （571＋85＋25＋1＝682），恰三条组当时是 571 条；此处按
+  21:08 轮的逐组口径记。
+  **PC 验证**：本轮提交待备用机复验，全绿后按配方推送；D: 余量
+  约 4.4 GB（偏紧但够一次增量构建），SPCD 第二轮仍在跑（PID
+  6264，不碰、不等）。
+
+## 待兑现的假设（砖 7 第四块之后，总装缺口清单）
+
+- **(R-σ) 读数假设**（`tsal3_of_complete_state` 的 `hread`）：从
+  完成调度态读出三棵两两 good 的树，且三对投影皆循 σ 且 `H`-big。
+  两个子缺口：①投影 plays 目前是桩——没有任何一步扩展
+  `G'.play.play.plays`（`StrongPlay.extend` 原样搬运），故"循
+  σ"合取项须先建投影维护；②三棵树本身尚未从完成态抽出（迭代
+  只建一棵带标号树，论文的三棵树在 Lean 里还不是对象）。
+- **(R-dich) 二分法**（步骤 3）：任一树染色，要么 Architect 有
+  必胜策略，要么一切充分大的 Builder 对局皆胜。
+- **(R-build) Builder 分支**（步骤 4）：由"Builder 皆胜"造出
+  两两 good 的 `ω ^ (ω ^ 3)` 型 0-色齐性集。
+- **(R-EM) Erdős–Milner 归约证明**（步骤 6）：`EMReduction` 的
+  析取——第二臂是已完成情形，第一臂是二分法所用的假设。
+- **(R-osc) 振荡分划读法复核**：`OscillationPartition` 的"无分
+  隔元严格居间"是对论文"由振荡定义的分划"（§6 `lem:correct`）
+  的读法，证二分法时须与 Schipperus 的正式定义对表；只改
+  `OscillationPartition` 的体，`GoodPair` 的形状不动。
+- **(R-win) 胜性层面**：`IsWinningArchitect` 目前在完成态层面；
+  对局到树的生产函数建成后，须重证它与对局层面胜性（"一切
+  完备 `H`-big σ-对局产出 1-色对"）等价。
+- 下一轮起按此清单逐件推进；先攻 (R-σ) 的投影维护与三树抽取，
+  再做二分法。本轮达成报告纪律 (a)：砖 7 第四块（TSAL-3 条件
+  接口）完成——总装子目标，故本轮结果上报主聊天；目标定理
+  本体尚未证完，(c) 未达成。
+
 ## 当前状态（2026-12-06 21:08 轮，砖 7 第三块·调度链完成态打包，VM 预检绿）
 
 - **(d) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
