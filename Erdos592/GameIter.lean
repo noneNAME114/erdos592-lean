@@ -1401,4 +1401,618 @@ theorem IterState.plays_empty_of_initial_chain (T : WTree.{0})
 
 end PlaysEmpty
 
+section ThreeTree
+
+/-- Append one round to each of two distinct pair plays at once, raising
+the bound to cover both new rounds' values. The two-round form of
+`IterState.syncRound`: a focus step's two rounds are fresh above the
+old bound together, so they must be appended in one shot (see
+`PartialPlay.appendTwoRounds`). -/
+def IterState.syncTwoRounds (G : IterState) (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂)
+    (r₁ r₂ : GameRound) {B : ℕ} (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) : IterState where
+  play := ⟨G.strong.play.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂,
+    G.play.entries⟩
+  strong := ⟨G.strong.play.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂,
+    max B (max (r₁.Δ.max' hne₁) (r₂.Δ.max' hne₂)), G.strong.prescriptions⟩
+  build := G.build
+  region := G.region
+  tab := G.tab
+  fund := G.fund
+  hfund := G.hfund
+  htree := G.htree
+
+/-- Synchronising two rounds preserves every invariant, provided the old
+bound is covered by the new one. -/
+theorem IterState.syncTwoRounds_inv {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) (hG : G.Inv)
+    (hBle : G.strong.bound ≤ max B (max (r₁.Δ.max' hne₁) (r₂.Δ.max' hne₂))) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).Inv := by
+  obtain ⟨hWF, -, hSI, hPos, hExact, hLink, hPre, hChild, hData⟩ := hG
+  obtain ⟨hE, hQ⟩ := hSI
+  refine ⟨hWF, rfl, ⟨?_, ?_⟩, hPos, hExact, hLink, hPre, hChild, hData⟩
+  · intro n L hmem
+    obtain ⟨hI, hJ⟩ := hE n L hmem
+    constructor
+    · intro x hx
+      exact le_trans (hI x hx) hBle
+    · intro x hx
+      exact le_trans (hJ x hx) hBle
+  · intro π hπ
+    exact hQ π hπ
+
+/-- Synchronising two rounds keeps the plays bounded by the new bound. -/
+theorem IterState.syncTwoRounds_playBounded {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).strong.PlayBounded :=
+  PartialPlay.appendTwoRounds_bounded _ hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂ hne₁ hne₂
+
+/-- Synchronising two rounds keeps the fundamental sequence. -/
+theorem IterState.syncTwoRounds_fund {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).fund =
+      G.fund := rfl
+
+/-- The pair plays after a two-round synchronisation are the appended
+plays. -/
+theorem IterState.syncTwoRounds_plays {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) (k : Fin 3) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).strong.play.plays k =
+      (G.strong.play.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).plays k :=
+  rfl
+
+/-- The bound after a two-round synchronisation. -/
+theorem IterState.syncTwoRounds_bound {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).strong.bound =
+      max B (max (r₁.Δ.max' hne₁) (r₂.Δ.max' hne₂)) := rfl
+
+/-- The first round of a focus step has the step label's common maximum
+as its largest value. -/
+theorem FocusStep.roundI_max' {B : ℕ} (S : FocusStep) (h : S.IsLegal B)
+    (hne : (S.roundI h).Δ.Nonempty) : (S.roundI h).Δ.max' hne = S.label.commonMax :=
+  rfl
+
+/-- The second round of a focus step has the step label's common maximum
+as its largest value. -/
+theorem FocusStep.roundJ_max' {B : ℕ} (S : FocusStep) (h : S.IsLegal B)
+    (hne : (S.roundJ h).Δ.Nonempty) : (S.roundJ h).Δ.max' hne = S.label.commonMax :=
+  S.label.hmax.symm
+
+/-- The leaf round's largest value is the terminal value. -/
+theorem leafRound_max' (n : ℕ) (hne : (leafRound n).Δ.Nonempty) :
+    (leafRound n).Δ.max' hne = n :=
+  Finset.max'_singleton n
+
+/-- A focus step keeps the fundamental sequence. -/
+theorem IterState.step_fund (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).fund = G.fund := rfl
+
+/-- A leaf step keeps the fundamental sequence. -/
+theorem IterState.leafStep_fund (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).fund = G.fund := rfl
+
+/-- A focus step raises the bound to the maximum of the old bound and
+the step's common maximum. -/
+theorem IterState.step_bound (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).strong.bound =
+      max G.strong.bound Tp.label.commonMax := rfl
+
+/-- A focus step leaves the pair plays untouched (the projection
+maintenance, not the step itself, extends them). -/
+theorem IterState.step_plays (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).strong.play.plays = G.strong.play.plays := rfl
+
+/-- A focus step leaves the pair plays bounded by the same bound (the
+plays are untouched, so the bound on them is unchanged). -/
+theorem IterState.step_playBounded {G : IterState} {B : ℕ}
+    (hB : G.strong.play.Bounded B) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).strong.play.Bounded B := hB
+
+/-- A leaf step leaves the pair plays bounded by the same bound. -/
+theorem IterState.leafStep_playBounded {G : IterState} {B : ℕ}
+    (hB : G.strong.play.Bounded B) (p : List ℕ) (n : ℕ) (nq : WTree.{0}) :
+    (G.leafStep p n nq).strong.play.Bounded B := hB
+
+/-- A leaf step raises the bound to the maximum of the old bound and
+the leaf label's common maximum. -/
+theorem IterState.leafStep_bound (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).strong.bound =
+      max G.strong.bound (SimLabel.leafLabel n).commonMax := rfl
+
+/-- A leaf step leaves the pair plays untouched. -/
+theorem IterState.leafStep_plays (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).strong.play.plays = G.strong.play.plays := rfl
+
+/-- The three-tree simultaneous state of the paper (§4–§6): three
+iteration states — one per tree `T₁, T₂, T₃` — sharing the fundamental
+sequence, the three pair plays and the global bound. Each tree keeps
+its own ledger, strong-play nodes, prescriptions, build state, region
+and table; the pair plays and the bound are the shared channels
+through which the trees interact (a step in one tree appends rounds to
+the two pair plays it belongs to, and raises the bound for all three).
+The coherence fields are what make the three `IterState`s one
+simultaneous play rather than three independent iterations. -/
+structure ThreeIterState where
+  trees : Fin 3 → IterState
+  hfund : ∀ i j, (trees i).fund = (trees j).fund
+  hplays : ∀ i j k, (trees i).strong.play.plays k = (trees j).strong.play.plays k
+  hbound : ∀ i j, (trees i).strong.bound = (trees j).strong.bound
+
+/-- The shared pair plays, read off tree `0` (all three trees agree by
+`hplays`). -/
+abbrev ThreeIterState.plays (G : ThreeIterState) (k : Fin 3) : GamePlay :=
+  (G.trees 0).strong.play.plays k
+
+/-- The shared bound, read off tree `0`. -/
+abbrev ThreeIterState.bound (G : ThreeIterState) : ℕ := (G.trees 0).strong.bound
+
+theorem ThreeIterState.plays_eq (G : ThreeIterState) (i k : Fin 3) :
+    (G.trees i).strong.play.plays k = G.plays k := G.hplays i 0 k
+
+theorem ThreeIterState.bound_eq (G : ThreeIterState) (i : Fin 3) :
+    (G.trees i).strong.bound = G.bound := G.hbound i 0
+
+/-- The invariants of a three-tree state: every tree satisfies the
+single-tree invariants, and every tree's pair plays are bounded by its
+bound (the extra invariant the projection maintenance needs). -/
+abbrev ThreeIterState.ThreeInv (G : ThreeIterState) : Prop :=
+  (∀ i, (G.trees i).Inv) ∧ (∀ i, (G.trees i).strong.PlayBounded)
+
+/-- Every pair play of a three-tree state is `H`-big — directly the
+`hHBig` field of the shared partial play (S2, `H`-big half). -/
+theorem ThreeIterState.plays_hbig (G : ThreeIterState) (k : Fin 3) :
+    (G.plays k).IsHBig := (G.trees 0).strong.play.hHBig k
+
+/-- Case analysis on `Fin 3` (the `fin_cases` tactic is not imported in
+this file, so the three cases are spelled out). -/
+theorem fin_three_eq (i : Fin 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
+  rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2) with h | h | h
+  · exact Or.inl (Fin.eq_of_val_eq h)
+  · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+  · exact Or.inr (Or.inr (Fin.eq_of_val_eq h))
+
+/-- The initial three-tree state: three initial single-tree states over
+the same fundamental sequence, each with its own ambient tree and
+table. The plays are all empty and the bounds all `0`, so the
+coherence fields hold by `rfl`. -/
+noncomputable def ThreeIterState.initial (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) : ThreeIterState where
+  trees := fun i => if i = 0 then IterState.initial T₁ fund hfund hT₁ tab₁ hdata₁
+    else if i = 1 then IterState.initial T₂ fund hfund hT₂ tab₂ hdata₂
+    else IterState.initial T₃ fund hfund hT₃ tab₃ hdata₃
+  hfund := by
+    intro i j
+    rcases fin_three_eq i with rfl | rfl | rfl <;>
+      rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+  hplays := by
+    intro i j k
+    rcases fin_three_eq i with rfl | rfl | rfl <;>
+      rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+  hbound := by
+    intro i j
+    rcases fin_three_eq i with rfl | rfl | rfl <;>
+      rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+
+/-- The initial three-tree state satisfies the three-tree invariants. -/
+theorem ThreeIterState.initial_threeInv (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) :
+    (ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+      hdata₁ hdata₂ hdata₃).ThreeInv := by
+  refine ⟨?_, ?_⟩
+  · intro i
+    rcases fin_three_eq i with rfl | rfl | rfl
+    · exact IterState.initial_inv T₁ fund hfund hT₁ tab₁ hdata₁
+    · exact IterState.initial_inv T₂ fund hfund hT₂ tab₂ hdata₂
+    · exact IterState.initial_inv T₃ fund hfund hT₃ tab₃ hdata₃
+  · intro i
+    rcases fin_three_eq i with rfl | rfl | rfl
+    · exact PartialPlay.bounded_empty 0
+    · exact PartialPlay.bounded_empty 0
+    · exact PartialPlay.bounded_empty 0
+
+/-- The trees of a focus step in tree `t`: tree `t` takes its ordinary
+single-tree focus step and then synchronises the step's two rounds
+into the shared pair plays; every other tree only synchronises the two
+rounds. The rounds are fresh above the pre-step shared bound, so both
+synchronisations use that bound — the stepping tree's post-step bound
+is already the new maximum, and the other trees' bounds rise to it. -/
+noncomputable def ThreeIterState.stepFocusTrees (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) : Fin 3 → IterState := by
+  have hk : treeGamePair t 0 ≠ treeGamePair t 1 := treeGamePair_ne t
+  have hne₁ : (Tp.roundI hT).Δ.Nonempty := Finset.card_pos.mp (Tp.roundI hT).card_pos
+  have hne₂ : (Tp.roundJ hT).Δ.Nonempty := Finset.card_pos.mp (Tp.roundJ hT).card_pos
+  have hfresh₁ : ∀ x ∈ (Tp.roundI hT).Δ, G.bound < x := Tp.roundI_fresh hT
+  have hfresh₂ : ∀ x ∈ (Tp.roundJ hT).Δ, G.bound < x := Tp.roundJ_fresh hT
+  have hB : ∀ i, (G.trees i).strong.play.Bounded G.bound := by
+    intro i
+    have hi : (G.trees i).strong.play.Bounded (G.trees i).strong.bound := hG.2 i
+    rwa [G.hbound i 0] at hi
+  have hBstep : ((G.trees t).step p F Tp nq Xi Xj).strong.play.Bounded G.bound :=
+    IterState.step_playBounded (hB t) p F Tp nq Xi Xj
+  exact fun i =>
+    if i = t then
+      ((G.trees t).step p F Tp nq Xi Xj).syncTwoRounds (treeGamePair t 0)
+        (treeGamePair t 1) hk (Tp.roundI hT) (Tp.roundJ hT) hBstep hfresh₁ hfresh₂
+        hne₁ hne₂
+    else
+      (G.trees i).syncTwoRounds (treeGamePair t 0) (treeGamePair t 1) hk
+        (Tp.roundI hT) (Tp.roundJ hT) (hB i) hfresh₁ hfresh₂ hne₁ hne₂
+
+/-- The fundamental sequence is preserved by a focus step's trees. -/
+theorem ThreeIterState.stepFocusTrees_fund (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i : Fin 3) :
+    (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).fund = (G.trees i).fund := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepFocusTrees, if_true]
+    rw [IterState.syncTwoRounds_fund, IterState.step_fund]
+  · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_fund]
+
+/-- The pair plays after a focus step: the two pair plays of the
+stepping tree gain the step's two rounds; the third play is untouched. -/
+theorem ThreeIterState.stepFocusTrees_plays (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i k : Fin 3) :
+    (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.play.plays k =
+      if k = treeGamePair t 0 then G.plays k ++ [Tp.roundI hT]
+      else if k = treeGamePair t 1 then G.plays k ++ [Tp.roundJ hT]
+      else G.plays k := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepFocusTrees, if_true]
+    by_cases hk1 : k = treeGamePair t 0
+    · subst hk1
+      rw [if_pos rfl, IterState.syncTwoRounds_plays,
+        PartialPlay.appendTwoRounds_plays_self₁, IterState.step_plays, G.plays_eq]
+    · by_cases hk2 : k = treeGamePair t 1
+      · subst hk2
+        rw [if_neg hk1, if_pos rfl, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_self₂, IterState.step_plays, G.plays_eq]
+      · rw [if_neg hk1, if_neg hk2, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_of_ne _ _ _ _ _ _ _ _ _ hk1 hk2,
+          IterState.step_plays, G.plays_eq]
+  · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+    by_cases hk1 : k = treeGamePair t 0
+    · subst hk1
+      rw [if_pos rfl, IterState.syncTwoRounds_plays,
+        PartialPlay.appendTwoRounds_plays_self₁, G.plays_eq]
+    · by_cases hk2 : k = treeGamePair t 1
+      · subst hk2
+        rw [if_neg hk1, if_pos rfl, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_self₂, G.plays_eq]
+      · rw [if_neg hk1, if_neg hk2, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_of_ne _ _ _ _ _ _ _ _ _ hk1 hk2, G.plays_eq]
+
+/-- The bound after a focus step is the maximum of the old shared bound
+and the step label's common maximum. -/
+theorem ThreeIterState.stepFocusTrees_bound (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i : Fin 3) :
+    (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.bound =
+      max G.bound Tp.label.commonMax := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepFocusTrees, if_true]
+    rw [IterState.syncTwoRounds_bound, FocusStep.roundI_max',
+      FocusStep.roundJ_max', max_self]
+  · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_bound, FocusStep.roundI_max', FocusStep.roundJ_max',
+      max_self]
+
+/-- One focus step of the three-tree simultaneous iteration, in tree
+`t`: the ordinary single-tree focus step plus the synchronisation of
+its two rounds into the shared pair plays. -/
+noncomputable def ThreeIterState.stepFocus (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) : ThreeIterState where
+  trees := G.stepFocusTrees t p F Tp nq Xi Xj hG hT
+  hfund := fun i j => by
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).fund =
+      (G.stepFocusTrees t p F Tp nq Xi Xj hG hT j).fund
+    rw [ThreeIterState.stepFocusTrees_fund, ThreeIterState.stepFocusTrees_fund]
+    exact G.hfund i j
+  hplays := fun i j k => by
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.play.plays k =
+      (G.stepFocusTrees t p F Tp nq Xi Xj hG hT j).strong.play.plays k
+    rw [ThreeIterState.stepFocusTrees_plays, ThreeIterState.stepFocusTrees_plays]
+  hbound := fun i j => by
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.bound =
+      (G.stepFocusTrees t p F Tp nq Xi Xj hG hT j).strong.bound
+    rw [ThreeIterState.stepFocusTrees_bound, ThreeIterState.stepFocusTrees_bound]
+
+/-- The pair plays after a focus step of the three-tree state. -/
+theorem ThreeIterState.stepFocus_plays (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (k : Fin 3) :
+    (G.stepFocus t p F Tp nq Xi Xj hG hT).plays k =
+      if k = treeGamePair t 0 then G.plays k ++ [Tp.roundI hT]
+      else if k = treeGamePair t 1 then G.plays k ++ [Tp.roundJ hT]
+      else G.plays k := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT 0).strong.play.plays k = _
+  exact ThreeIterState.stepFocusTrees_plays G t p F Tp nq Xi Xj hG hT 0 k
+
+/-- The bound after a focus step of the three-tree state. -/
+theorem ThreeIterState.stepFocus_bound (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ)
+    (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) :
+    (G.stepFocus t p F Tp nq Xi Xj hG hT).bound = max G.bound Tp.label.commonMax := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT 0).strong.bound = _
+  exact ThreeIterState.stepFocusTrees_bound G t p F Tp nq Xi Xj hG hT 0
+
+/-- A focus step of the three-tree iteration preserves the three-tree
+invariants (the single-tree step preserves them by `step_of_step`,
+and the synchronisation preserves them by `syncTwoRounds_inv` /
+`syncTwoRounds_playBounded`). -/
+theorem ThreeIterState.stepFocus_threeInv {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hstep : IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj)) :
+    (G.stepFocus t p F Tp nq Xi Xj hG hT).ThreeInv := by
+  have hInvT : ((G.trees t).step p F Tp nq Xi Xj).Inv :=
+    (IterState.step_of_step (hG.1 t) hstep).2
+  refine ⟨?_, ?_⟩
+  · intro i
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).Inv
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepFocusTrees, if_true]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ hInvT ?_
+      rw [IterState.step_bound, G.hbound t 0, FocusStep.roundI_max',
+        FocusStep.roundJ_max', max_self]
+    · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ (hG.1 i) ?_
+      rw [FocusStep.roundI_max', FocusStep.roundJ_max', max_self, G.hbound i 0]
+      exact Nat.le_max_left _ _
+  · intro i
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.PlayBounded
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepFocusTrees, if_true]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+    · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+
+/-- One focus step of the three-tree simultaneous iteration, as a
+relation: tree `t` takes a legal single-tree focus step (its focus
+data from the table, the step legal and exact at the shared bound),
+and the result is the synchronised state. -/
+def ThreeIterState.StepFocus (G G' : ThreeIterState) : Prop :=
+  ∃ t p F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+    IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+    G' = G.stepFocus t p F Tp nq Xi Xj hG hT
+
+/-- A three-tree focus step preserves the three-tree invariants. -/
+theorem ThreeIterState.stepFocus_of_stepFocus {G G' : ThreeIterState}
+    (h : ThreeIterState.StepFocus G G') : G'.ThreeInv := by
+  obtain ⟨t, p, F, Tp, nq, Xi, Xj, hG', hT, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_threeInv hstep
+
+/-- The trees of a leaf step in tree `t`: tree `t` takes its ordinary
+single-tree leaf step and then synchronises the leaf round into the
+shared pair plays; every other tree only synchronises the leaf round.
+At a terminal node the two labels coincide (paper §4), so the same
+leaf round is appended to both pair plays of the tree. The round is
+fresh exactly when the terminal value exceeds the shared bound — that
+is the step's explicit freshness hypothesis. -/
+noncomputable def ThreeIterState.stepLeafTrees (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) : Fin 3 → IterState := by
+  have hk : treeGamePair t 0 ≠ treeGamePair t 1 := treeGamePair_ne t
+  have hne : (leafRound n).Δ.Nonempty := Finset.card_pos.mp (leafRound n).card_pos
+  have hfreshR : ∀ x ∈ (leafRound n).Δ, G.bound < x := leafRound_fresh hfresh
+  have hB : ∀ i, (G.trees i).strong.play.Bounded G.bound := by
+    intro i
+    have hi : (G.trees i).strong.play.Bounded (G.trees i).strong.bound := hG.2 i
+    rwa [G.hbound i 0] at hi
+  have hBstep : ((G.trees t).leafStep p n nq).strong.play.Bounded G.bound :=
+    IterState.leafStep_playBounded (hB t) p n nq
+  exact fun i =>
+    if i = t then
+      ((G.trees t).leafStep p n nq).syncTwoRounds (treeGamePair t 0)
+        (treeGamePair t 1) hk (leafRound n) (leafRound n) hBstep hfreshR hfreshR
+        hne hne
+    else
+      (G.trees i).syncTwoRounds (treeGamePair t 0) (treeGamePair t 1) hk
+        (leafRound n) (leafRound n) (hB i) hfreshR hfreshR hne hne
+
+/-- The fundamental sequence is preserved by a leaf step's trees. -/
+theorem ThreeIterState.stepLeafTrees_fund (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) :
+    (G.stepLeafTrees t p n nq hG hfresh i).fund = (G.trees i).fund := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepLeafTrees, if_true]
+    rw [IterState.syncTwoRounds_fund, IterState.leafStep_fund]
+  · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_fund]
+
+/-- The pair plays after a leaf step: the two pair plays of the stepping
+tree gain the leaf round; the third play is untouched. -/
+theorem ThreeIterState.stepLeafTrees_plays (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i k : Fin 3) :
+    (G.stepLeafTrees t p n nq hG hfresh i).strong.play.plays k =
+      if k = treeGamePair t 0 then G.plays k ++ [leafRound n]
+      else if k = treeGamePair t 1 then G.plays k ++ [leafRound n]
+      else G.plays k := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepLeafTrees, if_true]
+    by_cases hk1 : k = treeGamePair t 0
+    · subst hk1
+      rw [if_pos rfl, IterState.syncTwoRounds_plays,
+        PartialPlay.appendTwoRounds_plays_self₁, IterState.leafStep_plays, G.plays_eq]
+    · by_cases hk2 : k = treeGamePair t 1
+      · subst hk2
+        rw [if_neg hk1, if_pos rfl, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_self₂, IterState.leafStep_plays, G.plays_eq]
+      · rw [if_neg hk1, if_neg hk2, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_of_ne _ _ _ _ _ _ _ _ _ hk1 hk2,
+          IterState.leafStep_plays, G.plays_eq]
+  · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+    by_cases hk1 : k = treeGamePair t 0
+    · subst hk1
+      rw [if_pos rfl, IterState.syncTwoRounds_plays,
+        PartialPlay.appendTwoRounds_plays_self₁, G.plays_eq]
+    · by_cases hk2 : k = treeGamePair t 1
+      · subst hk2
+        rw [if_neg hk1, if_pos rfl, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_self₂, G.plays_eq]
+      · rw [if_neg hk1, if_neg hk2, IterState.syncTwoRounds_plays,
+          PartialPlay.appendTwoRounds_plays_of_ne _ _ _ _ _ _ _ _ _ hk1 hk2, G.plays_eq]
+
+/-- The bound after a leaf step is the maximum of the old shared bound
+and the terminal value. -/
+theorem ThreeIterState.stepLeafTrees_bound (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) :
+    (G.stepLeafTrees t p n nq hG hfresh i).strong.bound = max G.bound n := by
+  by_cases hi : i = t
+  · subst i
+    simp only [ThreeIterState.stepLeafTrees, if_true]
+    rw [IterState.syncTwoRounds_bound, leafRound_max', max_self]
+  · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_bound, leafRound_max', max_self]
+
+/-- One leaf step of the three-tree simultaneous iteration, in tree `t`:
+the ordinary single-tree leaf step plus the synchronisation of the
+leaf round into the shared pair plays. -/
+noncomputable def ThreeIterState.stepLeaf (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) : ThreeIterState where
+  trees := G.stepLeafTrees t p n nq hG hfresh
+  hfund := fun i j => by
+    show (G.stepLeafTrees t p n nq hG hfresh i).fund =
+      (G.stepLeafTrees t p n nq hG hfresh j).fund
+    rw [ThreeIterState.stepLeafTrees_fund, ThreeIterState.stepLeafTrees_fund]
+    exact G.hfund i j
+  hplays := fun i j k => by
+    show (G.stepLeafTrees t p n nq hG hfresh i).strong.play.plays k =
+      (G.stepLeafTrees t p n nq hG hfresh j).strong.play.plays k
+    rw [ThreeIterState.stepLeafTrees_plays, ThreeIterState.stepLeafTrees_plays]
+  hbound := fun i j => by
+    show (G.stepLeafTrees t p n nq hG hfresh i).strong.bound =
+      (G.stepLeafTrees t p n nq hG hfresh j).strong.bound
+    rw [ThreeIterState.stepLeafTrees_bound, ThreeIterState.stepLeafTrees_bound]
+
+/-- The pair plays after a leaf step of the three-tree state. -/
+theorem ThreeIterState.stepLeaf_plays (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (k : Fin 3) :
+    (G.stepLeaf t p n nq hG hfresh).plays k =
+      if k = treeGamePair t 0 then G.plays k ++ [leafRound n]
+      else if k = treeGamePair t 1 then G.plays k ++ [leafRound n]
+      else G.plays k := by
+  show (G.stepLeafTrees t p n nq hG hfresh 0).strong.play.plays k = _
+  exact ThreeIterState.stepLeafTrees_plays G t p n nq hG hfresh 0 k
+
+/-- The bound after a leaf step of the three-tree state. -/
+theorem ThreeIterState.stepLeaf_bound (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) :
+    (G.stepLeaf t p n nq hG hfresh).bound = max G.bound n := by
+  show (G.stepLeafTrees t p n nq hG hfresh 0).strong.bound = _
+  exact ThreeIterState.stepLeafTrees_bound G t p n nq hG hfresh 0
+
+/-- A leaf step of the three-tree iteration preserves the three-tree
+invariants (the single-tree leaf step preserves them by
+`leafStep_of_leafStep`, and the synchronisation preserves them by
+`syncTwoRounds_inv` / `syncTwoRounds_playBounded`). -/
+theorem ThreeIterState.stepLeaf_threeInv {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hstep : IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq)) :
+    (G.stepLeaf t p n nq hG hfresh).ThreeInv := by
+  have hInvT : ((G.trees t).leafStep p n nq).Inv :=
+    (IterState.leafStep_of_leafStep (hG.1 t) hstep).2
+  refine ⟨?_, ?_⟩
+  · intro i
+    show (G.stepLeafTrees t p n nq hG hfresh i).Inv
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepLeafTrees, if_true]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ hInvT ?_
+      rw [IterState.leafStep_bound, G.hbound t 0, SimLabel.leafLabel_commonMax,
+        leafRound_max', max_self]
+    · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ (hG.1 i) ?_
+      rw [leafRound_max', max_self, G.hbound i 0]
+      exact Nat.le_max_left _ _
+  · intro i
+    show (G.stepLeafTrees t p n nq hG hfresh i).strong.PlayBounded
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepLeafTrees, if_true]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+    · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+
+/-- One leaf step of the three-tree simultaneous iteration, as a
+relation: tree `t` takes a legal single-tree leaf step, and the result
+is the synchronised state. -/
+def ThreeIterState.StepLeaf (G G' : ThreeIterState) : Prop :=
+  ∃ t p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A three-tree leaf step preserves the three-tree invariants. -/
+theorem ThreeIterState.stepLeaf_of_stepLeaf {G G' : ThreeIterState}
+    (h : ThreeIterState.StepLeaf G G') : G'.ThreeInv := by
+  obtain ⟨t, p, n, nq, hG', hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_threeInv hstep
+
+end ThreeTree
+
 end Erdos592

@@ -1635,6 +1635,143 @@ theorem PartialPlay.appendRound_bounded (P : PartialPlay) {B : ℕ} (hB : P.Boun
   · rw [PartialPlay.appendRound_plays_of_ne P hB hjk r hfresh] at hr'
     exact le_trans (hB j r' hr' x hx) (Nat.le_max_left _ _)
 
+/-- The play index of one of a tree's two games: tree `t` belongs to the
+two pairs with the other two trees, and its game `0` is the pair with
+the smaller other index, game `1` the pair with the larger one. In the
+`pairIdx` convention (`0 = (0, 1)`, `1 = (0, 2)`, `2 = (1, 2)`) this
+is: tree `0` plays pairs `0, 1`; tree `1` plays pairs `0, 2`; tree `2`
+plays pairs `1, 2` — the same convention `CompleteStateReading` uses
+for its three projections. -/
+def treeGamePair (t : Fin 3) (g : Fin 2) : Fin 3 :=
+  if t = 0 then (if g = 0 then 0 else 1)
+  else if t = 1 then (if g = 0 then 0 else 2)
+  else (if g = 0 then 1 else 2)
+
+/-- A tree's two games hit different pair plays. -/
+theorem treeGamePair_ne (t : Fin 3) : treeGamePair t 0 ≠ treeGamePair t 1 := by
+  revert t
+  decide
+
+/-- Every pair play is some tree's game. -/
+theorem treeGamePair_covers (k : Fin 3) :
+    ∃ t : Fin 3, ∃ g : Fin 2, treeGamePair t g = k := by
+  revert k
+  decide
+
+/-- A pair involving tree `t` is one of `t`'s two games: the two pair
+plays a step in tree `t` touches are exactly `treeGamePair t 0` and
+`treeGamePair t 1`. -/
+theorem pairIdx_mem_of_ne {t i : Fin 3} (h : i ≠ t) :
+    pairIdx t i = treeGamePair t 0 ∨ pairIdx t i = treeGamePair t 1 := by
+  revert t i h
+  decide
+
+/-- Append one round to each of two distinct pair plays at once, keeping
+the third play untouched. The two rounds of a focus step land in the
+two pair plays of the tree being stepped, and the `H`-bigness proof
+uses the old bound for both: every earlier value is `≤ B` and every
+new value is `> B`. Appending the two rounds sequentially would not
+work — after the first append the bound has already risen to the new
+common maximum, above which the second round's values are not fresh. -/
+def PartialPlay.appendTwoRounds (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x) : PartialPlay where
+  nodes := P.nodes
+  plays := Function.update (Function.update P.plays k₁ (P.plays k₁ ++ [r₁])) k₂
+    (P.plays k₂ ++ [r₂])
+  hHBig := by
+    intro j
+    by_cases hj2 : j = k₂
+    · subst j
+      rw [Function.update_self]
+      exact GamePlay.isHBig_snoc (P.hHBig k₂) (fun r' hr' x hx y hy =>
+        lt_of_le_of_lt (hB k₂ r' hr' x hx) (hfresh₂ y hy))
+    · rw [Function.update_of_ne hj2]
+      by_cases hj1 : j = k₁
+      · subst j
+        rw [Function.update_self]
+        exact GamePlay.isHBig_snoc (P.hHBig k₁) (fun r' hr' x hx y hy =>
+          lt_of_le_of_lt (hB k₁ r' hr' x hx) (hfresh₁ y hy))
+      · rw [Function.update_of_ne hj1]
+        exact P.hHBig j
+
+/-- Appending two rounds does not touch the focalized nodes. -/
+theorem PartialPlay.appendTwoRounds_nodes (P : PartialPlay) {B : ℕ} (hB : P.Bounded B)
+    (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x) :
+    (P.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).nodes = P.nodes := rfl
+
+/-- The first appended play is the old play with the first round snoc'd on. -/
+theorem PartialPlay.appendTwoRounds_plays_self₁ (P : PartialPlay) {B : ℕ}
+    (hB : P.Bounded B) (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x) :
+    (P.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).plays k₁ =
+      P.plays k₁ ++ [r₁] := by
+  show Function.update (Function.update P.plays k₁ (P.plays k₁ ++ [r₁])) k₂
+      (P.plays k₂ ++ [r₂]) k₁ = P.plays k₁ ++ [r₁]
+  rw [Function.update_of_ne hk, Function.update_self]
+
+/-- The second appended play is the old play with the second round snoc'd on. -/
+theorem PartialPlay.appendTwoRounds_plays_self₂ (P : PartialPlay) {B : ℕ}
+    (hB : P.Bounded B) (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x) :
+    (P.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).plays k₂ =
+      P.plays k₂ ++ [r₂] := by
+  show Function.update (Function.update P.plays k₁ (P.plays k₁ ++ [r₁])) k₂
+      (P.plays k₂ ++ [r₂]) k₂ = P.plays k₂ ++ [r₂]
+  rw [Function.update_self]
+
+/-- Any other play is untouched by the two-round append. -/
+theorem PartialPlay.appendTwoRounds_plays_of_ne (P : PartialPlay) {B : ℕ}
+    (hB : P.Bounded B) (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    {j : Fin 3} (hj1 : j ≠ k₁) (hj2 : j ≠ k₂) :
+    (P.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).plays j = P.plays j := by
+  show Function.update (Function.update P.plays k₁ (P.plays k₁ ++ [r₁])) k₂
+      (P.plays k₂ ++ [r₂]) j = P.plays j
+  rw [Function.update_of_ne hj2, Function.update_of_ne hj1]
+
+/-- Appending two fresh rounds raises the bound to the maximum of the
+old bound and the two new rounds' largest values. -/
+theorem PartialPlay.appendTwoRounds_bounded (P : PartialPlay) {B : ℕ}
+    (hB : P.Bounded B) (k₁ k₂ : Fin 3) (hk : k₁ ≠ k₂) (r₁ r₂ : GameRound)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (P.appendTwoRounds hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂).Bounded
+      (max B (max (r₁.Δ.max' hne₁) (r₂.Δ.max' hne₂))) := by
+  intro j r' hr' x hx
+  by_cases hj1 : j = k₁
+  · subst j
+    rw [PartialPlay.appendTwoRounds_plays_self₁] at hr'
+    rw [List.mem_append, List.mem_singleton] at hr'
+    rcases hr' with hr' | rfl
+    · exact le_trans (hB k₁ r' hr' x hx) (Nat.le_max_left _ _)
+    · exact le_trans (le_trans (Finset.le_max' _ _ hx) (Nat.le_max_left _ _))
+        (Nat.le_max_right _ _)
+  · by_cases hj2 : j = k₂
+    · subst j
+      rw [PartialPlay.appendTwoRounds_plays_self₂] at hr'
+      rw [List.mem_append, List.mem_singleton] at hr'
+      rcases hr' with hr' | rfl
+      · exact le_trans (hB k₂ r' hr' x hx) (Nat.le_max_left _ _)
+      · exact le_trans (le_trans (Finset.le_max' _ _ hx) (Nat.le_max_right _ _))
+          (Nat.le_max_right _ _)
+    · rw [PartialPlay.appendTwoRounds_plays_of_ne P hB k₁ k₂ hk r₁ r₂ hfresh₁ hfresh₂
+        hj1 hj2] at hr'
+      exact le_trans (hB j r' hr' x hx) (Nat.le_max_left _ _)
+
+/-- A strong state's pair plays are bounded by its bound: every value
+in every recorded round's `Δ` is `≤ bound`. This is the extra
+invariant the projection maintenance needs beyond `StrongInvariant` —
+`(E)` bounds the focalized nodes' labels, but the plays' rounds are
+only bounded when the maintenance appends them through `appendRound` /
+`appendTwoRounds`, which is exactly what this predicate records. -/
+abbrev StrongPlay.PlayBounded (S : StrongPlay) : Prop := S.play.Bounded S.bound
+
+/-- The empty strong state has bounded (empty) plays. -/
+theorem StrongPlay.playBounded_empty : StrongPlay.empty.PlayBounded :=
+  PartialPlay.bounded_empty 0
+
 end ProjectionMaintenance
 
 end Erdos592

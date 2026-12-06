@@ -520,6 +520,71 @@ theorem GamePlay.follows_snoc {σ : ArchitectStrategy} {p : GamePlay} {r : GameR
     rw [hget, htake]
     exact hr
 
+/-- A three-tree focus step keeps every pair play σ-following, when
+the step's focus data is σ-compatible on the two pair prefixes
+through the stepping tree: the two affected plays each gain the round
+σ prescribes (by `follows_snoc`), and the third play is untouched.
+The hypothesis `Tp.data = F` is the data part of `IterState.Step`
+for the stepping tree. -/
+theorem ThreeIterState.stepFocus_follows {G : ThreeIterState}
+    {σ : ArchitectStrategy} {t : Fin 3} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hdata : Tp.data = F)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hcomp : F.SigmaCompatible σ (G.plays (treeGamePair t 0))
+      (G.plays (treeGamePair t 1))) :
+    ∀ k, GamePlay.Follows σ ((G.stepFocus t p F Tp nq Xi Xj hG hT).plays k) := by
+  intro k
+  rw [ThreeIterState.stepFocus_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · subst hk1
+    rw [if_pos rfl]
+    apply GamePlay.follows_snoc (hfol _)
+    show (Tp.data.moves₁, Tp.data.d₁) = σ (G.plays (treeGamePair t 0))
+    rw [hdata]
+    exact hcomp.1
+  · by_cases hk2 : k = treeGamePair t 1
+    · subst hk2
+      rw [if_neg hk1, if_pos rfl]
+      apply GamePlay.follows_snoc (hfol _)
+      show (Tp.data.moves₂, Tp.data.d₂) = σ (G.plays (treeGamePair t 1))
+      rw [hdata]
+      exact hcomp.2
+    · rw [if_neg hk1, if_neg hk2]
+      exact hfol k
+
+/-- A three-tree leaf step keeps every pair play σ-following, when σ
+prescribes the silent move `(false, 0)` on the two pair prefixes
+through the stepping tree: the two affected plays each gain the leaf
+round (by `follows_snoc`), and the third play is untouched. The
+premise is the open sub-item (R-σ-leaf): it is to be discharged by
+the σ refinement (or a refinement of `Follows`) once the σ-generated
+table exists. -/
+theorem ThreeIterState.stepLeaf_follows {G : ThreeIterState}
+    {σ : ArchitectStrategy} {t : Fin 3} {p : List ℕ} {n : ℕ}
+    {nq : WTree.{0}} {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hleaf : σ (G.plays (treeGamePair t 0)) = (false, 0) ∧
+      σ (G.plays (treeGamePair t 1)) = (false, 0)) :
+    ∀ k, GamePlay.Follows σ ((G.stepLeaf t p n nq hG hfresh).plays k) := by
+  intro k
+  rw [ThreeIterState.stepLeaf_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · subst hk1
+    rw [if_pos rfl]
+    apply GamePlay.follows_snoc (hfol _)
+    show (false, 0) = σ (G.plays (treeGamePair t 0))
+    exact hleaf.1.symm
+  · by_cases hk2 : k = treeGamePair t 1
+    · subst hk2
+      rw [if_neg hk1, if_pos rfl]
+      apply GamePlay.follows_snoc (hfol _)
+      show (false, 0) = σ (G.plays (treeGamePair t 1))
+      exact hleaf.2.symm
+    · rw [if_neg hk1, if_neg hk2]
+      exact hfol k
+
 end Strategy
 
 section FundPreservation

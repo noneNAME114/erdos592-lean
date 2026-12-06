@@ -20,6 +20,79 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 00:08 轮，砖 7 第六块第一步·三树同时迭代态，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第一步完成（本轮）**：(R-σ) 子缺口 ① 的投影维
+  护接线——三树同时迭代态 `ThreeIterState`（三棵 `IterState`＋
+  共享 `fund`／共享对局／共享 bound 的相干字段），焦点步与叶
+  步都在三棵树上同步维护三路对局：
+  - **双轮追加（已证，`WGame.lean`）**：`treeGamePair`（树 t 的
+    两路对局：0→(0,1)、1→(0,2)、2→(1,2)，与
+    `CompleteStateReading` 的约定一致）＋`treeGamePair_ne`／
+    `treeGamePair_covers`／`pairIdx_mem_of_ne`；`PartialPlay.
+    appendTwoRounds`（两路对局一次追加两轮——须一次追加，因
+    逐轮追加会在第一轮后把界抬到新的公共最大值，使第二轮的
+    值不再新鲜）＋`appendTwoRounds_nodes`／`_plays_self₁`／
+    `_plays_self₂`／`_plays_of_ne`／`_bounded`；
+    `StrongPlay.PlayBounded`＋`playBounded_empty`（单轮 `sync
+    Round` 曾写后删为死代码——只有双轮同步才需要）。
+  - **三树态（已证，`GameIter.lean`，`ThreeTree` 节）**：
+    `ThreeIterState` 结构（`trees`＋`hfund`／`hplays`／
+    `hbound` 相干字段）＋`plays`／`bound` 访问子（由 `def`
+    改 `abbrev`，使 `G.bound` 在一切透明度下展开——此前战术
+    块辅助证明项的类型带 `(trees 0).strong.bound`，在隐式透明
+    度下与 `G.bound` 不匹配，`rw` 失效）＋`plays_eq`／
+    `bound_eq`／`ThreeInv`（同改 `abbrev`）／`plays_hbig`／
+    `initial`／`initial_threeInv`；焦点步 `stepFocusTrees`／
+    `stepFocus`（一步焦点化一棵树的一节点、扩展涉及其的两路
+    对局，三棵树全同步）＋`stepFocusTrees_fund`／`_plays`／
+    `_bound`／`stepFocus_plays`／`_bound`／
+    `stepFocus_threeInv`／`StepFocus`／`stepFocus_of_stepFocus`
+    （单树步保 `Inv` 用 `step_of_step`，同步保 `Inv` 用
+    `syncTwoRounds_inv`，界增长假设 `hBle` 须显式给出）；
+    叶步 `stepLeafTrees`／`stepLeaf`＋同套引理（两路对局各
+    追加同一 `leafRound n`，界升至 `max G.bound n`）＋
+    `stepLeaf_threeInv`／`StepLeaf`／`stepLeaf_of_stepLeaf`；
+    支撑引理 `IterState.syncTwoRounds`（双轮同步）＋
+    `syncTwoRounds_inv`／`_playBounded`／`_fund`／`_plays`／
+    `_bound`、`FocusStep.roundI_max'`／`roundJ_max'`／
+    `leafRound_max'`、`IterState.step_fund`／`leafStep_fund`／
+    `step_bound`／`step_plays`／`leafStep_bound`／
+    `leafStep_plays`／`step_playBounded`／
+    `leafStep_playBounded`（步后对局不变故界不变——以顶层引
+    理形式给出，避免战术块辅助证明项的隐式透明度类型失配）、
+    `fin_three_eq`。
+  - **σ 循性（已证，`Assembly.lean`，`Strategy` 节）**：
+    `ThreeIterState.stepFocus_follows`（焦点数据在两路对局前
+    缀上 σ-相容时，三路对局皆仍循 σ——受影响两路用
+    `follows_snoc`，第三路不动；`Tp.data = F` 为显式假设，即
+    `IterState.Step` 的数据分量）；`ThreeIterState.
+    stepLeaf_follows`（σ 在两路对局前缀上皆应答 `(false, 0)`
+    时，叶步后三路对局皆仍循 σ——前提只涉两路受影响对局）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
+  linter 警告）；`lake env lean Audit.lean` 819 条声明、0 sorryAx：
+  674 条恰为 [propext, Classical.choice, Quot.sound]、86 条
+  [propext, Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、25 条
+  零公理（与 23:51 轮逐项一致：610＋64、92−6、30＋3，其余不变）。
+  **PC 验证**：待本轮收尾按配方复验（bundle 走
+  E:\leanwork\bundles\e592c.bundle）。SPCD 第二轮仍在跑（不碰、
+  不等）。D: 余量 4.75 GB（本轮未新增大件）。
+- **(R-σ) 进展（本轮）**：子缺口 ① **已接线**——对局现在由三
+  树步真实维护（`stepFocus_plays`／`stepLeaf_plays` 显式给
+  出追加后的对局），`Follows`＋`H`-big 由 `stepFocus_follows`／
+  `stepLeaf_follows` 与 `stepFocus_threeInv`／
+  `stepLeaf_threeInv` 的 `plays_hbig` 分量保持。子缺口 ②
+  **半开**：三棵树现在是对象（`(trees k).region.tree`），但
+  从完成态抽出三棵树并证 `GoodPair`／`WLT` 的读数仍未兑现。
+  **新开子项 (R-σ-leaf)**：叶步的循 σ 性依赖 σ 在两路对局
+  前缀上应答 `(false, 0)` 的前提——待 σ-生成表建成后由 σ
+  精修兑现，或由 `Follows` 的精修兑现。下一步：σ-生成表；
+  接线 `StrongPlay.extend`／`extendLeaf`（需状态带树编号）
+  仍排在其后。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第一步是例行
+  推进（子缺口 ① 接线），非砖级完成；无数学阻塞；目标定理
+  本体尚未证完。故本轮安静结束，进度只记于此与提交历史。
+
 ## 当前状态（2026-12-06 23:00 轮，砖 7 第四块·TSAL-3 条件接口，VM 预检绿）
 
 - **砖 7 第四块完成（本轮，VM 预检绿）**：新文件
@@ -142,10 +215,15 @@
 
 - **(R-σ) 读数假设**（`tsal3_of_complete_state` 的 `hread`）：从
   完成调度态读出三棵两两 good 的树，且三对投影皆循 σ 且 `H`-big。
-  两个子缺口：①投影 plays 目前是桩——没有任何一步扩展
-  `G'.play.play.plays`（`StrongPlay.extend` 原样搬运），故"循
-  σ"合取项须先建投影维护；②三棵树本身尚未从完成态抽出（迭代
-  只建一棵带标号树，论文的三棵树在 Lean 里还不是对象）。
+  两个子缺口：①投影 plays 的维护——2026-12-07 00:08 轮已接线
+  （三树同时迭代态 `ThreeIterState`：焦点步／叶步同步扩展三路
+  对局，`stepFocus_follows`／`stepLeaf_follows` 保循 σ，
+  `stepFocus_threeInv`／`stepLeaf_threeInv` 保 `H`-big）；②三
+  棵树本身尚未从完成态抽出并证 `GoodPair`／`WLT`（三棵树现在
+  是对象——`(trees k).region.tree`——但读数仍未兑现）。新开子
+  项 **(R-σ-leaf)**：叶步的循 σ 性依赖 σ 在两路对局前缀上应答
+  `(false, 0)` 的前提，待 σ-生成表建成后由 σ 精修或 `Follows`
+  精修兑现。
 - **(R-dich) 二分法**（步骤 3）：任一树染色，要么 Architect 有
   必胜策略，要么一切充分大的 Builder 对局皆胜。
 - **(R-build) Builder 分支**（步骤 4）：由"Builder 皆胜"造出
