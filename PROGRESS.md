@@ -2066,3 +2066,6 @@
 ## 红线遵守情况
 - 提交代码零 sorry、零 native_decide、零自造公理（Audit.lean 逐条核对）。
 - 未运行 `lake update`；未改砖 0 陈述口径。
+
+## 验证记录（2026-12-06 22:30，主会话接手复验）
+- 提交 3970a08、d3fa72c、e9cf2a7、3f0953a、36874e5：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（1101 jobs，仅 unused-variable linter 警告）；`lake env lean Audit.lean` 全绿——707 条声明 = 682 条恰依赖 [propext, Classical.choice, Quot.sound] + 25 条无公理依赖，零 sorryAx、零错误。本记录随本批一并推送。砖 7 第三块 (a)–(d) 至此全部 PC 核验落盘；下一阶段为总装缺口（TSAL-3 条件接口先行）。
