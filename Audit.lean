@@ -1003,3 +1003,38 @@ import Erdos592.Assembly
 #print axioms Erdos592.ThreeIterState.tableChain_threeInv
 #print axioms Erdos592.ThreeIterState.tableChain_follows_aux
 #print axioms Erdos592.ThreeIterState.tableChain_follows
+
+-- Axiom audit for brick 7 part 6 step 4: the balanced-round discipline
+-- (tree-indexed table steps, three steps one per tree with at most one
+-- leaf step as the first step, equal play lengths restored at every
+-- round boundary, separation at every round boundary, and the balanced
+-- chain with its invariant, length and σ-following preservation —
+-- discharging (R-σ-leaf-prefix) for balanced iterations)
+#print axioms Erdos592.ThreeIterState.StepFocusTableAt
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_stepFocusTable
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_threeInv
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_follows
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_plays_length
+#print axioms Erdos592.ThreeIterState.TableStepAt
+#print axioms Erdos592.ThreeIterState.tableStepAt_tableStep
+#print axioms Erdos592.ThreeIterState.tableStepAt_threeInv
+#print axioms Erdos592.ThreeIterState.tableStepAt_follows
+#print axioms Erdos592.ThreeIterState.tableStepAt_plays_length
+#print axioms Erdos592.touched_count_eq_two
+#print axioms Erdos592.ThreeIterState.BalancedRound
+#print axioms Erdos592.ThreeIterState.balancedRound_plays_length
+#print axioms Erdos592.ThreeIterState.balancedRound_threeInv
+#print axioms Erdos592.ThreeIterState.balancedRound_length_eq
+#print axioms Erdos592.ThreeIterState.balancedRound_separated
+#print axioms Erdos592.ThreeIterState.balancedRound_follows
+#print axioms Erdos592.ThreeIterState.BalancedRoundPair
+#print axioms Erdos592.ThreeIterState.BalancedChain
+#print axioms Erdos592.ThreeIterState.balancedChain_threeInv_aux
+#print axioms Erdos592.ThreeIterState.balancedChain_threeInv
+#print axioms Erdos592.ThreeIterState.balancedChain_length_eq_aux
+#print axioms Erdos592.ThreeIterState.balancedChain_length_eq
+#print axioms Erdos592.ThreeIterState.balancedChain_separated
+#print axioms Erdos592.ThreeIterState.balancedChain_follows_aux
+#print axioms Erdos592.ThreeIterState.balancedChain_follows
+#print axioms Erdos592.ThreeIterState.initial_plays_empty
+#print axioms Erdos592.ThreeIterState.initial_plays_length_eq

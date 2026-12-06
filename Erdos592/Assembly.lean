@@ -46,10 +46,21 @@ What is NOT done here (named open items, to be discharged one by one):
   (`GameIter.lean`, section `ThreeTree`), the σ-generation table
   (`Assembly.lean`, section `SigmaTable`), and the table-wired step
   relations and chains (`Assembly.lean`, section `TableSteps`), with
-  `Follows` preservation proved at each level. What remains of (R-σ)
-  is the balanced-round discipline that supplies the separation
-  hypothesis along a chain, and the extraction of the three trees
-  (sub-gap ②).
+  `Follows` preservation proved at each level. Built since (2026-12-07
+  03:xx round): the balanced-round discipline (`Assembly.lean`,
+  section `BalancedRounds`): tree-indexed table steps
+  (`TableStepAt`), three steps one per tree with at most one leaf
+  step as the first step of the round, each round appending exactly
+  two rounds to every pair play (`balancedRound_plays_length`), so
+  equal lengths — hence separation — are restored at every round
+  boundary, and the balanced chain (`BalancedChain`) keeps every pair
+  play following the final table's σ from equal initial lengths and
+  initial following alone (`balancedChain_follows`), with no residual
+  per-state separation hypothesis. This discharges
+  (R-σ-leaf-prefix) for balanced iterations: the leaf refinement
+  condition is supplied by the round discipline, not assumed. What
+  remains of (R-σ) is the extraction of the three trees from a
+  completed state (sub-gap ②).
 * Design record (2026-12-06 late round, projection-maintenance
   infrastructure landed): the reading must be σ-TIED, not merely
   σ-compatible-looking. `CompleteStateReading` quantifies the trees
@@ -104,10 +115,12 @@ What is NOT done here (named open items, to be discharged one by one):
   the same silent round), so it must be supplied by the stepping
   discipline — the balance discipline (equal pair-play lengths,
   restored by every full round of three steps, one per tree) is the
-  intended route. NOT yet built: the balanced-round chain theorem
-  that supplies separation along a chain, and the extraction of the
-  three trees from a completed state with `GoodPair` / `WLT`
-  (sub-gap ②).
+  intended route. Built since (2026-12-07 03:xx round): the
+  balanced-round chain theorem (`BalancedRounds` section), which
+  supplies separation at every round boundary and preserves
+  σ-following along balanced chains with no residual separation
+  hypothesis. NOT yet built: the extraction of the three trees from a
+  completed state with `GoodPair` / `WLT` (sub-gap ②).
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -1127,6 +1140,339 @@ theorem ThreeIterState.tableChain_follows {T T' : SigmaGenTable} {G G' : ThreeIt
   ThreeIterState.tableChain_follows_aux h hfol hsep
 
 end TableSteps
+
+section BalancedRounds
+
+/-- One table-driven focus step of the three-tree iteration at a
+specified tree `t`: the tree-indexed form of `StepFocusTable`, with
+the tree exposed so a round can require its three steps to use three
+distinct trees. -/
+def ThreeIterState.StepFocusTableAt (T : SigmaGenTable) (G G' : ThreeIterState)
+    (t : Fin 3) : Prop :=
+  ∃ p q F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+    T.genData G t q = some F ∧ Tp.data = F ∧
+    IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+    G' = G.stepFocus t p F Tp nq Xi Xj hG hT
+
+/-- A tree-indexed focus step is a focus step. -/
+theorem ThreeIterState.stepFocusTableAt_stepFocusTable {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) :
+    ThreeIterState.StepFocusTable T G G' := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ⟨t, p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩
+
+/-- A tree-indexed focus step preserves the three-tree invariants. -/
+theorem ThreeIterState.stepFocusTableAt_threeInv {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) : G'.ThreeInv := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_threeInv hstep
+
+/-- A tree-indexed focus step keeps every pair play following the
+table's σ, with no separation hypothesis: the generated data is
+σ-compatible by construction. -/
+theorem ThreeIterState.stepFocusTableAt_follows {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t)
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) :
+    ∀ k, GamePlay.Follows T.σ (G'.plays k) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocusTable_follows hgen hdata hfol
+
+/-- A tree-indexed focus step appends one round to each of the two pair
+plays through `t` and leaves the third play untouched. -/
+theorem ThreeIterState.stepFocusTableAt_plays_length {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepFocus_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · rw [if_pos hk1, if_pos (Or.inl hk1)]
+    simp
+  · by_cases hk2 : k = treeGamePair t 1
+    · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+      simp
+    · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+      simp
+
+/-- One table step of the three-tree iteration at a specified tree
+`t`: the tree-indexed form of `TableStep` — a focus step keeps the
+table, a leaf step refines its σ to stay silent at the two pair
+prefixes through `t`. -/
+def ThreeIterState.TableStepAt (T T' : SigmaGenTable) (G G' : ThreeIterState)
+    (t : Fin 3) : Prop :=
+  (T' = T ∧ ThreeIterState.StepFocusTableAt T G G' t) ∨
+  ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    T' = ⟨T.σ.refineSilent (G.plays (treeGamePair t 0))
+      (G.plays (treeGamePair t 1)), T.tab⟩ ∧
+    IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A tree-indexed table step is a table step. -/
+theorem ThreeIterState.tableStepAt_tableStep {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) :
+    ThreeIterState.TableStep T T' G G' := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact Or.inl ⟨rfl, ThreeIterState.stepFocusTableAt_stepFocusTable hfocus⟩
+  · exact Or.inr ⟨t, p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+
+/-- A tree-indexed table step preserves the three-tree invariants. -/
+theorem ThreeIterState.tableStepAt_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) : G'.ThreeInv :=
+  ThreeIterState.tableStep_threeInv (ThreeIterState.tableStepAt_tableStep h)
+
+/-- A tree-indexed table step keeps every pair play following the
+(possibly refined) table's σ, when the plays follow the old σ and
+the state is separated. -/
+theorem ThreeIterState.tableStepAt_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t)
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) (hsep : G.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) :=
+  ThreeIterState.tableStep_follows (ThreeIterState.tableStepAt_tableStep h)
+    hfol hsep
+
+/-- A tree-indexed table step appends one round to each of the two pair
+plays through `t` and leaves the third play untouched, whether the
+step is a focus step or a leaf step. -/
+theorem ThreeIterState.tableStepAt_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_plays_length hfocus k
+  · rw [ThreeIterState.stepLeaf_plays]
+    by_cases hk1 : k = treeGamePair t 0
+    · rw [if_pos hk1, if_pos (Or.inl hk1)]
+      simp
+    · by_cases hk2 : k = treeGamePair t 1
+      · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+        simp
+      · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+        simp
+
+/-- Three distinct trees touch each pair play exactly twice: a pair
+play is touched by precisely the two trees it belongs to. Decided
+over the finite type, in the style of `treeGamePair_ne`. -/
+theorem touched_count_eq_two {t₁ t₂ t₃ : Fin 3}
+    (h₁₂ : t₁ ≠ t₂) (h₁₃ : t₁ ≠ t₃) (h₂₃ : t₂ ≠ t₃) (k : Fin 3) :
+    (if k = treeGamePair t₁ 0 ∨ k = treeGamePair t₁ 1 then 1 else 0) +
+    (if k = treeGamePair t₂ 0 ∨ k = treeGamePair t₂ 1 then 1 else 0) +
+    (if k = treeGamePair t₃ 0 ∨ k = treeGamePair t₃ 1 then 1 else 0) = 2 := by
+  revert t₁ t₂ t₃ k h₁₂ h₁₃ h₂₃
+  decide
+
+/-- One balanced round of the three-tree iteration: three table steps,
+one per tree, in any order — with at most one leaf step, and if there
+is one, it is the FIRST step of the round, when all three pair plays
+still have equal length and the state is separated. The second and
+third steps are focus steps, which need no separation hypothesis.
+This is the discipline that discharges (R-σ-leaf-prefix): a leaf
+step mid-round would refine σ at a prefix that may already be a
+strict prefix of another play (first-round case: after tree 0's
+focus step, `plays 2 = []` is a strict prefix of `plays 0`), breaking
+the already-recorded rounds' σ-following; at a round boundary no
+current play is a strict prefix of any play, so the refinement is
+safe. -/
+def ThreeIterState.BalancedRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ∃ (t₁ t₂ t₃ : Fin 3) (T₁ T₂ : SigmaGenTable) (G₁ G₂ : ThreeIterState),
+    t₁ ≠ t₂ ∧ t₁ ≠ t₃ ∧ t₂ ≠ t₃ ∧
+    ThreeIterState.TableStepAt T T₁ G G₁ t₁ ∧
+    (T₂ = T₁ ∧ ThreeIterState.StepFocusTableAt T₁ G₁ G₂ t₂) ∧
+    (T' = T₂ ∧ ThreeIterState.StepFocusTableAt T₂ G₂ G' t₃)
+
+/-- A balanced round appends exactly two rounds to every pair play:
+each play is touched by precisely the two steps of its two trees. -/
+theorem ThreeIterState.balancedRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.stepFocusTableAt_plays_length hstep₃,
+    ThreeIterState.stepFocusTableAt_plays_length hstep₂,
+    ThreeIterState.tableStepAt_plays_length hstep₁]
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  omega
+
+/-- A balanced round preserves the three-tree invariants. -/
+theorem ThreeIterState.balancedRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') :
+    G'.ThreeInv := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  exact ThreeIterState.stepFocusTableAt_threeInv hstep₃
+
+/-- A balanced round preserves equal pair-play lengths. -/
+theorem ThreeIterState.balancedRound_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length := by
+  intro k₁ k₂
+  rw [ThreeIterState.balancedRound_plays_length h,
+    ThreeIterState.balancedRound_plays_length h, hlen k₁ k₂]
+
+/-- A balanced round ends separated, when it starts with equal
+pair-play lengths: equal lengths are preserved, and equal lengths
+give separation. -/
+theorem ThreeIterState.balancedRound_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.balancedRound_length_eq h hlen)
+
+/-- A balanced round keeps every pair play following the (possibly
+refined) table's σ, when the plays follow the old σ and the round
+starts separated: the first step — the only one that may be a leaf
+step — discharges its refinement hypothesis from the round-boundary
+separation, and the two focus steps need none. -/
+theorem ThreeIterState.balancedRound_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) (hsep : G.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  exact ThreeIterState.stepFocusTableAt_follows hstep₃
+    (ThreeIterState.stepFocusTableAt_follows hstep₂
+      (ThreeIterState.tableStepAt_follows hstep₁ hfol hsep))
+
+/-- The balanced-round relation on table/state pairs, for chaining. -/
+abbrev ThreeIterState.BalancedRoundPair (X Y : SigmaGenTable × ThreeIterState) :
+    Prop :=
+  ThreeIterState.BalancedRound X.1 Y.1 X.2 Y.2
+
+/-- A balanced chain of the three-tree iteration: a (possibly empty)
+sequence of balanced rounds from `(T, G)` to `(T', G')`. -/
+abbrev ThreeIterState.BalancedChain (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  Relation.ReflTransGen ThreeIterState.BalancedRoundPair (T, G) (T', G')
+
+/-- A balanced chain preserves the three-tree invariants (the initial
+state's invariants are the only input; every step carries its own
+`ThreeInv` hypothesis internally). Proved on pair variables so the
+`ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.balancedChain_threeInv_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BalancedRoundPair X Y)
+    (hG : X.2.ThreeInv) : Y.2.ThreeInv := by
+  induction h with
+  | refl => exact hG
+  | tail _ hstep _ => exact ThreeIterState.balancedRound_threeInv hstep
+
+theorem ThreeIterState.balancedChain_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G')
+    (hG : G.ThreeInv) : G'.ThreeInv :=
+  ThreeIterState.balancedChain_threeInv_aux h hG
+
+/-- A balanced chain preserves equal pair-play lengths. Proved on pair
+variables so the `ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.balancedChain_length_eq_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BalancedRoundPair X Y)
+    (hlen : ∀ k₁ k₂ : Fin 3, (X.2.plays k₁).length = (X.2.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (Y.2.plays k₁).length = (Y.2.plays k₂).length := by
+  induction h with
+  | refl => exact hlen
+  | tail _ hstep ih => exact ThreeIterState.balancedRound_length_eq hstep ih
+
+theorem ThreeIterState.balancedChain_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length :=
+  ThreeIterState.balancedChain_length_eq_aux h hlen
+
+/-- Every round boundary along a balanced chain is separated, when the
+chain starts with equal pair-play lengths: equal lengths are
+preserved along the chain, and equal lengths give separation. -/
+theorem ThreeIterState.balancedChain_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.balancedChain_length_eq h hlen)
+
+/-- A balanced chain keeps every pair play following the final table's
+σ, when the plays follow the initial σ and the chain starts with
+equal pair-play lengths: separation at every round boundary is
+supplied by the discipline itself (`balancedChain_separated` on the
+chain's own prefixes), so no per-state separation hypothesis remains
+— this discharges (R-σ-leaf-prefix) for balanced iterations. Proved
+on pair variables so the `ReflTransGen` induction sees a variable
+index. -/
+theorem ThreeIterState.balancedChain_follows_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BalancedRoundPair X Y)
+    (hfol : ∀ k, GamePlay.Follows X.1.σ (X.2.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (X.2.plays k₁).length = (X.2.plays k₂).length) :
+    ∀ k, GamePlay.Follows Y.1.σ (Y.2.plays k) := by
+  induction h with
+  | refl => exact hfol
+  | tail hchain hstep ih =>
+    exact ThreeIterState.balancedRound_follows hstep ih
+      (ThreeIterState.balancedChain_separated hchain hlen)
+
+theorem ThreeIterState.balancedChain_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedChain T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) :=
+  ThreeIterState.balancedChain_follows_aux h hfol hlen
+
+/-- The initial three-tree state has empty pair plays. -/
+theorem ThreeIterState.initial_plays_empty (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) (k : Fin 3) :
+    (ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+      hdata₁ hdata₂ hdata₃).plays k = [] :=
+  (IterState.initial_plays_empty T₁ fund hfund hT₁ tab₁ hdata₁).2 k
+
+/-- The initial three-tree state has equal pair-play lengths, so a
+balanced chain can start there: the entry point for
+`balancedChain_follows`. -/
+theorem ThreeIterState.initial_plays_length_eq (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label) :
+    ∀ k₁ k₂ : Fin 3,
+      ((ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+        hdata₁ hdata₂ hdata₃).plays k₁).length =
+      ((ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+        hdata₁ hdata₂ hdata₃).plays k₂).length := by
+  intro k₁ k₂
+  rw [ThreeIterState.initial_plays_empty, ThreeIterState.initial_plays_empty]
+
+end BalancedRounds
 
 section FundPreservation
 
