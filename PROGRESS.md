@@ -60,9 +60,13 @@
   计数用全量解析复核：`createdSuccCount_eq_filter_lt_of_designated` 与
   `exists_balancedChain_to_complete_aux` 两条的公理表跨行打印，另 9 条声明名含 `'`
   致单行正则漏计，均已计入）。
-- **PC 验证（待本轮）**：备用机 DESKTOP-1DGA1AT 全量 `lake build`＋`lake env lean
-  Audit.lean` 待复验，全绿后推送。bundle 走 E:\leanwork\bundles\e592h.bundle。SPCD
-  第二轮仍在跑（不碰、不等）。D: 余量 4.75 GB（本轮未新增大件）。
+- **PC 验证（已完成）**：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（1102 jobs，
+  增量构建）＋`lake env lean Audit.lean` 全绿（956 条声明、0 sorryAx；审计输出与 VM
+  逐字节一致：807 条恰为 [propext, Classical.choice, Quot.sound]、90 条 [propext,
+  Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、24 条零公理）；提交 c88cd6f 已按
+  配方推送，远端 HEAD c88cd6f 已确认。bundle 走 E:\leanwork\bundles\e592h.bundle，
+  审计日志存 E:\leanwork\logs\e592_audit_05xx.txt。SPCD 第二轮仍在跑（不碰、
+  不等）。D: 余量 4.75 GB（本轮未新增大件）。
 - **(R-σ) 进展（本轮）**：**(b) 兑现（条件式）**——三树胜性＋三树 TSAL-3 已钉死，消费
   上轮证明的读数；剩余假设即 (a) 的完备平衡链存在性。**(a) 骨架兑现**——总 Φ 下降＋
   条件式完备链已证；剩余唯一缺口是**平衡轮 oracle 的兑现**。**设计记录（本轮，已写
