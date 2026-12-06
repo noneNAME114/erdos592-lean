@@ -20,6 +20,56 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 02:xx 轮，砖 7 第六块第三步·表接线，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第三步完成（本轮）**：(R-σ) 表接线
+  （`Erdos592/Assembly.lean` 新 `TableSteps` 节，17 条新声明）：
+  - **步关系（已证）**：`ThreeIterState.StepFocusTable`（树编号＋
+    表位 `q` 皆在关系里：表在 `q` 处生成的数据即焦点数据，单树步
+    合法、结果为同步态）＋`stepFocusTable_threeInv`／
+    `stepFocusTable_follows_rel`（表步保 `ThreeInv` 与循 σ，无额
+    外假设）；`ThreeIterState.StepLeafTable`（＝`StepLeaf`，叶轮固
+    定故表不供数据）＋`stepLeafTable_threeInv`／
+    `stepLeafTable_follows_refined`（叶步后对局循精修 σ，精修策略
+    以 ∃ 形式返回）。
+  - **分离谓词（已证）**：`ThreeIterState.Separated`（任一对局都不
+    严格前缀于任一对局）＋`prefix_sep_of_plays_length_eq`（三路对
+    局等长 ⟹ 分离——严格前缀严格更短，故不可能等于任一当前对
+    局）。**设计发现（本轮，记为 (R-σ-leaf-prefix) 的定性结
+    论）**：分离不是裸步关系蕴含的——反例交错："树 1 叶步两次而树
+    0 从不步、随后树 2 步"使 `plays 0` 成为 `plays 2` 的严格前缀
+    （两次叶轮是同一个沉默轮，两路对局共享此前缀）。故分离必须由
+    步进纪律供给，不能由步定义供给；平衡纪律（每轮三步、各树一步
+    后三路对局等长）为既定兑现路线，轮内叶步的分离另需论证（或把
+    叶步排在轮界处）。
+  - **带表演进（已证）**：`ThreeIterState.TableStep`（表随态走：
+    焦点步表不变、叶步把表 σ 精修为在两路当前对局前缀上沉默）＋
+    `tableStep_threeInv`／`tableStep_follows`（分离假设下步后对局
+    循（可能精修后的）表 σ）；`TableStepPair`／`TableChain`（表／
+    态对上的 `ReflTransGen` 链）＋`tableChain_threeInv`／
+    `tableChain_follows`（链保 `ThreeInv`；链保循 σ，分离假设按链
+    上可达态量化——后续"平衡链"定理以轮纪律供给；
+    `ReflTransGen` 归纳须在对偶变量上做（`_aux` 引理先证再套
+    用），因链终点 `(T', G')` 不是归纳变量）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅
+  linter 警告）；`lake env lean Audit.lean` 867 条声明、0 sorryAx：
+  719 条恰为 [propext, Classical.choice, Quot.sound]、90 条
+  [propext, Quot.sound]、33 条 [propext]、1 条 [Quot.sound]、24 条
+  零公理；新 17 条皆恰为三条标准公理，与 01:xx 轮逐项一致
+  （702＋17）。
+  **PC 验证**：待本轮按工作流送备用机复验，全绿后推送。
+- **(R-σ) 进展（本轮）**：表正式接进三树步关系与链——焦点步的
+  `SigmaCompatible` 前提由构造兑现（上一轮）现已落进关系层；叶步
+  的精修 σ 随表走，`Follows` 不变量沿链保持（以链上各态分离为条
+  件）。子缺口 ② 仍开：三棵树尚未从完成态抽出并证
+  `GoodPair`／`WLT`；(R-σ-leaf-prefix) 现有充分条件（等长 ⟹ 分
+  离）与明确的兑现路线（平衡轮），下一步：平衡轮链定理（每轮三步
+  保等长、轮界处分离），再做子缺口 ② 的抽取。
+- **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第三步是例行
+  推进（表接线＋链），非砖级完成；无数学阻塞（分离的反例是纪律
+  层面的定性发现，已有兑现路线，不属阻塞）；目标定理本体尚未证
+  完。故本轮安静结束，进度只记于此与提交历史。
+
 ## 当前状态（2026-12-07 01:xx 轮，砖 7 第六块第二步·σ-生成表，VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第二步完成（本轮）**：(R-σ) σ-生成表
@@ -295,14 +345,20 @@
   `SigmaCompatible` 前提不再是假设；
   `stepFocusGen_follows`／`stepFocusTable_follows` 保循 σ；
   叶步经 `refineSilent` 精修 σ 后保循性，
-  `stepLeafRefined_follows`）。②三棵树本身尚未从完成态抽出
+  `stepLeafRefined_follows`）；表接线——2026-12-07 02:xx 轮已建成
+  （`TableSteps` 节：`StepFocusTable`／`StepLeafTable`／带表演进的
+  `TableStep`／`TableChain`，`Follows` 不变量沿链保持，以链上各态
+  分离为条件）。②三棵树本身尚未从完成态抽出
   并证 `GoodPair`／`WLT`（三棵树现在是对象——
   `(trees k).region.tree`——但读数仍未兑现）。新开子项
-  **(R-σ-leaf-prefix)**：叶步精修的分离假设——两路当前对局互
-  不为对方的真前缀，待三树步结构论证。精修 σ 是否仍必胜属
-  (R-win) 的问题，记下不展开。下一步：把表接进
-  `StepFocus`／`StepLeaf` 关系（状态带树编号＋带表），再做
-  子缺口 ② 的抽取。
+  **(R-σ-leaf-prefix)**：叶步精修的分离假设——2026-12-07 02:xx
+  轮已定性：分离**不是**裸步关系蕴含的（反例交错：树 1 叶步两次而
+  树 0 从不步、随后树 2 步，使 `plays 0` 成为 `plays 2` 的严格前
+  缀）；充分条件已证（三路对局等长 ⟹ 分离，
+  `prefix_sep_of_plays_length_eq`），兑现路线为平衡轮纪律（每轮
+  三步、各树一步，轮界处三路对局等长）。精修 σ 是否仍必胜属
+  (R-win) 的问题，记下不展开。下一步：平衡轮链定理（每轮三步保
+  等长、轮界处分离），再做子缺口 ② 的抽取。
 - **(R-dich) 二分法**（步骤 3）：任一树染色，要么 Architect 有
   必胜策略，要么一切充分大的 Builder 对局皆胜。
 - **(R-build) Builder 分支**（步骤 4）：由"Builder 皆胜"造出

@@ -980,3 +980,26 @@ import Erdos592.Assembly
 #print axioms Erdos592.ThreeIterState.stepFocusGen_follows
 #print axioms Erdos592.ThreeIterState.stepFocusTable_follows
 #print axioms Erdos592.ThreeIterState.stepLeafRefined_follows
+
+-- Axiom audit for brick 7 part 6 step 3: the table-wired step relations
+-- (`StepFocusTable` / `StepLeafTable` / `TableStep` with the table carried
+-- as state, the play-separation predicate `Separated` with its
+-- equal-length discharge, and the table chain with its invariant and
+-- σ-following preservation)
+#print axioms Erdos592.ThreeIterState.StepFocusTable
+#print axioms Erdos592.ThreeIterState.stepFocusTable_threeInv
+#print axioms Erdos592.ThreeIterState.stepFocusTable_follows_rel
+#print axioms Erdos592.ThreeIterState.StepLeafTable
+#print axioms Erdos592.ThreeIterState.stepLeafTable_threeInv
+#print axioms Erdos592.ThreeIterState.stepLeafTable_follows_refined
+#print axioms Erdos592.ThreeIterState.Separated
+#print axioms Erdos592.ThreeIterState.prefix_sep_of_plays_length_eq
+#print axioms Erdos592.ThreeIterState.TableStep
+#print axioms Erdos592.ThreeIterState.tableStep_threeInv
+#print axioms Erdos592.ThreeIterState.tableStep_follows
+#print axioms Erdos592.ThreeIterState.TableStepPair
+#print axioms Erdos592.ThreeIterState.TableChain
+#print axioms Erdos592.ThreeIterState.tableChain_threeInv_aux
+#print axioms Erdos592.ThreeIterState.tableChain_threeInv
+#print axioms Erdos592.ThreeIterState.tableChain_follows_aux
+#print axioms Erdos592.ThreeIterState.tableChain_follows

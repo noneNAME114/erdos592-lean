@@ -41,7 +41,15 @@ What is NOT done here (named open items, to be discharged one by one):
   "follows `σ`" conjunct can be discharged; and the three trees
   themselves have to be extracted from the completed state (the
   iteration builds a single labelled tree; the three trees of the
-  paper are not yet Lean objects).
+  paper are not yet Lean objects). Projection maintenance is now
+  built in stages: the three-tree simultaneous iteration
+  (`GameIter.lean`, section `ThreeTree`), the σ-generation table
+  (`Assembly.lean`, section `SigmaTable`), and the table-wired step
+  relations and chains (`Assembly.lean`, section `TableSteps`), with
+  `Follows` preservation proved at each level. What remains of (R-σ)
+  is the balanced-round discipline that supplies the separation
+  hypothesis along a chain, and the extraction of the three trees
+  (sub-gap ②).
 * Design record (2026-12-06 late round, projection-maintenance
   infrastructure landed): the reading must be σ-TIED, not merely
   σ-compatible-looking. `CompleteStateReading` quantifies the trees
@@ -78,10 +86,28 @@ What is NOT done here (named open items, to be discharged one by one):
   `stepFocusTable_follows`); leaf steps keep the plays following the
   σ refined to stay silent at the two current prefixes
   (`stepLeafRefined_follows`, conditional on the play-separation
-  hypothesis (R-σ-leaf-prefix)). NOT yet built: wiring the table into
-  `StrongPlay.extend` / `extendLeaf` (needs the tree index in the
-  state), and the extraction of the three trees from a completed state
-  with `GoodPair` / `WLT` (sub-gap ②).
+  hypothesis (R-σ-leaf-prefix)). Built since (2026-12-07 02:xx
+  round): the table-wired step relations (`Assembly.lean`, section
+  `TableSteps`): `StepFocusTable` / `StepLeafTable` (the tree index is
+  part of the relations), the stateful `TableStep` (a focus step keeps
+  the table, a leaf step refines its σ to stay silent at the two pair
+  prefixes through the stepping tree) with its `ThreeInv` and
+  `Follows` preservation, the separation predicate `Separated` with
+  the equal-length discharge (`prefix_sep_of_plays_length_eq`), and
+  the table chain `TableChain` with its invariant and σ-following
+  preservation (`tableChain_threeInv` / `tableChain_follows`, the
+  latter quantified over the chain's own reachable states). The
+  separation hypothesis is now known NOT to follow from the bare step
+  relations (see `Separated`'s doc: the interleaving "tree 1
+  leaf-steps twice while tree 0 never steps, then tree 2 steps" makes
+  `plays 0` a strict prefix of `plays 2`), since both leaf rounds are
+  the same silent round), so it must be supplied by the stepping
+  discipline — the balance discipline (equal pair-play lengths,
+  restored by every full round of three steps, one per tree) is the
+  intended route. NOT yet built: the balanced-round chain theorem
+  that supplies separation along a chain, and the extraction of the
+  three trees from a completed state with `GoodPair` / `WLT`
+  (sub-gap ②).
 * (R-dich) the Ramsey dichotomy (paper step 3): for every tree
   colouring, either Architect has a winning strategy or every large
   Builder play wins (i.e. the Builder-branch conclusion).
@@ -903,6 +929,204 @@ theorem ThreeIterState.stepLeafRefined_follows {G : ThreeIterState}
       ArchitectStrategy.refineSilent_apply_right⟩
 
 end SigmaTable
+
+section TableSteps
+
+/-- One focus step of the three-tree iteration driven by the σ-generation
+table: tree `t` takes a legal single-tree focus step whose focus data
+is the datum the table generates at position `q` (the table's template
+at `q`, with its two moves overwritten by σ's answers on the two
+current pair plays through `t`), and the result is the synchronised
+state. The tree index is part of the relation — the table is wired
+into the step, not carried as a side hypothesis. -/
+def ThreeIterState.StepFocusTable (T : SigmaGenTable) (G G' : ThreeIterState) : Prop :=
+  ∃ t p q F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+    T.genData G t q = some F ∧ Tp.data = F ∧
+    IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+    G' = G.stepFocus t p F Tp nq Xi Xj hG hT
+
+/-- A table-driven focus step preserves the three-tree invariants. -/
+theorem ThreeIterState.stepFocusTable_threeInv {T : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.StepFocusTable T G G') : G'.ThreeInv := by
+  obtain ⟨t, p, q, F, Tp, nq, Xi, Xj, hG', hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_threeInv hstep
+
+/-- A table-driven focus step keeps every pair play following the
+table's σ: the generated data is σ-compatible by construction, so the
+function-level lemma applies with no extra hypothesis. -/
+theorem ThreeIterState.stepFocusTable_follows_rel {T : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.StepFocusTable T G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) :
+    ∀ k, GamePlay.Follows T.σ (G'.plays k) := by
+  obtain ⟨t, p, q, F, Tp, nq, Xi, Xj, hG', hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocusTable_follows hgen hdata hfol
+
+/-- One leaf step of the three-tree iteration, in table-driven form:
+the leaf round is fixed (the silent round `(false, 0)`), so the table
+contributes no data — the step is the plain three-tree leaf step. The
+table's σ is refined at the leaf step instead (see `TableStep`): the
+refinement is a change of strategy, not of data. -/
+def ThreeIterState.StepLeafTable (G G' : ThreeIterState) : Prop :=
+  ThreeIterState.StepLeaf G G'
+
+/-- A table-driven leaf step preserves the three-tree invariants. -/
+theorem ThreeIterState.stepLeafTable_threeInv {G G' : ThreeIterState}
+    (h : ThreeIterState.StepLeafTable G G') : G'.ThreeInv :=
+  ThreeIterState.stepLeaf_of_stepLeaf h
+
+/-- A table-driven leaf step keeps every pair play following the σ
+refined to stay silent at the two current pair prefixes through the
+stepping tree — the relation form of `stepLeafRefined_follows`. The
+refined strategy is returned existentially (it depends on the
+stepping tree, which the relation hides); the separation hypothesis
+`hpre` is the open sub-item (R-σ-leaf-prefix), discharged by the
+balance discipline (`prefix_sep_of_plays_length_eq`). -/
+theorem ThreeIterState.stepLeafTable_follows_refined {G G' : ThreeIterState}
+    {σ : ArchitectStrategy}
+    (h : ThreeIterState.StepLeafTable G G')
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hpre : ∀ t, ∀ k, ∀ i (_hi : i < (G.plays k).length),
+      (G.plays k).take i ≠ G.plays (treeGamePair t 0) ∧
+      (G.plays k).take i ≠ G.plays (treeGamePair t 1)) :
+    ∃ σ' : ArchitectStrategy, (∀ k, GamePlay.Follows σ' (G'.plays k)) ∧
+      ∃ t, σ' = σ.refineSilent (G.plays (treeGamePair t 0))
+        (G.plays (treeGamePair t 1)) := by
+  obtain ⟨t, p, n, nq, hG', hfresh, hstep, rfl⟩ := h
+  exact ⟨σ.refineSilent (G.plays (treeGamePair t 0)) (G.plays (treeGamePair t 1)),
+    ThreeIterState.stepLeafRefined_follows hfol (hpre t), t, rfl⟩
+
+/-- The play-separation property at a three-tree state: no pair play
+occurs as a strict prefix of any pair play, for either pair through
+any tree. This is the hypothesis (R-σ-leaf-prefix) in predicate form:
+it is what a leaf step's σ refinement needs
+(`GamePlay.follows_refineSilent`), and it is NOT implied by the bare
+step relations — the interleaving "tree 1 leaf-steps twice while tree
+0 never steps, then tree 2 steps" makes `plays 0` a strict prefix of
+`plays 2` (both leaf rounds are the same silent round, so the two
+plays share the prefix). Separation must come from the stepping
+discipline, not from the step definitions: the balance discipline
+(equal pair-play lengths, restored by every full round of three
+steps, one per tree) is the intended discharge route. -/
+def ThreeIterState.Separated (G : ThreeIterState) : Prop :=
+  ∀ t, ∀ k, ∀ i (_hi : i < (G.plays k).length),
+    (G.plays k).take i ≠ G.plays (treeGamePair t 0) ∧
+    (G.plays k).take i ≠ G.plays (treeGamePair t 1)
+
+/-- Equal pair-play lengths give separation: a strict prefix of a play
+is strictly shorter than the play, hence strictly shorter than every
+play of the same length, so it cannot equal any current pair play.
+This discharges (R-σ-leaf-prefix) at every round boundary of a
+balanced iteration (all three plays have equal length there). -/
+theorem ThreeIterState.prefix_sep_of_plays_length_eq {G : ThreeIterState}
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G.Separated := by
+  intro t k i hi
+  refine ⟨?_, ?_⟩ <;> intro hEq
+  · have h1 : ((G.plays k).take i).length = i := by
+      rw [List.length_take]
+      exact min_eq_left hi.le
+    have h2 := congrArg List.length hEq
+    rw [h1, hlen (treeGamePair t 0) k] at h2
+    omega
+  · have h1 : ((G.plays k).take i).length = i := by
+      rw [List.length_take]
+      exact min_eq_left hi.le
+    have h2 := congrArg List.length hEq
+    rw [h1, hlen (treeGamePair t 1) k] at h2
+    omega
+
+/-- One table-driven step of the three-tree iteration, carrying the
+table along as part of the state: a focus step keeps the table (its σ
+unchanged — the generated moves are read off the same σ); a leaf step
+refines the table's σ to stay silent at the two pair prefixes through
+the stepping tree (the refinement that keeps the plays following after
+the silent leaf round) and keeps the template. The table is therefore
+stateful: the iteration's "current strategy" evolves exactly by these
+refinements, and the `Follows` invariant is stated against the current
+table's σ (`tableStep_follows`, `tableChain_follows`). -/
+def ThreeIterState.TableStep (T T' : SigmaGenTable) (G G' : ThreeIterState) : Prop :=
+  (T' = T ∧ ThreeIterState.StepFocusTable T G G') ∨
+  ∃ t p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    T' = ⟨T.σ.refineSilent (G.plays (treeGamePair t 0))
+      (G.plays (treeGamePair t 1)), T.tab⟩ ∧
+    IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A table step preserves the three-tree invariants. -/
+theorem ThreeIterState.tableStep_threeInv {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.TableStep T T' G G') : G'.ThreeInv := by
+  rcases h with ⟨-, hfocus⟩ | ⟨t, p, n, nq, hG', hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTable_threeInv hfocus
+  · exact ThreeIterState.stepLeaf_threeInv hstep
+
+/-- A table step keeps every pair play following the (possibly refined)
+table's σ, when the plays follow the old σ and the state is separated:
+the focus arm needs nothing more (generated data is σ-compatible by
+construction); the leaf arm applies the refinement lemma at the
+stepping tree, with separation supplying `hpre`. -/
+theorem ThreeIterState.tableStep_follows {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.TableStep T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hsep : G.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨t, p, n, nq, hG', hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTable_follows_rel hfocus hfol
+  · subst hT'
+    exact ThreeIterState.stepLeafRefined_follows hfol (hsep t)
+
+/-- The table-step relation on table/state pairs, for chaining. -/
+abbrev ThreeIterState.TableStepPair (X Y : SigmaGenTable × ThreeIterState) : Prop :=
+  ThreeIterState.TableStep X.1 Y.1 X.2 Y.2
+
+/-- A table-driven chain of the three-tree iteration: a (possibly
+empty) sequence of table steps from `(T, G)` to `(T', G')`. -/
+abbrev ThreeIterState.TableChain (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  Relation.ReflTransGen ThreeIterState.TableStepPair (T, G) (T', G')
+
+/-- A table chain preserves the three-tree invariants (the initial
+state's invariants are the only input; every step carries its own
+`ThreeInv` hypothesis internally). Proved on pair variables so the
+`ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.tableChain_threeInv_aux {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.TableStepPair X Y)
+    (hG : X.2.ThreeInv) : Y.2.ThreeInv := by
+  induction h with
+  | refl => exact hG
+  | tail _ hstep _ => exact ThreeIterState.tableStep_threeInv hstep
+
+theorem ThreeIterState.tableChain_threeInv {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.TableChain T T' G G') (hG : G.ThreeInv) : G'.ThreeInv :=
+  ThreeIterState.tableChain_threeInv_aux h hG
+
+/-- A table chain keeps every pair play following the final table's σ,
+when the plays follow the initial σ and every state reachable along
+the chain is separated. The separation hypothesis is quantified over
+the chain's own reachable states, so a later "balanced chain" theorem
+can supply it from the round discipline (equal play lengths at every
+round boundary, via `prefix_sep_of_plays_length_eq`). Proved on pair
+variables so the `ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.tableChain_follows_aux {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.TableStepPair X Y)
+    (hfol : ∀ k, GamePlay.Follows X.1.σ (X.2.plays k))
+    (hsep : ∀ Z : SigmaGenTable × ThreeIterState,
+      Relation.ReflTransGen ThreeIterState.TableStepPair X Z → Z.2.Separated) :
+    ∀ k, GamePlay.Follows Y.1.σ (Y.2.plays k) := by
+  induction h with
+  | refl => exact hfol
+  | tail hchain hstep ih =>
+    exact ThreeIterState.tableStep_follows hstep ih (hsep _ hchain)
+
+theorem ThreeIterState.tableChain_follows {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.TableChain T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hsep : ∀ X : SigmaGenTable × ThreeIterState,
+      Relation.ReflTransGen ThreeIterState.TableStepPair (T, G) X → X.2.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) :=
+  ThreeIterState.tableChain_follows_aux h hfol hsep
+
+end TableSteps
 
 section FundPreservation
 
