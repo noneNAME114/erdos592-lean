@@ -20,6 +20,56 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 19:08 轮，砖 7 第三块·(c) oracle 组装基础设施，VM 预检绿）
+
+- **(c1) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  新增 `SchedOracle` 节（8 条新声明）——oracle 的计数／下标恢复
+  基础设施：
+  - `posLt_pair_triple`（`[0, j']` 与叶 `[0, j, k]` 的 lex 序
+    `↔ j' ≤ j`；等头走 `cons`、首异走 `rel`）。
+  - `schedTree_nonrootSuccPositions_card`（精确覆盖下非根后继
+    位置数恰为 `ss.length`：`{[0]} ∪ {[0, j]}`，卡数 `1 + (B+s₀+2)`）。
+  - `BuildState.createdSuccCount_eq_filter_lt_of_designated`
+    （指定位置处 `createdSuccCount` = lex 更小的非根后继位置数；
+    `designated_succRank` 计数一半的一般化，叶指定位置也可用——
+    后向用 `posLt_trichotomy`＋`LexClosed`＋指定位置未创建）。
+  - `IterState.createdSuccCount_lt_of_succDesignated`（指定后继
+    节点时 `createdSuccCount < ss.length`：指定位置本身是未创建
+    的非根后继位置，真子集卡数严格小）。
+  - `IterState.SchedInvPlus` 定义（`SchedInv` ＋
+    `createdSuccCount = i` ＋ `tab = schedTab B ss`；两钉子沿步
+    自由传递——`step`／`leafStep` 不动表，叶步不创后继位置、
+    焦点步恰创一个，故可把下标与表钉进不变量随链传递）。
+  - `BuildState.createdSuccCount_of_leafDesignated`（指定叶
+    `[0, j, k]` 时 `createdSuccCount = j + 2`——18:08 轮记下的
+    “叶步时下标恰为 `j+2`”事实；已创非根后继位置恰为 `[0]` 与
+    `[0, 0]…[0, j]`）。
+  - `IterState.schedInvPlus_succRank`（指定后继位置的秩恰为 `i`，
+    经 `designated_succRank`＋计数等式）／
+    `schedInvPlus_lt_of_succDesignated`（指定后继节点时
+    `i < ss.length`）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1101 jobs）；
+  `lake env lean Audit.lean` 700 条声明、0 sorryAx：564 条恰为
+  [propext, Classical.choice, Quot.sound]、85 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条零公理；
+  新 8 条皆恰为三条标准公理，与 18:08 轮计数逐项一致（692＋8）。
+  **证明纠错**：`List.Lex.cons` 是等头分支（`rel` 吃关系证明）——
+  `[0, j'] < [0, j', k]` 的 `j' = j` 情形需两次 `cons` 再 `nil`；
+  `rw [← hEq]` 方向反了（应 `rw [hEq]` 把目标滤子改写成右端再
+  证成员）；`Finset.card` 重写后目标可由 `rfl` 闭合（多余 `omega`
+  报 No goals）；`end SchedTab` 误删导致 section 未闭合。
+  **下一步（(c) oracle 组装本体）**：指定叶位置形态分类（叶指定
+  位置必为 `[0, j, k]`，经 `atPath` 三情形＋长位置排除）→
+  `schedOracle`（叶步：`leafStep_ledgerStep`＋
+  `leafStep_bound_le_of_le`＋(T2) 叶值界＋下标 `j+2 = i`；后继步：
+  `exists_succStep_realizing`＋`step_bound_scheduled`＋下标进一；
+  `LexClosed` 沿步保持）→ 新完成定理
+  `exists_chain_to_complete_of_schedPlus`（`SchedInvPlus` 版 dm
+  归纳）→ 初始态 `SchedInvPlus` 的构造（表分量由 `schedTab_spec`
+  供给）。本轮未达报告纪律 (a)/(b)/(c)，例行推进，安静结束。
+  **PC 验证**：3970a08＋本轮提交待 00:50 后首轮在备用机复验，
+  全绿后按配方推送；本轮不碰备用机（YM SPCD 第二轮在跑）。
+
 ## 当前状态（2026-12-06 18:08 轮，砖 7 第三块·(T3) schedTab，VM 预检绿）
 
 - **(T3) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`

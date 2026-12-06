@@ -815,3 +815,11 @@ import Erdos592.Realize
 #print axioms Erdos592.schedTab_pair
 #print axioms Erdos592.schedTab_spec
 #print axioms Erdos592.schedTab_schedInv_table
+#print axioms Erdos592.posLt_pair_triple
+#print axioms Erdos592.schedTree_nonrootSuccPositions_card
+#print axioms Erdos592.BuildState.createdSuccCount_eq_filter_lt_of_designated
+#print axioms Erdos592.IterState.createdSuccCount_lt_of_succDesignated
+#print axioms Erdos592.IterState.SchedInvPlus
+#print axioms Erdos592.BuildState.createdSuccCount_of_leafDesignated
+#print axioms Erdos592.IterState.schedInvPlus_succRank
+#print axioms Erdos592.IterState.schedInvPlus_lt_of_succDesignated

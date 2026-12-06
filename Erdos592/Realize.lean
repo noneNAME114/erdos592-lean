@@ -2774,4 +2774,237 @@ theorem schedTab_schedInv_table {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
 
 end SchedTab
 
+section SchedOracle
+
+/-- Lex order between a level-one node and a leaf below a later
+level-one node: the level-one index decides, with equality when the
+leaf lies below that very node. -/
+theorem posLt_pair_triple {j' j k : ℕ} :
+    PosLt [0, j'] [0, j, k] ↔ j' ≤ j := by
+  constructor
+  · intro h
+    cases h with
+    | rel hlt => omega
+    | cons h' =>
+      cases h' with
+      | rel hlt => exact le_of_lt hlt
+      | cons h'' =>
+        cases h''
+        exact le_refl _
+  · intro hle
+    rcases eq_or_lt_of_le hle with rfl | hlt
+    · exact List.Lex.cons (List.Lex.cons List.Lex.nil)
+    · exact List.Lex.cons (List.Lex.rel hlt)
+
+/-- (c) The non-root successor positions of the scheduled tree are
+exactly the schedule's indices: one per table bound, under exact
+coverage. -/
+theorem schedTree_nonrootSuccPositions_card {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2) :
+    ((schedTree B (s₀ :: ss')).succPositions.filter (fun r => r ≠ [])).card =
+      (s₀ :: ss').length := by
+  have hL : (schedLeafLists (roomCounts B (s₀ :: ss'))).length = B + s₀ + 2 :=
+    schedTree_leafLists_length hlen
+  have hset : ((schedTree B (s₀ :: ss')).succPositions.filter
+      (fun r => r ≠ [])) =
+      insert [0] ((Finset.range
+        (schedLeafLists (roomCounts B (s₀ :: ss'))).length).image
+        (fun j => [0, j])) := by
+    rw [schedTree_succPositions]
+    ext r
+    simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_image,
+      Finset.mem_range]
+    constructor
+    · rintro ⟨hmem, hrne⟩
+      rcases hmem with h | h | ⟨j, hj, h⟩
+      · exact absurd h hrne
+      · exact Or.inl h
+      · exact Or.inr ⟨j, hj, h⟩
+    · rintro (rfl | ⟨j, hj, rfl⟩)
+      · exact ⟨Or.inr (Or.inl rfl), by simp⟩
+      · exact ⟨Or.inr (Or.inr ⟨j, hj, rfl⟩), by simp⟩
+  rw [hset]
+  have hnotmem : [0] ∉ (Finset.range
+      (schedLeafLists (roomCounts B (s₀ :: ss'))).length).image (fun j => [0, j]) := by
+    intro hmem
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem
+    simp at hj
+  have hinj : Function.Injective (fun j' => [0, j']) := by
+    intro a b hab
+    simpa using hab
+  rw [Finset.card_insert_of_notMem hnotmem,
+    Finset.card_image_of_injective _ hinj, Finset.card_range, hL]
+  simp only [List.length_cons]
+  omega
+
+/-- At a designated position, the created non-root successor
+positions are exactly the non-root successor positions lex-smaller
+than it: the designated position is the lex-first uncreated tree
+position, and creation is lex-downward-closed. This is the counting
+half of `BuildState.designated_succRank`, stated for an arbitrary
+designated position (leaf or successor). -/
+theorem BuildState.createdSuccCount_eq_filter_lt_of_designated
+    {S : BuildState} {T : WTree.{0}}
+    (hlink : ∀ p ∈ S.created, ∃ n, T.atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    (hpre : S.PrefixClosed)
+    (hclosed : ∀ r s : List ℕ, (∃ n, T.atPath r = some n) →
+      (∃ n, T.atPath s = some n) → PosLt r s → s ∈ S.created → r ∈ S.created)
+    {q : List ℕ} (hq : S.IsDesignated q) :
+    S.createdSuccCount T =
+      (T.succPositions.filter (fun r => r ≠ [] ∧ PosLt r q)).card := by
+  obtain ⟨p, hp, hqpos, rfl⟩ := BuildState.mem_pending.mp hq.1
+  have hqnot : p ++ [S.nextSlot p] ∉ S.created := S.nextSlot_not_mem p
+  obtain ⟨np, hatp, hchp⟩ := hlink p hp
+  have hk : S.nextSlot p < np.children.length := by omega
+  obtain ⟨nq, hatq⟩ := WTree.atPath_snoc_some_of_lt hatp hk
+  have hfilter : T.succPositions.filter
+      (fun r => r ≠ [] ∧ PosLt r (p ++ [S.nextSlot p])) =
+      T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created) := by
+    ext r
+    simp only [Finset.mem_filter, WTree.mem_succPositions]
+    constructor
+    · rintro ⟨⟨n, hrn, hs⟩, hne, hlt⟩
+      exact ⟨⟨n, hrn, hs⟩, hne,
+        BuildState.designated_lexMin_created hlink hpre hq r ⟨n, hrn⟩ hlt⟩
+    · rintro ⟨⟨n, hrn, hs⟩, hne, hmem⟩
+      refine ⟨⟨n, hrn, hs⟩, hne, ?_⟩
+      rcases posLt_trichotomy r (p ++ [S.nextSlot p]) with h | h | h
+      · exact h
+      · exfalso
+        rw [h] at hmem
+        exact hqnot hmem
+      · exfalso
+        exact hqnot (hclosed _ r ⟨nq, hatq⟩ ⟨n, hrn⟩ h hmem)
+  show (T.succPositions.filter (fun r => r ≠ [] ∧ r ∈ S.created)).card = _
+  rw [hfilter]
+
+/-- If the designated position is a successor node, the created
+successor count is still below the schedule length — the designated
+position itself is an uncreated successor position. -/
+theorem IterState.createdSuccCount_lt_of_succDesignated
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    {G : IterState} (hG : G.Inv) (hclosed : G.LexClosed)
+    {q : List ℕ} (hdes : G.build.IsDesignated q) {nq : WTree.{0}}
+    (hatq : G.region.tree.atPath q = some nq) (hsucc : ∃ β, nq.label = β + 1)
+    (htree : G.region.tree = schedTree B (s₀ :: ss')) :
+    G.build.createdSuccCount G.region.tree < (s₀ :: ss').length := by
+  obtain ⟨p, hp, hqpos, rfl⟩ := BuildState.mem_pending.mp hdes.1
+  obtain ⟨hqpos', hqnot, -⟩ :=
+    IterState.designated_succRank hG hclosed hdes hatq hsucc
+  have hlt : (G.region.tree.succPositions.filter
+      (fun r => r ≠ [] ∧ r ∈ G.build.created)).card <
+      (G.region.tree.succPositions.filter (fun r => r ≠ [])).card := by
+    apply Finset.card_lt_card
+    refine Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
+    · intro r hr
+      simp only [Finset.mem_filter] at hr ⊢
+      exact ⟨hr.1, hr.2.1⟩
+    · intro hEq
+      have hmem : p ++ [G.build.nextSlot p] ∈
+          G.region.tree.succPositions.filter
+            (fun r => r ≠ [] ∧ r ∈ G.build.created) := by
+        rw [hEq]
+        simp only [Finset.mem_filter]
+        exact ⟨hqpos', by simp⟩
+      simp only [Finset.mem_filter] at hmem
+      exact hqnot hmem.2.2
+  have hcard : (G.region.tree.succPositions.filter (fun r => r ≠ [])).card =
+      (s₀ :: ss').length := by
+    rw [htree]
+    exact schedTree_nonrootSuccPositions_card hlen
+  rw [hcard] at hlt
+  exact hlt
+
+/-- The scheduled invariant plus its two travelling pins: the
+schedule index is the created successor count, and the table is the
+scheduled table. Both travel along steps for free — `step` /
+`leafStep` touch neither the table nor the successor-creation count
+(a leaf step creates no successor position, a focus step creates
+exactly one) — so the oracle can thread this combined invariant
+through the chain. -/
+def IterState.SchedInvPlus (B : ℕ) (ss : List ℕ) (i : ℕ) (G : IterState) : Prop :=
+  G.SchedInv B ss i ∧ G.build.createdSuccCount G.region.tree = i ∧
+    G.tab = schedTab B ss
+
+/-- The designated leaf below level-one node `j` is created after
+exactly `j + 2` successor steps: the created non-root successor
+positions are `[0]` and the level-one nodes up to `[0, j]` — the
+"leaf step leaves the index at `j + 2`" fact the oracle needs to
+feed the leaf-value bound to `leafStep_bound_le_of_le`. -/
+theorem BuildState.createdSuccCount_of_leafDesignated {B : ℕ} {ss : List ℕ}
+    {S : BuildState}
+    (hlink : ∀ p ∈ S.created, ∃ n, (schedTree B ss).atPath p = some n ∧
+      n.children.length = S.quota p + S.nextSlot p)
+    (hpre : S.PrefixClosed)
+    (hclosed : ∀ r s : List ℕ, (∃ n, (schedTree B ss).atPath r = some n) →
+      (∃ n, (schedTree B ss).atPath s = some n) → PosLt r s →
+      s ∈ S.created → r ∈ S.created)
+    {j k : ℕ} (hj : j < (schedLeafLists (roomCounts B ss)).length)
+    (hq : S.IsDesignated [0, j, k]) :
+    S.createdSuccCount (schedTree B ss) = j + 2 := by
+  rw [BuildState.createdSuccCount_eq_filter_lt_of_designated hlink hpre hclosed hq]
+  have hfilter : ((schedTree B ss).succPositions.filter
+      (fun r => r ≠ [] ∧ PosLt r [0, j, k])) =
+      insert [0] ((Finset.range (j + 1)).image (fun j' => [0, j'])) := by
+    rw [schedTree_succPositions]
+    ext r
+    simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_image,
+      Finset.mem_range]
+    constructor
+    · rintro ⟨hmem, hrne, hlt⟩
+      rcases hmem with h0 | h0 | ⟨j', hj', h0⟩
+      · subst h0
+        exact absurd rfl hrne
+      · subst h0
+        exact Or.inl rfl
+      · subst h0
+        exact Or.inr ⟨j', by have hle := posLt_pair_triple.mp hlt; omega, rfl⟩
+    · rintro (rfl | ⟨j', hj'j, rfl⟩)
+      · exact ⟨Or.inr (Or.inl rfl), by simp, List.Lex.cons List.Lex.nil⟩
+      · exact ⟨Or.inr (Or.inr ⟨j', by
+            have hLj : j' < (schedLeafLists (roomCounts B ss)).length := by omega
+            exact hLj, rfl⟩), by simp, posLt_pair_triple.mpr (by omega)⟩
+  rw [hfilter]
+  have hnotmem : [0] ∉ (Finset.range (j + 1)).image (fun j' => [0, j']) := by
+    intro hmem
+    obtain ⟨j', -, hj'⟩ := Finset.mem_image.mp hmem
+    simp at hj'
+  have hinj : Function.Injective (fun j' => [0, j']) := by
+    intro a b hab
+    simpa using hab
+  rw [Finset.card_insert_of_notMem hnotmem,
+    Finset.card_image_of_injective _ hinj, Finset.card_range]
+
+/-- At a state on the scheduled chain, a designated successor
+position has rank exactly the schedule index in force. -/
+theorem IterState.schedInvPlus_succRank {B : ℕ} {ss : List ℕ} {i : ℕ}
+    {G : IterState} (hG : G.Inv) (hclosed : G.LexClosed)
+    (hplus : G.SchedInvPlus B ss i)
+    {q : List ℕ} (hdes : G.build.IsDesignated q) {nq : WTree.{0}}
+    (hatq : G.region.tree.atPath q = some nq) (hsucc : ∃ β, nq.label = β + 1) :
+    G.region.tree.succRank q = i := by
+  obtain ⟨-, hcount, -⟩ := hplus
+  obtain ⟨-, -, hrank⟩ :=
+    IterState.designated_succRank hG hclosed hdes hatq hsucc
+  rw [hrank, hcount]
+
+/-- At a state on the scheduled chain, a designated successor node
+means successor steps remain: the schedule index is below the table
+length. -/
+theorem IterState.schedInvPlus_lt_of_succDesignated {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {G : IterState} (hG : G.Inv) (hclosed : G.LexClosed)
+    {i : ℕ} (hplus : G.SchedInvPlus B (s₀ :: ss') i)
+    {q : List ℕ} (hdes : G.build.IsDesignated q) {nq : WTree.{0}}
+    (hatq : G.region.tree.atPath q = some nq) (hsucc : ∃ β, nq.label = β + 1) :
+    i < (s₀ :: ss').length := by
+  obtain ⟨⟨-, -, -, htree⟩, hcount, -⟩ := hplus
+  have hlt := IterState.createdSuccCount_lt_of_succDesignated hlen hG hclosed
+    hdes hatq hsucc htree
+  rw [hcount] at hlt
+  exact hlt
+
+end SchedOracle
+
 end Erdos592
