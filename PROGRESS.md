@@ -73,9 +73,12 @@
   [propext, Classical.choice, Quot.sound]"实为依赖总数
   （571＋85＋25＋1＝682），恰三条组当时是 571 条；此处按
   21:08 轮的逐组口径记。
-  **PC 验证**：本轮提交待备用机复验，全绿后按配方推送；D: 余量
-  约 4.4 GB（偏紧但够一次增量构建），SPCD 第二轮仍在跑（PID
-  6264，不碰、不等）。
+  **PC 验证**：已完成——备用机 DESKTOP-1DGA1AT 全量 `lake build`
+  全绿（增量构建，仅新文件编译）＋`lake env lean Audit.lean`
+  全绿（710 条依赖＋25 条零公理＝735 条，0 sorryAx，与 VM
+  逐项一致）；提交 b999e65 已按配方推送，远端 HEAD 已确认。
+  D: 余量约 4.4 GB（偏紧但够一次增量构建），SPCD 第二轮仍在跑
+  （PID 6264，不碰、不等）。
 
 ## 待兑现的假设（砖 7 第四块之后，总装缺口清单）
 
@@ -2152,3 +2155,6 @@
 
 ## 验证记录（2026-12-06 22:30，主会话接手复验）
 - 提交 3970a08、d3fa72c、e9cf2a7、3f0953a、36874e5：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（1101 jobs，仅 unused-variable linter 警告）；`lake env lean Audit.lean` 全绿——707 条声明 = 682 条恰依赖 [propext, Classical.choice, Quot.sound] + 25 条无公理依赖，零 sorryAx、零错误。本记录随本批一并推送。砖 7 第三块 (a)–(d) 至此全部 PC 核验落盘；下一阶段为总装缺口（TSAL-3 条件接口先行）。
+
+## 验证记录（2026-12-06 23:00，连轴转首班，砖 7 第四块）
+- 提交 b999e65：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（增量构建；VM 预检 1102 jobs 全绿）＋`lake env lean Audit.lean` 全绿——735 条声明：595 条恰依赖 [propext, Classical.choice, Quot.sound]、89 条 [propext, Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条无公理依赖，零 sorryAx、零错误；与 VM 审计逐项一致，已按配方推送，远端 HEAD b999e65 已确认。砖 7 第四块（TSAL-3 条件接口）至此全部 PC 核验落盘；下一阶段为待兑现假设清单 (R-σ)/(R-dich)/(R-build)/(R-EM)/(R-osc)/(R-win)。
