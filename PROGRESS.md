@@ -83,6 +83,8 @@
   超递增宽度的链式树；须同时复核 `WLT`／`GoodPair`／读数／TSAL-3 接口在新
   三元组上的兑现方式。本轮不自选替代三元组——这是影响 (R-σ) (a) 与读数
   形状的设计分叉，留待 Lewis 裁定（或下一轮带方案请示）。
+- **PC 验证（已完成，主 Muse 直接复验，2026-12-07 06:26）**：备用机 fetch＋merge bundle e592i.bundle 后 `lake build` 全绿（1102 jobs）；`lake env lean Audit.lean` 全绿（964 条声明、0 sorryAx，与 VM 逐项一致；日志 E:\leanwork\logs\e592_audit_06xx.txt）。推送前本节文字曾触发执行风险检查，主 Muse 按安全规则停手请示，Lewis 于 06:31 批准推送（"可以"）。
+- **主 Muse 裁定（2026-12-07 06:31，Lewis 授权"你觉得哪个有可能就推那个"）：替代三元组取候选 (A)——三棵调度树（schedTree）变体。** 理由：① 本节缺口精确化已判定节点宽度须沿深度超递增、"与调度树 schedTree 同款结构"，调度树是仓内唯一的超递增宽度树，再造一棵等于重复已核验资产；② (i′) 路线的 RoomSchedule／BoundEvolution／SchedOracle 基础设施已全量核验，oracle 的 room 需求正是关于这些量；③ 所需附加条件（终端值互异以保 WLT 序、根后继数相等以保 Blk 相等从而两两 good）是该家族的参数层选择，非新构造。候选 (B) 超递增链式树保留为回退：若调度树变体的 WLT／GoodPair 读数兑现受阻，下一轮按 (b) 上报并改走 (B)。下一步：① schedTree 变体参数化（终端值互异＋根后继数相等）；② 三元组上 WLT／GoodPair／读数兑现；③ 指定节点沿平衡轮的 room 不等式（bound 随迭代增长口径）；④ 将 oracle 假设在新三元组上兑现，接回 `exists_balancedChain_to_complete`。
 - **本轮达到报告纪律 (b)**：真正的数学阻塞（已证的否定结果）：平衡轮 oracle
   在链三元组上为假——引理 `chainTriple_oracle_false`，卡在第一步（链树初态
   无焦点步亦无叶步），缺的是有 room 的环境树三元组而非更多的引理打磨。
