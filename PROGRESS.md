@@ -77,6 +77,15 @@
   印）、90 条 [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、
   24 条零公理；与 03:xx 轮逐项一致（746→781，新增 35 条皆恰为三条标
   准公理，其余分项不变）。
+- **PC 验证（已完成）**：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿
+  （1102 jobs，仅 linter 警告，与 VM 一致）＋`lake env lean Audit.lean`
+  全绿（930 条声明、0 sorryAx；审计输出与 VM 逐字节一致：781 条恰为
+  [propext, Classical.choice, Quot.sound]（含 1 条跨行打印）、90 条
+  [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、24 条零公
+  理）；提交 30c2fc9 已按配方推送，远端 HEAD 30c2fc9 已确认。bundle 走
+  E:\leanwork\bundles\e592g.bundle，审计日志存
+  E:\leanwork\logs\e592_audit_04xx.txt。SPCD 第二轮仍在跑（不碰、
+  不等）。D: 余量 4.75 GB（本轮未新增大件）。
 - **(R-σ) 进展（本轮）**：**子缺口 ② 兑现**——三棵树现已从完成三树态
   抽出并证 `GoodPair`／`WLT`（抽取定理＋链三元组＋平衡链读数）；
   单树态 `hread` 的对局合取正式归空。剩余 (R-σ)：(a) 三树完备存在
