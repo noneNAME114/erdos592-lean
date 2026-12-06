@@ -823,3 +823,9 @@ import Erdos592.Realize
 #print axioms Erdos592.BuildState.createdSuccCount_of_leafDesignated
 #print axioms Erdos592.IterState.schedInvPlus_succRank
 #print axioms Erdos592.IterState.schedInvPlus_lt_of_succDesignated
+#print axioms Erdos592.schedTree_leaf_of_label_zero
+#print axioms Erdos592.IterState.schedInvPlus_table
+#print axioms Erdos592.schedOracle
+#print axioms Erdos592.IterState.exists_chain_to_complete_schedPlus_aux
+#print axioms Erdos592.IterState.exists_chain_to_complete_of_schedPlus
+#print axioms Erdos592.IterState.schedInvPlus_initial

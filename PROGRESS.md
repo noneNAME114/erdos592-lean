@@ -20,6 +20,57 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 20:08 轮，砖 7 第三块·(c) oracle 组装本体，VM 预检绿）
+
+- **(c) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
+  `SchedOracle` 节新增 6 条声明——调度 oracle 与完成定理落地，
+  砖 7 第三块的组装接线只剩与 `complete_collapse` 的最后接线：
+  - `schedTree_leaf_of_label_zero`（指定叶位置形态分类：标号为 0
+    的位置必为 `[0, j, k]`，两下标皆在范围内——根标号 3／二层 2／
+    一层 1 逐一排除，长位置经 `schedTree_atPath_none_of_long`
+    排除；`atPath_levelThree_*` 的 bind／map 链手工析取）。
+  - `IterState.schedInvPlus_table`（表分量通用版：树＝调度树、
+    表＝调度表、已创后继数＝下标 `i` 三钉子，即得指定后继位置的
+    子节点数 `= roomCounts[i]` 与表和 `= ss[i]`——取 pins 而非
+    `SchedInvPlus` 本身作输入，断开 oracle 证明中的循环依赖）。
+  - `schedOracle`（调度 oracle：未完成态必有下一步——叶步：下标
+    `j+2 = i`（`createdSuccCount_of_leafDesignated`）、叶终值
+    `< schedBound(i)`（(T2) `schedTree_leafTerminal_lt_schedBound`）、
+    `leafStep_bound_le_of_le` 保 bound、下标不动；后继步：秩 `= i`
+    （`schedInvPlus_succRank`）、`schedTab_schedInv_table` 取表分量、
+    `schedInv_roomAtDesignated` 取 room、`exists_succStep_realizing`
+    实现、`step_bound_scheduled` 进下标 `i+1`；`LexClosed` 沿步
+    保持；极限情形沿用 `exists_anyStep_of_unfinished` 的 `W_3`
+    排除）。
+  - `IterState.exists_chain_to_complete_schedPlus_aux`（`SchedInvPlus`
+    ＋`LexClosed` 双线 dm 归纳）＋
+    `IterState.exists_chain_to_complete_of_schedPlus`（包装：调度链上
+    的词法闭态必有有限步链到达完整不变态）。
+  - `IterState.schedInvPlus_initial`（初始态的 `SchedInvPlus B ss 0`：
+    只创根故已创后继数 `= 0`、bound `= 0`、表即 `schedTab`、指定
+    分量经 `schedInvPlus_table`）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1101 jobs）；
+  `lake env lean Audit.lean` 706 条声明、0 sorryAx：570 条恰为
+  [propext, Classical.choice, Quot.sound]、85 条 [propext,
+  Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条零公理；
+  新 6 条皆恰为三条标准公理，与 19:08 轮计数逐项一致（700＋6）。
+  **证明纠错**：`∃ j k (hj : …), …` 的 binder 写法在本工具链不
+  接受（`∃` 后只认 `,`），改嵌套 `∃`；`Option.map_eq_some`／
+  `Option.map_none'` 在此版本不存在，改 `bind_eq_some`（无命名
+  空间前缀）＋`cases` 手工析取 bind／map 链；`Option.noConfusion`
+  对未化简的 map 式不适用，改 `simp at`；`obtain` 会清除被析取的
+  假设（`hG` 在 dm 归纳中被清除），须先 `have hGinv := hG` 再
+  析取副本；`LexClosed` 的 ∀ 形式须先改写到调度树上才能喂给
+  `createdSuccCount_of_leafDesignated`（`G.region.tree` 与
+  `schedTree` 的等式不会自动代入）。
+  **下一步（砖 7 组装本体）**：从初始态经
+  `exists_chain_to_complete_of_schedPlus` 得完整不变态，再经
+  `complete_collapse` 与砖 1–6 的机器接线成 `Erdos592GammaThree`
+  的定理证明（砖 7 最后一块）。本轮未达报告纪律 (a)/(b)/(c)，
+  例行推进，安静结束。
+  **PC 验证**：3970a08＋e9cf2a7＋本轮提交待 00:50 后首轮在备用机
+  复验，全绿后按配方推送；本轮不碰备用机（YM SPCD 第二轮在跑）。
+
 ## 当前状态（2026-12-06 19:08 轮，砖 7 第三块·(c) oracle 组装基础设施，VM 预检绿）
 
 - **(c1) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`

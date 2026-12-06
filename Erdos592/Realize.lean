@@ -3005,6 +3005,414 @@ theorem IterState.schedInvPlus_lt_of_succDesignated {B : ℕ} {s₀ : ℕ} {ss' 
   rw [hcount] at hlt
   exact hlt
 
+/-- A label-`0` position of the scheduled tree is a leaf below a
+level-one node: the root has label `3`, the level-two node label `2`,
+level-one nodes label `1`, and positions of length four or more do
+not exist — so only `[0, j, k]` remains, with both indices in range. -/
+theorem schedTree_leaf_of_label_zero {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    {q : List ℕ} {nq : WTree.{0}}
+    (hat : (schedTree B (s₀ :: ss')).atPath q = some nq) (h0 : nq.label = 0) :
+    ∃ j k, ∃ hj : j < (schedLeafLists (roomCounts B (s₀ :: ss'))).length,
+      q = [0, j, k] ∧
+      k < ((schedLeafLists (roomCounts B (s₀ :: ss')))[j]'hj).length := by
+  cases q with
+  | nil =>
+    rw [WTree.atPath_nil] at hat
+    have hnq : nq = schedTree B (s₀ :: ss') := (Option.some.inj hat).symm
+    have hlab : (schedTree B (s₀ :: ss')).label = 3 := label_levelThree _
+    rw [hnq, hlab] at h0
+    exact absurd h0 (by exact_mod_cast (by decide : (3 : ℕ) ≠ 0))
+  | cons a q1 =>
+    cases q1 with
+    | nil =>
+      rw [show (schedTree B (s₀ :: ss')) =
+          levelThree [schedLeafLists (roomCounts B (s₀ :: ss'))] from rfl,
+        atPath_levelThree] at hat
+      cases a with
+      | zero =>
+        rw [List.getElem?_cons_zero] at hat
+        have hnq : nq = levelTwo (schedLeafLists (roomCounts B (s₀ :: ss'))) :=
+          (Option.some.inj hat).symm
+        have hlab : (levelTwo (schedLeafLists (roomCounts B (s₀ :: ss')))).label
+            = 2 := label_levelTwo _
+        rw [hnq, hlab] at h0
+        exact absurd h0 (by exact_mod_cast (by decide : (2 : ℕ) ≠ 0))
+      | succ a' =>
+        simp only [List.getElem?_cons_succ, List.getElem?_nil] at hat
+        simp at hat
+    | cons b q2 =>
+      cases q2 with
+      | nil =>
+        rw [show (schedTree B (s₀ :: ss')) =
+            levelThree [schedLeafLists (roomCounts B (s₀ :: ss'))] from rfl,
+          atPath_levelThree_pair] at hat
+        cases a with
+        | zero =>
+          obtain ⟨g', hg', hrest⟩ := bind_eq_some.mp hat
+          rw [List.getElem?_cons_zero] at hg'
+          have hg'g : schedLeafLists (roomCounts B (s₀ :: ss')) = g' :=
+            Option.some.inj hg'
+          subst hg'g
+          cases hb : (schedLeafLists (roomCounts B (s₀ :: ss')))[b]? with
+          | none =>
+            rw [hb] at hrest
+            simp at hrest
+          | some h' =>
+            rw [hb] at hrest
+            have hnq : levelOne h' = nq := Option.some.inj hrest
+            have hlab : (levelOne h').label = 1 := label_levelOne _
+            rw [← hnq, hlab] at h0
+            exact absurd h0 (by exact_mod_cast (by decide : (1 : ℕ) ≠ 0))
+        | succ a' =>
+          simp only [List.getElem?_cons_succ, List.getElem?_nil] at hat
+          simp at hat
+      | cons c q3 =>
+        cases q3 with
+        | nil =>
+          rw [show (schedTree B (s₀ :: ss')) =
+              levelThree [schedLeafLists (roomCounts B (s₀ :: ss'))] from rfl,
+            atPath_levelThree_triple] at hat
+          cases a with
+          | zero =>
+            obtain ⟨g', hg', hrest⟩ := bind_eq_some.mp hat
+            rw [List.getElem?_cons_zero] at hg'
+            have hg'g : schedLeafLists (roomCounts B (s₀ :: ss')) = g' :=
+              Option.some.inj hg'
+            subst hg'g
+            obtain ⟨h', hb', hrest2⟩ := bind_eq_some.mp hrest
+            cases hc : h'[c]? with
+            | none =>
+              rw [hc] at hrest2
+              simp at hrest2
+            | some n =>
+              rw [hc] at hrest2
+              have hnq : WTree.node 0 (some n) [] = nq := Option.some.inj hrest2
+              have hj : b < (schedLeafLists (roomCounts B (s₀ :: ss'))).length := by
+                by_contra hcon
+                push Not at hcon
+                rw [List.getElem?_eq_none_iff.mpr hcon] at hb'
+                exact absurd hb'.symm (Option.some_ne_none _)
+              have hk : c < h'.length := by
+                by_contra hcon
+                push Not at hcon
+                rw [List.getElem?_eq_none_iff.mpr hcon] at hc
+                exact absurd hc.symm (Option.some_ne_none _)
+              have hget : (schedLeafLists (roomCounts B (s₀ :: ss')))[b]'hj = h' := by
+                have h := List.getElem?_eq_getElem hj
+                rw [hb'] at h
+                exact (Option.some.inj h).symm
+              exact ⟨b, c, hj, rfl, by rw [hget]; exact hk⟩
+          | succ a' =>
+            simp only [List.getElem?_cons_succ, List.getElem?_nil] at hat
+            simp at hat
+        | cons d rest =>
+          exfalso
+          have hnone := schedTree_atPath_none_of_long (B := B) (ss := s₀ :: ss')
+            (r := a :: b :: c :: d :: rest) (by simp)
+          rw [hnone] at hat
+          simp at hat
+
+/-- The table component of the scheduled invariant, from the two
+travelling pins alone: at any state whose tree is the scheduled tree,
+whose table is the scheduled table, and whose created successor count
+is the schedule index `i`, a designated successor position has
+exactly the scheduled child count at `i` and its table datum's bounds
+sum to the scheduled table-bound sum at `i`. The rank comes from
+`designated_succRank` (the count pin is the rank), the tree-plus-table
+content from `schedTab_schedInv_table`. This is the form the oracle
+reuses at every stepped state — the pins, not the whole
+`SchedInvPlus`, are the inputs, so there is no circularity. -/
+theorem IterState.schedInvPlus_table {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {G : IterState} (hG : G.Inv) (hclosed : G.LexClosed)
+    (htree : G.region.tree = schedTree B (s₀ :: ss'))
+    (htab : G.tab = schedTab B (s₀ :: ss'))
+    {i : ℕ} (hcount : G.build.createdSuccCount G.region.tree = i)
+    (hi : i < (s₀ :: ss').length)
+    {p : List ℕ} {F : FocusData} {nq : WTree.{0}}
+    (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
+    (hqdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
+    (hFtab : G.tab (p ++ [G.build.nextSlot p]) = some F) (hF : F.Legal)
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (hnq0 : nq.label ≠ 0) :
+    nq.children.length = (roomCounts B (s₀ :: ss'))[i]'(roomCounts_lt_length hi) ∧
+      (s₀ :: ss')[i]'hi = F.boundA + F.boundB := by
+  have hsucc : ∃ β, nq.label = β + 1 :=
+    WTree.label_ne_zero_isSucc_of_memW_three G.hfund G.htree hat hnq0
+  have hrank : G.region.tree.succRank (p ++ [G.build.nextSlot p]) = i := by
+    have h := IterState.designated_succRank hG hclosed hqdes hat hsucc
+    rw [h.2.2, hcount]
+  have hrankT : (schedTree B (s₀ :: ss')).succRank (p ++ [G.build.nextSlot p])
+      = i := by
+    rw [← htree]; exact hrank
+  exact schedTab_schedInv_table hlen htab htree hi hp hqpos hqdes hFtab hF hat
+    hnq0 hrankT
+
+/-- The schedule oracle (brick 7 part 3 (c)): at an unfinished state
+on the scheduled chain, the designated position takes the next
+scheduled step — a leaf step at a designated leaf (its terminal value
+is below the ceiling at `j + 2 = i`, so the bound stays put and the
+index does not move), or a focus step at a designated successor node
+(realised by `exists_succStep_realizing` at the scheduled room, so
+the bound lands below the ceiling at `i + 1` and the index advances
+by one) — and the stepped state stays on the scheduled chain. A
+designated limit node is impossible in a `W_3` tree, as in
+`exists_anyStep_of_unfinished`. -/
+theorem schedOracle {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {G : IterState} (hG : G.Inv) (hclosed : G.LexClosed)
+    {i : ℕ} (hplus : G.SchedInvPlus B (s₀ :: ss') i)
+    (hunf : G.play.Unfinished) :
+    ∃ G₂ i₂, IterState.AnyStep G G₂ ∧ G₂.Inv ∧
+      G₂.SchedInvPlus B (s₀ :: ss') i₂ := by
+  have hsched : G.SchedInv B (s₀ :: ss') i := hplus.1
+  have hcount : G.build.createdSuccCount G.region.tree = i := hplus.2.1
+  have htab : G.tab = schedTab B (s₀ :: ss') := hplus.2.2
+  have htree : G.region.tree = schedTree B (s₀ :: ss') := hsched.2.2.2
+  have hGinv := hG
+  obtain ⟨hWF, _hPlay, _hSI, hLink, _hExact, hTree, hPre, _hChild, hData⟩ := hGinv
+  -- From an unfinished ledger, a created parent with positive quota.
+  obtain ⟨e, he, hpos⟩ := hunf
+  have hmem0 : e ∈ G.play.posEntries := by
+    show e ∈ (G.play.entries : Multiset (Ordinal.{0} × ℕ)).filter (fun e => 0 < e.2)
+    exact Multiset.mem_filter.mpr ⟨he, hpos⟩
+  have hmem1 : e ∈ G.build.posEntries G.region := hLink ▸ hmem0
+  have hmem2 : e ∈ Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+      (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val) := hmem1
+  obtain ⟨x, hx, -⟩ := Multiset.mem_map.mp hmem2
+  rw [Multiset.mem_filter, Finset.mem_val] at hx
+  obtain ⟨hxcreated, hxpos⟩ := hx
+  -- The designated position of a positive-quota parent.
+  have hpend : G.build.pending.Nonempty :=
+    ⟨x ++ [G.build.nextSlot x],
+      BuildState.mem_pending.mpr ⟨x, hxcreated, hxpos, rfl⟩⟩
+  obtain ⟨q, hqdes⟩ := BuildState.exists_designated G.build hpend
+  obtain ⟨p, hp, hqpos, rfl⟩ := BuildState.mem_pending.mp hqdes.1
+  obtain ⟨np, hatp, hchp⟩ := hTree p hp
+  have hk : G.build.nextSlot p < np.children.length := by omega
+  obtain ⟨nq, hat⟩ := WTree.atPath_snoc_some_of_lt hatp hk
+  by_cases hnq0 : nq.label = 0
+  · -- Leaf case: the designated leaf is `[0, j, k]`; its terminal
+    -- value is below the ceiling at `j + 2 = i`.
+    obtain ⟨n, hn⟩ := memW_zero (hnq0 ▸ memW_atPath G.htree hat)
+    have hatT : (schedTree B (s₀ :: ss')).atPath (p ++ [G.build.nextSlot p]) =
+        some nq := by
+      rw [← htree]; exact hat
+    obtain ⟨j, k, hj, hqeq, hk⟩ := schedTree_leaf_of_label_zero hatT hnq0
+    have hqdes' : G.build.IsDesignated [0, j, k] := by
+      rw [← hqeq]; exact hqdes
+    have hatT' : (schedTree B (s₀ :: ss')).atPath [0, j, k] = some nq := by
+      rw [← hqeq]; exact hatT
+    have hclosedT : ∀ r s : List ℕ,
+        (∃ n, (schedTree B (s₀ :: ss')).atPath r = some n) →
+        (∃ n, (schedTree B (s₀ :: ss')).atPath s = some n) → PosLt r s →
+        s ∈ G.build.created → r ∈ G.build.created := by
+      intro r s hr hs hlt hsmem
+      rw [← htree] at hr hs
+      exact hclosed r s hr hs hlt hsmem
+    have hi2 : G.build.createdSuccCount G.region.tree = j + 2 := by
+      rw [htree]
+      exact BuildState.createdSuccCount_of_leafDesignated
+        (fun p hp => by
+          obtain ⟨m, hm, hch⟩ := hTree p hp
+          exact ⟨m, by rw [← htree]; exact hm, hch⟩)
+        hPre hclosedT hj hqdes'
+    have hij : i = j + 2 := hcount.symm.trans hi2
+    have hnbound : n < schedBound B (s₀ :: ss') (j + 2) :=
+      schedTree_leafTerminal_lt_schedBound hlen hj hk hatT' hn
+    rw [← hij] at hnbound
+    have hB : G.strong.bound ≤ schedBound B (s₀ :: ss') i := hsched.2.1
+    have hG₂inv := (IterState.leafStep_ledgerStep hG hp hqpos hqdes hat hn).2
+    have hclosed₂ : (G.leafStep p n nq).LexClosed :=
+      IterState.lexClosed_leafStep hTree hPre hclosed
+        ⟨p, n, nq, hp, hqpos, hqdes, hat, hn, rfl⟩
+    have hqnotsucc : p ++ [G.build.nextSlot p] ∉ G.region.tree.succPositions := by
+      intro hmem
+      obtain ⟨n', hat', ⟨β, hβ⟩⟩ := WTree.mem_succPositions.mp hmem
+      have hnn : n' = nq := Option.some.inj (hat'.symm.trans hat)
+      rw [hnn, hnq0] at hβ
+      exact ordinal_zero_ne_add_one hβ
+    have hcount₂ : (G.leafStep p n nq).build.createdSuccCount
+        (G.leafStep p n nq).region.tree = i := by
+      show (G.build.create p (p ++ [G.build.nextSlot p]) 0).createdSuccCount
+        G.region.tree = i
+      rw [BuildState.createdSuccCount_create_of_notSucc hqnotsucc, hcount]
+    refine ⟨G.leafStep p n nq, i,
+      Or.inr ⟨p, n, nq, hp, hqpos, hqdes, hat, hn, rfl⟩, hG₂inv, ?_⟩
+    refine ⟨⟨hsched.1, ?_, ?_, htree⟩, hcount₂, htab⟩
+    · exact leafStep_bound_le_of_le hB hnbound.le
+    · intro hi' p' F' nq' hp' hqpos' hqdes' hFtab' hF' hat' hnq0'
+      exact IterState.schedInvPlus_table hlen hG₂inv hclosed₂ htree htab
+        hcount₂ hi' hp' hqpos' hqdes' hFtab' hF' hat' hnq0'
+  · -- Focus case: table data + scheduled room + successor realisability.
+    have hsucc : ∃ β, nq.label = β + 1 :=
+      WTree.label_ne_zero_isSucc_of_memW_three G.hfund G.htree hat hnq0
+    have hi : i < (s₀ :: ss').length :=
+      IterState.schedInvPlus_lt_of_succDesignated hlen hG hclosed hplus hqdes
+        hat hsucc
+    have hrank : G.region.tree.succRank (p ++ [G.build.nextSlot p]) = i :=
+      IterState.schedInvPlus_succRank hG hclosed hplus hqdes hat hsucc
+    obtain ⟨F, hFtab, hF, hFpos, hFlabel⟩ := hData _ _ hat hnq0
+    have hrankT : (schedTree B (s₀ :: ss')).succRank
+        (p ++ [G.build.nextSlot p]) = i := by
+      rw [← htree]; exact hrank
+    obtain ⟨hL, hs⟩ := schedTab_schedInv_table hlen htab htree hi hp hqpos
+      hqdes hFtab hF hat hnq0 hrankT
+    have hroom := IterState.schedInv_roomAtDesignated hi hsched
+    have hroom' := hroom p F hp hqpos hqdes hFtab hF nq hat hnq0
+    have hmemW := memW_atPath G.htree hat
+    rcases isWTree_cases hmemW.1 with ⟨n, h0, -⟩ | ⟨δ, cs, hδ, hne, -, hch⟩ |
+        ⟨δ, k, c, hδlim, hδ, -, -⟩
+    · exact absurd h0 hnq0
+    · have hS : MemW G.fund (δ + 1) nq := hδ ▸ hmemW
+      obtain ⟨Xi, Xj, Tp, hTpD, hTpL, hTpE, hcm, hXi, hXj⟩ :=
+        exists_succStep_realizing hS F hF G.strong.bound hroom'
+      have hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq := by
+        rw [deltaLabel_of_label_succ hδ]
+        exact hXi
+      have hrecJ : (↑Tp.label.Δj : Set ℕ) = deltaLabel G.fund Xj nq := by
+        rw [deltaLabel_of_label_succ hδ]
+        exact hXj
+      have hstep : IterState.Step G (G.step p F Tp nq Xi Xj) :=
+        ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hqdes, hFtab, hF, hat, hnq0,
+          hFpos, hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩
+      have hG₂inv := (IterState.step_ledgerStep hG hp hqpos hqdes hFtab hF hat
+        hFpos hFlabel ⟨hTpD, hTpL, hTpE⟩ hrecI hrecJ).2
+      have hclosed₂ : (G.step p F Tp nq Xi Xj).LexClosed :=
+        IterState.lexClosed_step hTree hPre hclosed hstep
+      have hdsr := IterState.designated_succRank hG hclosed hqdes hat hsucc
+      have hqmem : p ++ [G.build.nextSlot p] ∈ G.region.tree.succPositions :=
+        hdsr.1
+      have hqnot : p ++ [G.build.nextSlot p] ∉ G.build.created := hdsr.2.1
+      have hqne : p ++ [G.build.nextSlot p] ≠ [] := by simp
+      have hcount₂ : (G.step p F Tp nq Xi Xj).build.createdSuccCount
+          (G.step p F Tp nq Xi Xj).region.tree = i + 1 := by
+        show (G.build.create p (p ++ [G.build.nextSlot p])
+          nq.children.length).createdSuccCount G.region.tree = i + 1
+        rw [BuildState.createdSuccCount_create hqmem hqne hqnot, hcount]
+      refine ⟨G.step p F Tp nq Xi Xj, i + 1, Or.inl hstep, hG₂inv, ?_⟩
+      refine ⟨⟨by omega, ?_, ?_, htree⟩, hcount₂, htab⟩
+      · exact step_bound_scheduled hi hsched.2.1 hL hs hcm
+      · intro hi' p' F' nq' hp' hqpos' hqdes' hFtab' hF' hat' hnq0'
+        exact IterState.schedInvPlus_table hlen hG₂inv hclosed₂ htree htab
+          hcount₂ hi' hp' hqpos' hqdes' hFtab' hF' hat' hnq0'
+    · -- Limit case: impossible in a `W_3` tree — a limit label is `≥ ω`.
+      exfalso
+      have hα : G.region.labelAt p = np.label := Region.labelAt_of_atPath hatp
+      have hmem0 : (G.region.labelAt p, G.build.quota p) ∈ G.play.entries := by
+        have hpair : (G.region.labelAt p, G.build.quota p) ∈
+            G.build.posEntries G.region := by
+          show (G.region.labelAt p, G.build.quota p) ∈
+            (Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+              (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val))
+          exact Multiset.mem_map.mpr ⟨p, by
+            rw [Multiset.mem_filter, Finset.mem_val]
+            exact ⟨hp, hqpos⟩, rfl⟩
+        have h1 : (G.region.labelAt p, G.build.quota p) ∈ G.play.posEntries := by
+          rw [hLink]; exact hpair
+        exact (Multiset.mem_filter.mp h1).1
+      have hα3 : np.label ≤ 3 := by
+        have hwf : G.region.labelAt p ≤ 3 := (hWF _ hmem0).1
+        rwa [hα] at hwf
+      have hchild : nq ∈ np.children :=
+        WTree.mem_children_of_atPath_snoc hatp hat
+      have hβlt : nq.label < np.label :=
+        label_lt_of_mem_children G.hfund (memW_atPath G.htree hatp) hchild
+      have hlt3 : δ < 3 := by
+        rw [← hδ]
+        exact lt_of_lt_of_le hβlt hα3
+      have hω : Ordinal.omega0 ≤ δ := Ordinal.omega0_le_of_isSuccLimit hδlim
+      have h3ω : (3 : Ordinal.{0}) < Ordinal.omega0 :=
+        Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
+      exact absurd (le_trans hω hlt3.le) (not_le_of_gt h3ω)
+
+/-- The scheduled-chain completion theorem, `SchedInvPlus` form: from
+a lex-closed state on the scheduled chain, the oracle's steps iterate
+to a complete invariant state — the `dm` induction threads both the
+schedule index (via `SchedInvPlus`) and lex-closure (via
+`lexClosed_anyStep`), since the oracle needs both at every state. -/
+theorem IterState.exists_chain_to_complete_schedPlus_aux
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    (M : Multiset Ordinal.{0}) :
+    ∀ G : IterState, G.Inv → G.LexClosed → ∀ i : ℕ,
+      G.SchedInvPlus B (s₀ :: ss') i → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ G : IterState, G.Inv → G.LexClosed → ∀ i : ℕ,
+      G.SchedInvPlus B (s₀ :: ss') i → G.play.phi = M →
+      ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+        G'.Inv) M ?_
+  intro M ih G hG hclosed i hplus hphi
+  rcases Classical.em G.play.Complete with hcomp | hcomp
+  · exact ⟨G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · have hunf : G.play.Unfinished := by
+      rw [PlayState.complete_iff_not_unfinished] at hcomp
+      exact not_not.mp hcomp
+    obtain ⟨G₂, i₂, hstep, hG₂, hplus₂⟩ := schedOracle hlen hG hclosed hplus hunf
+    have hGinv := hG
+    obtain ⟨-, -, -, -, -, hlink, hpre, -, -⟩ := hGinv
+    have hclosed₂ : G₂.LexClosed :=
+      IterState.lexClosed_anyStep hlink hpre hclosed hstep
+    have hdec : Multiset.IsDershowitzMannaLT G₂.play.phi M := by
+      rw [← hphi]
+      exact PlayState.ledgerStep_phi_decrease (IterState.anyStep_ledgerStep hG hstep).1
+    obtain ⟨G', hchain, hcomp', hG'⟩ := ih G₂.play.phi hdec G₂ hG₂ hclosed₂ i₂ hplus₂ rfl
+    exact ⟨G', Relation.ReflTransGen.head hstep hchain, hcomp', hG'⟩
+
+/-- Theorem `thm:completion`, scheduled-chain form with the travelling
+pins: from a lex-closed state on the scheduled chain there is a finite
+chain of game steps ending in a complete invariant state. -/
+theorem IterState.exists_chain_to_complete_of_schedPlus
+    {B : ℕ} {s₀ : ℕ} {ss' : List ℕ} (hlen : ss'.length = B + s₀ + 2)
+    (G : IterState) (hG : G.Inv) (hclosed : G.LexClosed) {i : ℕ}
+    (hplus : G.SchedInvPlus B (s₀ :: ss') i) :
+    ∃ G', Relation.ReflTransGen IterState.AnyStep G G' ∧ G'.play.Complete ∧
+      G'.Inv :=
+  IterState.exists_chain_to_complete_schedPlus_aux hlen G.play.phi G hG hclosed
+    i hplus rfl
+
+/-- The initial state is on the scheduled chain at index `0`: only
+the root is created (so the created successor count is `0`), the
+bound is `0` (below the ceiling at `0`), the table is the scheduled
+table, and the designated-position component follows from the table
+lemma at the initial state. -/
+theorem IterState.schedInvPlus_initial {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
+    (hlen : ss'.length = B + s₀ + 2)
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    (hT : MemW fund 3 (schedTree B (s₀ :: ss'))) :
+    (IterState.initial (schedTree B (s₀ :: ss')) fund hfund hT
+      (schedTab B (s₀ :: ss'))
+      (fun q n hat h0 => schedTab_spec hlen hfund hat h0)).SchedInvPlus
+        B (s₀ :: ss') 0 := by
+  have hG₀inv : (IterState.initial (schedTree B (s₀ :: ss')) fund hfund hT
+      (schedTab B (s₀ :: ss'))
+      (fun q n hat h0 => schedTab_spec hlen hfund hat h0)).Inv :=
+    IterState.initial_inv _ _ _ _ _ _
+  have hG₀closed : (IterState.initial (schedTree B (s₀ :: ss')) fund hfund hT
+      (schedTab B (s₀ :: ss'))
+      (fun q n hat h0 => schedTab_spec hlen hfund hat h0)).LexClosed :=
+    IterState.lexClosed_initial _ _ _ _ _ _
+  have hcount : (IterState.initial (schedTree B (s₀ :: ss')) fund hfund hT
+      (schedTab B (s₀ :: ss'))
+      (fun q n hat h0 => schedTab_spec hlen hfund hat h0)).build.createdSuccCount
+        (IterState.initial (schedTree B (s₀ :: ss')) fund hfund hT
+          (schedTab B (s₀ :: ss'))
+          (fun q n hat h0 => schedTab_spec hlen hfund hat h0)).region.tree
+        = 0 := by
+    show ((schedTree B (s₀ :: ss')).succPositions.filter
+      (fun r => r ≠ [] ∧ r ∈ ({[]} : Finset (List ℕ)))).card = 0
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    intro r _ ⟨hne, hmem⟩
+    rw [Finset.mem_singleton] at hmem
+    exact hne hmem
+  refine ⟨⟨Nat.zero_le _, ?_, ?_, rfl⟩, hcount, rfl⟩
+  · show (0 : ℕ) ≤ schedBound B (s₀ :: ss') 0
+    exact Nat.zero_le _
+  · intro hi p F nq hp hqpos hqdes hFtab hF hat hnq0
+    exact IterState.schedInvPlus_table hlen hG₀inv hG₀closed rfl rfl hcount hi
+      hp hqpos hqdes hFtab hF hat hnq0
+
 end SchedOracle
 
 end Erdos592
