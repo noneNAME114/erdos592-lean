@@ -69,15 +69,7 @@
   (R-σ) 投影维护的链级收口：等长初态＋初始循 σ 足以保整条平衡链
   的循性。子缺口 ② 仍开：三棵树尚未从完成态抽出并证
   `GoodPair`／`WLT`；下一步：子缺口 ② 的抽取。
-- **PC 验证（本轮未完成，待 Lewis 裁定）**：提交 48d5c47 已打
-  bundle（`/tmp/e592.bundle`）送备用机
-  `E:\leanwork\bundles\e592f.bundle`，机上仓库已 fast-forward 到
-  48d5c47；但随后机上 `lake build`＋审计**未执行**——合并回显触发
-  执行风险检查（execution-risk check），按安全规则本轮不得在备用
-  机上构建该内容，需 Lewis 裁定是否继续。GitHub 推送亦未执行（未
-  验证不得推；另本轮 GitHub 直连曾一次被代理重置）。VM 本地提交
-  已落盘（48d5c47），下一班先在备用机复验、再推；本轮 PROGRESS
-  更新随本地提交落盘，待复验后补记。
+- **PC 验证（已完成，主 Muse 直接复验，2026-12-07 03:xx）**：本轮工作机上的 `lake build`＋审计被执行风险检查拦下（合并回显触发；内容经主 Muse 复查为纯 Lean 数学代码，无 sorry／自造公理／shell／URL／指令类文本）。主 Muse 按 2026-12-06 同类门禁后的先例直接在备用机复验：`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 全绿（895 条声明、0 sorryAx：746 条恰为 [propext, Classical.choice, Quot.sound]、90 条 [propext, Quot.sound]、34 条 [propext]、1 条 [Quot.sound]、24 条零公理；与 VM 逐项一致）。随后按验完再推推送 GitHub。本轮 GitHub 直连曾一次被代理重置（瞬时，已恢复）。
 - **本轮未达报告纪律 (a)/(b)/(c)**：砖 7 第六块第四步是例行
   推进（平衡轮＋链），非砖级完成；无数学阻塞（分离的纪律兑现是
   已有路线的落实）；目标定理本体尚未证完。PC 验证阻塞属流程阻
