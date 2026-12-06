@@ -3,6 +3,67 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-06 13:08 轮，砖 7 第三块·叶终值阻塞——调度链设计决定点，本轮按报告纪律 (b) 上报）
+
+- **阻塞（设计层，精确陈述）：叶终值累积与调度 bound 等式不相容。**(b) 的
+  `SchedTree` 构造按原定规格无法完成——不是证明技巧问题，是计数不可能
+  性。论证如下（前提皆为已核验的定义／引理）：
+  - 前提 1（`MemW`，`WTree.lean:119`）：`MemW fund 3 T` 要求
+    `T.terminals.Pairwise (· < ·)`——全树终值表展平后严格递增；创建顺序
+    （lex 序）即展平顺序，故叶终值沿创建顺序严格递增。
+  - 前提 2（`SchedInv`，`Realize.lean:1060`）：链上每态的 bound 皆等于
+    `schedBound B ss i`；叶步不推进下标
+    （`createdSuccCount_create_of_notSucc`），故叶步后仍须 bound 不变。
+  - 前提 3（`leafStep_bound_eq`／`StrongPlay.extendLeaf`）：叶步后 bound
+    = `max` 旧 bound 与叶终值 `n`；结合前提 2，叶步要求 `n ≤` 当时 bound。
+  - 前提 4（bound 演化，`roomBounds_succ`＋`schedBound_succ_last`）：第 `k`
+    个后继位置（秩 `k`）的后继步后，bound 恰为 `roomCounts[k] - 1`；其叶
+    （子节点数为 `roomCounts[k]`，由 `SchedInv` 第三分量强制）皆在此
+    bound 下创建（lex 序：`[i,j]` 的叶全在下一后继位置之前）。
+  - 计数：设 `[i,j]` 为秩 `k` 的 levelOne 位置，其前已有 `P` 个叶已建
+    （皆属更早的 levelOne 位置）。`[i,j]` 的 `roomCounts[k]` 个叶终值须
+    互不相同、严格递增、皆大于此前全部叶终值、皆 `≤ roomCounts[k] - 1`。
+    此前 `P` 个叶终值皆为自然数，故最大者 `≥ P - 1`；`[i,j]` 的叶终值
+    最小者 `≥ P`，最大者 `≥ P + roomCounts[k] - 1`，与上界
+    `roomCounts[k] - 1` 比较得 `P ≤ 0`。故 `[i,j]` 之前不得有任何叶——即
+    树至多含一个 levelOne 位置。
+  - 最小反例（`B = 0`，`ss` 全 0）：`roomCounts = [2, 3, 4, …]`。`[0,0]`
+    的 3 个叶取值 `{0,1,2}`（bound 为 2，恰好放满）；`[0,1]` 的 4 个叶须
+    取 4 个互不相同的值，皆 `> 2` 且 `≤ 3`——仅有 `{3}` 可用。不可能。
+  - 附注："叶终值扁平 ≤ 初始 bound"（上轮下一步原话）按字面亦不可行：
+    初始态为 `IterState.initial`，强对局为空，bound 为 0
+    （`StrongPlay.empty.bound = 0`），而仅 `[0,0]` 一处已有
+    `roomCounts[1] = B + s₀ + s₁ + 3 > B + 1` 个叶。
+  - 结论：按现行 `roomCounts`／`SchedInv`（bound 等式），调度链只能走完
+    至多含一个 levelOne 位置的退化树（仅 2 个后继步）；任何含 ≥ 2 个
+    levelOne 位置的树——γ=3 组装所需的真树——都无法沿调度链走完。**故
+    (b) 按原定规格停摆，(c) oracle 的叶步保持亦无从兑现。**不受影响的
+    部分：(a) 秩计数、`SchedInv` 框架与条件式完成定理
+    （`exists_chain_to_complete_of_sched`）、"调度链够用"论证（裁定 (F)
+    附带义务，关于完备性蕴含目标，与叶终值无关）；阻塞只在 oracle 的可
+    实现性（叶步），不在框架。
+- **候选出路（需 Lewis 裁定，决定点）**：
+  - (i′) **超递增调度＋放宽 bound 分量**：重定 `roomCounts` 使每项超过
+    此前各项和＋本步表界（如 `L_{k+1} = (Σ_{j≤k} L_j) + s_{k+1} + 2`），
+    并把 `SchedInv` 的 bound 等式放宽为上界（叶值只需低于下一后继步的
+    房间上限 `roomCounts[k+1] - ss[k+1] - 2`）。须重做 `RoomSchedule`／
+    `BoundEvolution`／`ScheduledChain` 相关引理，多轮工作量；且改动已
+    "完成"的算术设计 (2)。
+  - (ii) **生长树 (A)**：裁定 (F) 搁置的出路。树随对局生长，叶终值创建时
+    现选新鲜大值，bound 随 max 走，无固定调度上限可违反——即论文 §4 原
+    机制。须重构 `IterState`／`Region`／`TreeLinked`，多轮工作量。
+  - (iii) 仅放宽 `SchedInv` bound 分量而不改 `roomCounts`——**不可行**：
+    叶值上限仍是下一后继步的房间上限
+    `roomCounts[k+1] - ss[k+1] - 2 = roomCounts[k] - 1`（现行线性增长
+    下），累积叶数已超此上限；故 (iii) 须并入 (i′)。
+  - (iv) 退化树（≤ 1 个 levelOne 位置）——**否决**：仅 2 个后继步，装不
+    下 γ=3 的三和项结构。
+  - 本轮不自选出路、不改 `roomCounts`／`SchedInv`，按报告纪律 (b) 上报，
+    等待裁定后继续 (b)／(c)。
+- **本轮验证**：无代码改动，HEAD 仍为 9c89c05（Audit 639 条，PC 已验
+  证）。本提交仅 PROGRESS.md，按验完再推流程送 PC 复验（build＋审计应
+  与上轮一致）后推送。
+
 ## 当前状态（2026-12-06 12:08 轮，砖 7 第三块·指定位置秩 (a) 后半，PC 验证通过，已推送）
 
 - **秩计数 (a) 完成（本轮，VM 预检绿）**：`Erdos592/Realize.lean`
