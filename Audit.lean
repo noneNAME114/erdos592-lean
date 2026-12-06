@@ -1099,3 +1099,11 @@ import Erdos592.Assembly
 #print axioms Erdos592.chainTriple_initial_phi
 #print axioms Erdos592.IsWinningArchitectThree
 #print axioms Erdos592.tsal3_of_threeTreeReading
+#print axioms Erdos592.mem_succDelta_lt
+#print axioms Erdos592.IterState.step_needs_room
+#print axioms Erdos592.no_step_of_initial_chainTree
+#print axioms Erdos592.no_leafStep_of_initial_chainTree
+#print axioms Erdos592.no_step_of_initial_chainTriple
+#print axioms Erdos592.no_leafStep_of_initial_chainTriple
+#print axioms Erdos592.no_balancedRound_of_initial_chainTriple
+#print axioms Erdos592.chainTriple_oracle_false

@@ -20,6 +20,60 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 06:xx 轮，砖 7 第六块第七步·平衡轮 oracle 阻塞（已证），VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第七步完成（本轮）**：(R-σ) (a) 的平衡轮 oracle——**已证为假**，
+  不是未证完。上一轮留下的"三树 oracle（链三元组上的对应步选取＋Φ 相等不变性）"
+  走不通，阻塞点已在 Lean 里钉死为定理（8 条新声明）：
+  - **Room 是焦点步的必要条件（已证，`Erdos592/Realize.lean`）**：
+    `IterState.step_needs_room`（任一焦点步的指定节点必有
+    `bound + 1 < children.length`）——步的 Δ-标号必实现为 `succDelta`
+    （故共同最大值是子节点下标，`WDelta.lean` 新 `mem_succDelta_lt`：Δ 中每值
+    皆 `< children.length`），而合法性要求 bound 低于该共同最大值。Room 不是
+    `exists_succStep_realizing` 的构造方便，是 `IterState.Step` 本身蕴含的；
+    特别地，单子节点上在任何 bound ≥ 0 下都不存在焦点步（唯一可实现的 Δ-标号
+    是 `{0}`，共同最大值 0 不高于 bound）。
+  - **链树初态无焦点步（已证，`Erdos592/Assembly.lean` 新 `ThreeTreeOracle` 节）**：
+    `no_step_of_initial_chainTree`（链树初态：唯一已创位置是根，下一槽是 `[0]`，
+    即标号 2 的单子节点；bound 为 0，`step_needs_room` 给出 `0 + 1 < 1`，矛盾）
+    ＋`no_leafStep_of_initial_chainTree`（同一指定节点有 1 个子节点，而叶步要求
+    无子终值节点，子节点数 0 ≠ 1）——两条皆先对单棵链树证，再由
+    `no_step_of_initial_chainTriple`／`no_leafStep_of_initial_chainTriple`
+    提升到三元组的任一棵树。
+  - **初态无平衡轮（已证）**：`no_balancedRound_of_initial_chainTriple`（平衡轮的
+    首步必是某棵树的焦点步或叶步，两者皆无）＋`chainTriple_oracle_false`
+    （`exists_balancedChain_to_complete` 的 oracle 假设在链三元组初态上为假：
+    初态不变（`initial_threeInv`）且未完备（树 0 的账本仍含义务 `(3, 1)`，
+    故 `Unfinished`，`complete_iff_not_unfinished`），oracle 须在该处给出
+    一轮，但无轮可给）。
+  - **`Assembly.lean` 文件头 (R-σ) (a) 段已更新**：记为 BLOCKED（已证），并指明
+    下一步是设计决策（见下）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告）；
+  `lake env lean Audit.lean` 964 条声明、0 sorryAx：815 条恰为
+  [propext, Classical.choice, Quot.sound]、90 条 [propext, Quot.sound]、
+  34 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 8 条皆恰为三条标准公理，
+  与 05:xx 轮逐项一致（807＋8，其余分项不变；计数用全量解析复核，含
+  "does not depend on any axioms" 的 24 条零公理行与跨行打印的公理表）。
+- **PC 验证（待填）**：备用机 DESKTOP-1DGA1AT 全量 `lake build`＋
+  `lake env lean Audit.lean` 待复验，全绿后按配方推送。
+- **(R-σ) 进展（本轮）**：**(a) 的链三元组路线正式关闭**——同时完备设计点
+  （三棵链树初 Φ 相等、oracle 取对应步使 Φ 保持相等）的前提"oracle 能取步"
+  不成立；链三元组仍是有效的读数内容（`WLT` 有序、两两 good，见
+  `threeTreeReading_chainTriple`），但不能做迭代的环境树。**缺口精确化**：
+  oracle 需要的环境树是**有 room 的树**——每个将被指定的节点皆满足
+  `bound + boundA + boundB + 1 < children.length`，且 bound 沿迭代增长，
+  故节点宽度须沿深度超递增（与调度树 `schedTree` 同款结构），不是均匀加宽
+  （均匀宽度 w 的树在 bound 涨到 w 附近时同样无步可走）。**下一步（需设计
+  决策）**：以何种有 room 的三元组替代链三元组——候选：三棵调度树变体（终端
+  值互异以保 `WLT` 序、根后继数相等以保 `Blk` 相等从而两两 good），或另构
+  超递增宽度的链式树；须同时复核 `WLT`／`GoodPair`／读数／TSAL-3 接口在新
+  三元组上的兑现方式。本轮不自选替代三元组——这是影响 (R-σ) (a) 与读数
+  形状的设计分叉，留待 Lewis 裁定（或下一轮带方案请示）。
+- **本轮达到报告纪律 (b)**：真正的数学阻塞（已证的否定结果）：平衡轮 oracle
+  在链三元组上为假——引理 `chainTriple_oracle_false`，卡在第一步（链树初态
+  无焦点步亦无叶步），缺的是有 room 的环境树三元组而非更多的引理打磨。
+  故本轮结果上报主聊天；目标定理本体尚未证完，(c) 未达成。
+
 ## 当前状态（2026-12-07 05:xx 轮，砖 7 第六块第六步·三树完备骨架＋三树 TSAL-3，VM 预检绿，待 PC 验证）
 
 - **砖 7 第六块第六步完成（本轮）**：(R-σ) (b) 的三树接口重塑＋(a) 的总 Φ 下降骨架
@@ -559,7 +613,15 @@
   `prefix_sep_of_plays_length_eq`），兑现路线为平衡轮纪律（每轮
   三步、各树一步，轮界处三路对局等长）。精修 σ 是否仍必胜属
   (R-win) 的问题，记下不展开。下一步：平衡轮链定理（每轮三步保
-  等长、轮界处分离），再做子缺口 ② 的抽取。
+  等长、轮界处分离），再做子缺口 ② 的抽取。**更新（2026-12-07
+  06:xx 轮）**：子缺口 ② 已于 04:xx 轮兑现（`threeTreeReading_of_complete`
+  ＋链三元组＋平衡链读数）；(b) 已于 05:xx 轮以条件式兑现
+  （`tsal3_of_threeTreeReading`）；(a) 的链三元组路线于本轮**已证关闭**——
+  平衡轮 oracle 在链三元组初态上为假（`chainTriple_oracle_false`，
+  `Assembly.lean` 新 `ThreeTreeOracle` 节）：链树初态无焦点步亦无叶步，
+  因 Room 是焦点步的必要条件（`IterState.step_needs_room`），而链节点
+  仅 1 子。下一步需设计决策：以何种有 room（超递增宽度）的三元组替代
+  链三元组，再兑现 (a) 的完备平衡链存在性。
 - **(R-dich) 二分法**（步骤 3）：任一树染色，要么 Architect 有
   必胜策略，要么一切充分大的 Builder 对局皆胜。
 - **(R-build) Builder 分支**（步骤 4）：由"Builder 皆胜"造出

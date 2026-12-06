@@ -331,6 +331,19 @@ theorem last_mem_succDelta {X : Finset ℕ} {S : WTree.{u}} :
   rw [mem_succDelta_iff]
   exact Or.inr rfl
 
+/-- Every `Δ`-value at a successor node is a child index: the `Δ`-label
+sits strictly below the number of successors. (The terminal index is
+the largest value; a `G`-successor index is a `Fin` of the successor
+count.) -/
+theorem mem_succDelta_lt {X : Finset ℕ} {S : WTree.{u}}
+    (hL : 0 < S.children.length) {i : ℕ} (h : i ∈ succDelta X S) :
+    i < S.children.length := by
+  rcases mem_succDelta_iff.mp h with ⟨j, hji, -⟩ | hlast
+  · rw [← hji]
+    exact j.isLt
+  · rw [hlast]
+    omega
+
 /-- The largest element of `Δ_x(D)` at a successor node is the terminal
 index: every `G`-successor index is `<` the number of successors. -/
 theorem succDelta_max {X : Finset ℕ} {S : WTree.{u}} :

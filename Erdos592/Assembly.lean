@@ -169,6 +169,23 @@ What is NOT done here (named open items, to be discharged one by one):
   (`chainTriple_initial_phi`) and the oracle takes corresponding
   steps in the three trees, keeping their Φ's equal, so that
   "not complete" implies "every tree unfinished" along the chain.
+  BLOCKED (2026-12-07 06:xx round, proved, not asserted): the oracle
+  is FALSE for the chain triple (`chainTriple_oracle_false`, section
+  `ThreeTreeOracle`) — no balanced round exists from the initial
+  chain-triple state, because no tree can take a first step there: a
+  focus step at a chain node is impossible (room is necessary,
+  `IterState.step_needs_room`: the bound plus one must lie below the
+  node's successor count, but every chain node has one child and the
+  bound starts at `0`), and the designated node is the label-`2`
+  node, not a leaf, so no leaf step applies either
+  (`no_step_of_initial_chainTree` /
+  `no_leafStep_of_initial_chainTree`, lifted to the triple and to
+  rounds by `no_balancedRound_of_initial_chainTriple`). The chain
+  triple stays valid as reading content (`WLT`-ordered, pairwise
+  good), but it cannot be the iteration's ambient trees: the oracle
+  needs roomy trees — nodes with superincreasing successor counts,
+  as in the scheduling tree — and which roomy triple replaces the
+  chain triple is the next design decision (see `PROGRESS.md`).
   (b) is now done in conditional form: `tsal3_of_threeTreeReading`
   takes the completed balanced chain (with a winning final-table σ)
   as its hypothesis; the assembly theorems
@@ -2254,6 +2271,244 @@ theorem chainTriple_initial_phi {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
 
 end ThreeTreeCompletion
+
+section ThreeTreeOracle
+
+/- The balanced-round oracle of `exists_balancedChain_to_complete` is
+FALSE at the initial chain-triple state — the (R-σ) (a)
+simultaneous-completion route cannot run on chain trees. The
+obstruction is proved here, not asserted: a focus step at a chain
+node would need room (`IterState.step_needs_room`: the bound plus one
+below the node's successor count), but every chain node has one child
+and the bound starts at `0`; and the designated node is the label-`2`
+node, not a leaf, so no leaf step applies either. The first step of
+any balanced round is therefore impossible, for every tree. The chain
+triple stays valid as reading content (`WLT`-ordered, pairwise good),
+but it cannot serve as the iteration's ambient trees: the oracle needs
+roomy trees — nodes with superincreasing successor counts, as in the
+scheduling tree — and which roomy triple replaces the chain triple
+(three scheduling-tree variants with distinct terminals? how do
+`WLT`/`GoodPair` transfer?) is the next design decision. -/
+
+/-- No focus step is possible from the initial state over a chain tree:
+the only created position is the root, whose next slot is `[0]`, the
+label-`2` node with a single child — and `step_needs_room` forces any
+focus step's node to have more children than the bound plus one, while
+the bound here is `0`. -/
+theorem no_step_of_initial_chainTree {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (n : ℕ) {tab : DataTable}
+    (hdata : ∀ q m, (chainTree n).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label) :
+    ¬ ∃ G', IterState.Step
+      (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n) tab hdata)
+      G' := by
+  rintro ⟨G', p, F, Tp, nq, Xi, Xj, hp, hqpos, hdes, htab, hF, hat, hnq0, hFpos,
+    hTpD, hT, hTex, hrecI, hrecJ, rfl⟩
+  have hcreated : (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+      tab hdata).build.created = {[]} := rfl
+  rw [hcreated, Finset.mem_singleton] at hp
+  subst hp
+  have hns : (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+      tab hdata).build.nextSlot [] = 0 := by
+    show Nat.find (exists_missing_slot
+      (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+        tab hdata).build []) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · show [0] ∉ ({[]} : Finset (List ℕ))
+      decide
+    · intro m hm
+      omega
+  -- The designated node is the label-`2` node at `[0]`, with one child.
+  have hat0 : (chainTree n).atPath [0] =
+      some (WTree.node (0 + 1 + 1) none
+        [WTree.node (0 + 1) none [WTree.node 0 (some n) []]]) := rfl
+  have hat' : (chainTree n).atPath [0] = some nq := by
+    have h := hat
+    rw [hns] at h
+    simp only [List.nil_append] at h
+    exact h
+  rw [hat0] at hat'
+  have hnode : nq = WTree.node (0 + 1 + 1) none
+      [WTree.node (0 + 1) none [WTree.node 0 (some n) []]] :=
+    (Option.some.inj hat').symm
+  have hδ : nq.label = (0 + 1) + 1 := by simp [hnode]
+  have hchildren : nq.children.length = 1 := by simp [hnode]
+  have hbound : (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+      tab hdata).strong.bound = 0 := rfl
+  have hroom := IterState.step_needs_room (G := IterState.initial (chainTree n) fund
+    hfund (chainTree_memW fund n) tab hdata) (F := F) (Xj := Xj) hat hT hrecI
+    (δ := 0 + 1) hδ
+  rw [hbound, hchildren] at hroom
+  omega
+
+/-- No leaf step is possible from the initial state over a chain tree
+either: the designated node at `[0]` has one child, while a leaf step
+needs a childless terminal node. -/
+theorem no_leafStep_of_initial_chainTree {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (n : ℕ) {tab : DataTable}
+    (hdata : ∀ q m, (chainTree n).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label) :
+    ¬ ∃ G', IterState.LeafStep
+      (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n) tab hdata)
+      G' := by
+  rintro ⟨G', p, n', nq, hp, hqpos, hdes, hat, hnq, rfl⟩
+  have hcreated : (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+      tab hdata).build.created = {[]} := rfl
+  rw [hcreated, Finset.mem_singleton] at hp
+  subst hp
+  have hns : (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+      tab hdata).build.nextSlot [] = 0 := by
+    show Nat.find (exists_missing_slot
+      (IterState.initial (chainTree n) fund hfund (chainTree_memW fund n)
+        tab hdata).build []) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · show [0] ∉ ({[]} : Finset (List ℕ))
+      decide
+    · intro m hm
+      omega
+  have hat0 : (chainTree n).atPath [0] =
+      some (WTree.node (0 + 1 + 1) none
+        [WTree.node (0 + 1) none [WTree.node 0 (some n) []]]) := rfl
+  have hat' : (chainTree n).atPath [0] = some nq := by
+    have h := hat
+    rw [hns] at h
+    simp only [List.nil_append] at h
+    exact h
+  rw [hat0] at hat'
+  have hnode : nq = WTree.node (0 + 1 + 1) none
+      [WTree.node (0 + 1) none [WTree.node 0 (some n) []]] :=
+    (Option.some.inj hat').symm
+  have hc0 : nq.children.length = 0 := by simp [hnq]
+  have hc1 : nq.children.length = 1 := by simp [hnode]
+  rw [hc0] at hc1
+  omega
+
+/-- No focus step is possible from any tree of the initial chain-triple
+state. -/
+theorem no_step_of_initial_chainTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q m, (chainTree 0).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₂ : ∀ q m, (chainTree 1).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₃ : ∀ q m, (chainTree 2).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (i : Fin 3) :
+    ¬ ∃ G', IterState.Step
+      ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees i) G' := by
+  rcases fin_three_eq i with rfl | rfl | rfl
+  · exact no_step_of_initial_chainTree hfund 0 hdata₁
+  · exact no_step_of_initial_chainTree hfund 1 hdata₂
+  · exact no_step_of_initial_chainTree hfund 2 hdata₃
+
+/-- No leaf step is possible from any tree of the initial chain-triple
+state. -/
+theorem no_leafStep_of_initial_chainTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q m, (chainTree 0).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₂ : ∀ q m, (chainTree 1).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₃ : ∀ q m, (chainTree 2).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (i : Fin 3) :
+    ¬ ∃ G', IterState.LeafStep
+      ((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+        (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+        tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees i) G' := by
+  rcases fin_three_eq i with rfl | rfl | rfl
+  · exact no_leafStep_of_initial_chainTree hfund 0 hdata₁
+  · exact no_leafStep_of_initial_chainTree hfund 1 hdata₂
+  · exact no_leafStep_of_initial_chainTree hfund 2 hdata₃
+
+/-- No balanced round exists from the initial chain-triple state: its
+first step would have to be a focus or leaf step of one of the three
+trees, and neither is possible there. -/
+theorem no_balancedRound_of_initial_chainTriple
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q m, (chainTree 0).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₂ : ∀ q m, (chainTree 1).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₃ : ∀ q m, (chainTree 2).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (T : SigmaGenTable) :
+    ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T'
+        (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund hfund
+          (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+          tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃) G' := by
+  rintro ⟨T', G', t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, -, -⟩
+  rcases hstep₁ with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact no_step_of_initial_chainTriple hfund hdata₁ hdata₂ hdata₃ t₁ ⟨_, hstep⟩
+  · exact no_leafStep_of_initial_chainTriple hfund hdata₁ hdata₂ hdata₃ t₁ ⟨_, hstep⟩
+
+/-- The balanced-round oracle is false at the initial chain-triple
+state — so `exists_balancedChain_to_complete` cannot be discharged
+for the chain triple. The initial state is invariant
+(`initial_threeInv`) and unfinished (tree `0` still carries the
+obligation `(3, 1)`), so the oracle would have to supply a round
+there; none exists. -/
+theorem chainTriple_oracle_false {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q m, (chainTree 0).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₂ : ∀ q m, (chainTree 1).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label)
+    (hdata₃ : ∀ q m, (chainTree 2).atPath q = some m → m.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = m ∧
+        (F.label : Ordinal) = m.label) :
+    ¬ ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.BalancedRound T T' G G' ∧ G'.ThreeInv := by
+  intro horacle
+  have hG₀ : (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund
+      hfund (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).ThreeInv :=
+    ThreeIterState.initial_threeInv (chainTree 0) (chainTree 1) (chainTree 2) fund
+      hfund (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃
+  have hnc : ¬ (ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2) fund
+      hfund (chainTree_memW fund 0) (chainTree_memW fund 1) (chainTree_memW fund 2)
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).Complete := by
+    intro hcomp
+    have hunf : PlayState.Unfinished
+        (((ThreeIterState.initial (chainTree 0) (chainTree 1) (chainTree 2)
+          fund hfund (chainTree_memW fund 0) (chainTree_memW fund 1)
+          (chainTree_memW fund 2) tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees 0).play) := by
+      refine ⟨(3, 1), ?_, by decide⟩
+      show (3, (1 : ℕ)) ∈ ({(3, 1)} : Multiset (Ordinal.{0} × ℕ))
+      exact Multiset.mem_singleton_self _
+    exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+  obtain ⟨T', G', hround, -⟩ :=
+    horacle ⟨fun _ => (false, 0), fun _ => none⟩ _ hG₀ hnc
+  exact no_balancedRound_of_initial_chainTriple hfund hdata₁ hdata₂ hdata₃
+    ⟨fun _ => (false, 0), fun _ => none⟩ ⟨T', G', hround⟩
+
+end ThreeTreeOracle
 
 section FundPreservation
 

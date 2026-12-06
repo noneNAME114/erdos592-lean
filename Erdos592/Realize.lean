@@ -459,6 +459,44 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
         Ordinal.lt_omega0.mpr ⟨3, by norm_cast⟩
       exact absurd (le_trans hω hlt3.le) (not_le_of_gt h3ω)
 
+/-- Room is NECESSARY for a focus step, not just sufficient: a focus
+step at a successor node forces the bound strictly below the node's
+successor count. The step's `Δ`-label is realised as `succDelta`, so
+its common maximum is a child index (`mem_succDelta_lt`), while
+legality forces the bound below that maximum. In particular a node
+with a single child — every node of a chain tree — admits no focus
+step at any bound `≥ 0`: the only realisable `Δ`-label is `{0}`,
+whose maximum `0` is not above the bound. This is the obstruction
+that blocks the balanced-round oracle for the chain triple (see
+`Assembly.lean`, section `ThreeTreeOracle`): the oracle's
+simultaneous-completion design needs a step from every tree, but a
+chain tree's first designated node cannot be focused (and is not a
+leaf, so it cannot be leaf-stepped either). -/
+theorem IterState.step_needs_room {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (hT : Tp.IsLegal G.strong.bound)
+    (hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq)
+    {δ : Ordinal.{0}} (hδ : nq.label = δ + 1) :
+    G.strong.bound + 1 < nq.children.length := by
+  have hmemW : MemW G.fund nq.label nq := memW_atPath G.htree hat
+  rw [hδ] at hmemW
+  obtain ⟨cs, hne, hnq, -⟩ := isWTree_succ hmemW.1
+  have hL : 0 < nq.children.length := by
+    rw [hnq]
+    exact List.length_pos_of_ne_nil hne
+  have hdl : deltaLabel G.fund Xi nq = ↑(succDelta Xi nq) :=
+    deltaLabel_of_label_succ hδ
+  have hcm : Tp.label.commonMax ∈ Tp.label.Δi := SimLabel.commonMax_mem_i _
+  have hmem : Tp.label.commonMax ∈ succDelta Xi nq := by
+    have hset : Tp.label.commonMax ∈ (↑Tp.label.Δi : Set ℕ) :=
+      Finset.mem_coe.mpr hcm
+    rw [hrecI, hdl] at hset
+    exact Finset.mem_coe.mp hset
+  have hlt : Tp.label.commonMax < nq.children.length := mem_succDelta_lt hL hmem
+  have hB : G.strong.bound < Tp.label.commonMax := hT.2.2.1
+  omega
+
 /-- The iteration over either step, conditional on room holding at
 every reachable invariant state: from any invariant state there is a
 finite chain of game steps ending in a complete invariant state. -/
