@@ -725,3 +725,5 @@ import Erdos592.Realize
 #print axioms Erdos592.leafStep_bound_eq
 #print axioms Erdos592.leafStep_bound_eq_of_le
 #print axioms Erdos592.step_bound_scheduled
+#print axioms Erdos592.commonMax_eq_of_realized
+#print axioms Erdos592.step_bound_eq_of_realized

@@ -882,4 +882,56 @@ theorem step_bound_scheduled {G : IterState} {p : List ℕ} {F : FocusData}
 
 end BoundEvolution
 
+section BoundRatchet
+
+/-- The common maximum of a realised successor step is forced: any
+focus step whose labels are the `Δ`-labels recovered from `X`-sets at
+a successor node has common maximum exactly the node's terminal index.
+This is not a choice of the construction in `exists_succStep_realizing`:
+`succDelta` always contains the terminal index (`last_mem_succDelta`),
+and every element of a `Δ`-label at a successor node is at most it, so
+the maximum of the label — the common maximum of the two games — is
+the terminal index, whatever legal and exact step is taken. -/
+theorem commonMax_eq_of_realized {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {δ : Ordinal.{0}} {S : WTree.{0}} (hδ : S.label = δ + 1)
+    (Tp : FocusStep) (Xi : Finset ℕ)
+    (hrec : (↑Tp.label.Δi : Set ℕ) = deltaLabel fund Xi S) :
+    Tp.label.commonMax = S.children.length - 1 := by
+  have hΔ : (↑Tp.label.Δi : Set ℕ) = ↑(succDelta Xi S) :=
+    hrec.trans (deltaLabel_of_label_succ hδ)
+  have hEq : Tp.label.Δi = succDelta Xi S := Finset.coe_inj.mp hΔ
+  have hmem : S.children.length - 1 ∈ Tp.label.Δi := by
+    rw [hEq]; exact last_mem_succDelta
+  have hle : ∀ x ∈ Tp.label.Δi, x ≤ S.children.length - 1 := by
+    intro x hx
+    rw [hEq, mem_succDelta_iff] at hx
+    rcases hx with ⟨j, hji, -⟩ | hlast
+    · have hj := j.isLt
+      omega
+    · rw [hlast]
+  show Tp.label.Δi.max' Tp.label.hi = S.children.length - 1
+  apply le_antisymm
+  · exact Finset.max'_le _ _ _ (fun x hx => hle x hx)
+  · exact Finset.le_max' _ _ hmem
+
+/-- The bound after any realised successor step is the maximum of the
+old bound and the stepped node's terminal index — the ratchet behind
+the room obstruction: the step's common maximum is forced to `L - 1`
+by `commonMax_eq_of_realized`, so `StrongPlay.extend` leaves the bound
+there, whatever the step. In particular the bound after a successor
+step at a node with `L` children is always `≥ L - 1`, so room at any
+node designated afterwards needs its count to exceed `L` plus its own
+table bound — the arithmetic that makes room at every reachable state
+impossible for a fixed tree with two incomparable successor positions
+(see the obstruction note in `PROGRESS.md`). -/
+theorem step_bound_eq_of_realized {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ} {δ : Ordinal.{0}}
+    (hδ : nq.label = δ + 1)
+    (hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq) :
+    (G.step p F Tp nq Xi Xj).strong.bound =
+      max G.strong.bound (nq.children.length - 1) := by
+  rw [step_bound_eq, commonMax_eq_of_realized hδ Tp Xi hrecI]
+
+end BoundRatchet
+
 end Erdos592
