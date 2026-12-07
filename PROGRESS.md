@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-07 12:xx 轮，砖 7 第七块第二步·(A′) 叶轮＋混合链＋算账，VM 全绿，待 PC 验证）
+## 当前状态（2026-12-07 12:xx 轮，砖 7 第七块第二步·(A′) 叶轮＋混合链＋算账，PC 验证全绿，已推送，远端 HEAD 20fe3f1）
 
 - **砖 7 第七块第二步完成内容（本轮）**：(A′) 的轮结构陈述＋计数先行验证——新节 `LeafRounds`（62 条新声明），按 2026-12-07 11:14 裁定的起步序：先立轮结构，再算账确认叶供给 ≥ 完备态需求，然后再证调度三元组上的首轮与链相容性。
   - **① 组合精修（已证）**：`ArchitectStrategy.refineSilentLeaf`——在轮界三对局与它们的一轮／二轮叶轮扩张处使 σ 沉默（`(false, 0)`），其余处与 σ 一致；`apply_boundary`／`apply_ext`／`apply_ext₂`／`apply_of_ne`；`GamePlay.follows_refineSilentLeaf`（轮界等长时精修保持跟随——精修点长度为 L、L+1、L+2，皆非当前对局的真前缀，纯长度论证）；`boundRespecting_refineSilentLeaf`（保界守恒）。设计要点：不能沿用 `TableStep` 的逐叶步精修——首树叶步后一对局已长一轮，边界对局在全静默情形下会成为其真前缀，逐次精修会破坏已记轮次的跟随性；故精修只在轮界做一次，覆盖一轮与二轮扩张（第二步的沉默由一轮扩张供，第三步由一轮／二轮扩张供，无需分哪棵树先走）。
@@ -16,7 +16,7 @@
   - `refineSilentLeaf` 的条件含 `∃ n : ℕ`，须 `open Classical in`（`Classical.propDecidable` 为 scoped 实例）；`unfold`＋`rw [if_pos ...]` 的写法与 `refineSilent` 的先例一致。
   - `MixedChainCounted` 的归纳：`induction h with | balanced hchain hround ih`——构造子的隐式参（b l T₁ T₂ G₁ G₂）由归纳自动泛化，case 参数顺序为构造子参数＋归纳假设。
 - **下一步**：(A′) 第三步：调度三元组上的首轮与链相容性——在调度初态后找一可叶步态、证首个叶轮存在（指定叶位、新鲜度、room 逐条兑现），再证混合链沿途的叶轮存在性（SchedInv＋room 沿轮保持）；并行：三元组同步化（等 level-two 后继数——WLT 靠叶表字典序、等总叶数——三树同轮走完）逐条落实或逐条证伪；(R-dich) 第二步继续（`NashWilliams` 本体）。(b) 的 `tsal3_of_threeTreeReading` 目前仍消费平衡链，混合链就绪后可改消费混合链（小改动，待 (a) 的 oracle 兑现时一并做）。
-- **PC 验证（本轮待执行）**：VM 预检已全绿；待按工作流打 bundle 送备用机复验（build＋审计），全绿后推送并补记本节。SPCD 第二轮本轮 tasklist 未见 python／lean／lake 进程（未在跑或不在该进程名下；不碰、不等）。D: 余 4.4 GB，E: 余 51.9 GB（本轮实测）。
+- **PC 验证（已完成，2026-12-07 12:xx）**：bundle（462,811 字节）scp 至备用机 `E:\leanwork\bundles\e592m.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 20fe3f1（自 1d7df3c 快进，含 117ff16＋20fe3f1）；`lake build` 全绿（1119 jobs，仅旧 linter 警告，无 error 行；日志 `E:\leanwork\logs\e592_build_12xx.txt`）；`lake env lean Audit.lean` 全绿：**1163 条声明、0 sorryAx**，与 VM 审计逐项一致（机上审计日志 `E:\leanwork\logs\e592_audit_12xx.txt` 与 VM `/tmp/e592_audit_12xx_vm.txt` 均 107,508 字节，`cmp` 字节相同；分项 1009／94／35／1／24）。随后按配方**从 VM 推送**，远端 HEAD 现为 **20fe3f1**（`git ls-remote` 核实）。SPCD 第二轮本轮 tasklist 未见 python／lean／lake 进程（未在跑或不在该进程名下；不碰、不等）。D: 余 4.4 GB，E: 余 51.9 GB（本轮实测）。
 
 ## 当前状态（2026-12-07 11:xx 轮，砖 7 第七块第一步·二分法组合核，PC 验证全绿，已推送，远端 HEAD 1d7df3c）
 
