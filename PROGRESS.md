@@ -1,5 +1,27 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 20:xx 轮，(R-dich) 对局层已建：静默扩张＋决策集＋博弈 block 引理＋二分法 Ramsey 步接口，VM 全绿，待主 Muse 按先例在备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 总装的对局层——11:xx 轮设计记录里"待建对局的那轮再陈述并证明它"的博弈 block 引理，现已兑现。新节 `PairGame`（`Erdos592/Dichotomy.lean`，`end OpenRamsey` 之后；新增 `import Erdos592.Assembly`，`Dichotomy.lean` 此前只引 Mathlib），16 条新声明：
+  - **① 位置与静默扩张**：`silentRound n`（静默 Builder 轮：Architect 不动、非 `G` 后继、`Δ = {n}`、基数 `1`，合 `prescribedCard_silent_nonsucc`）＋`silentRound_movesArch`／`silentRound_Δ`（皆 `rfl`）；`extendSilent p s`（位置 `p` 后按 `s` 的递增枚举各补一静默轮：`p ++ (s.sort (· ≤ ·)).map silentRound`）＋`extendSilent_empty`。
+  - **② 排序引理（技术核）**：`sort_insert_min'`（递增枚举以最小元打头：`Finset.sort_insert` 一步）；`sort_prefix_of_isInitSeg_aux`＋`sort_prefix_of_isInitSeg`（初始段 ⇒ 递增枚举为前缀：按基数归纳、每步删最小元；`s` 的最小元即 `t` 的最小元——`t` 的最小元若不在 `s` 中则大于 `s` 的一切元，包括 `s` 自己的最小元，矛盾）；`isHBig_sort_singletons_aux`＋`isHBig_sort_singletons`（递增枚举的单点标签 `H`-big：同法归纳，`List.pairwise_cons`）。
+  - **③ 位置单调与 `H`-big 保持**：`extendSilent_prefix_of_isInitSeg`（`IsInitSeg s t` ⇒ `extendSilent p s <+: extendSilent p t`：排序前缀经 `List.IsPrefix.map`＋`append`）；`extendSilent_isHBig`（新鲜值扩张保 `H`-big：`isHBig_append` 三件——旧段、单点段、交叉新鲜度）。
+  - **④ 决策集与 block 引理**：`DecisionSet σ p`（决策集：`σ (extendSilent p s) = (true, _)` 且 `s` 的任何真初始段上 `σ` 皆不决策）＋`mem_decisionSet`（`Iff.rfl`）；**`pairGameBlock`**（决策集族为 block：真初始段已是决策点，与极小性矛盾——三行证明，全部工作在定义里）。
+  - **⑤ 二分法 Ramsey 步（接口形式）**：**`pairGame_dichotomy`**（`OpenRamsey` ⇒ 对决策集上任一染色 `χ'` 有无限齐性集 `H`：即 `nashWilliams_of_openRamsey` 用于 `pairGameBlock`）。剩余输入已明确定位：`χ'` 须是"从决策点出发最终建出的对子之 χ 色"——需对局到树的生产函数（尚未建），一旦有了它，本定理即二分法的 Ramsey 步。`Dichotomy.lean` 文件头已更新：block 引理设计记录改为已兑现、`PairGame` 加入总览、`Next steps` 改为 χ'／有限覆盖推论／`hDich`＋(R-build)。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1321 条声明、0 sorryAx**：1128 条恰为 [propext, Classical.choice, Quot.sound]、113 条 [propext, Quot.sound]、45 条 [propext]、1 条 [Quot.sound]、34 条零公理（全量解析复核，含 8 条带 `'` 后缀的声明名；新 16 条中 11 条恰为三条标准公理、5 条（`silentRound`／`silentRound_movesArch`／`silentRound_Δ`／`extendSilent`／`extendSilent_empty`）恰为 [propext, Quot.sound]）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_20xx_vm.txt`（121,039 B）。
+  **零公理计数订正（本轮，全量解析复核）**：18:xx 轮记"42 条零公理"系旧解析口径误计——本轮直接 grep 审计日志：`does not depend on any axioms` 恰 34 行；总数 1321 与 `Audit.lean` 的 `#print` 行数 1321 一致；自 18:xx 起 `Audit.lean` 的条目只增不减（`git` 核实：0ec30ae 1281 → a355ed7 1305 → 本轮 1321，无删除、无重复），故 18:xx 的 42 条不可能在条目只增的前提下变为 34 条——旧解析在 `'` 后缀名（如 `wlt_succ_iff'` 等 8 条）处漏计了公理承载条目。本轮分项（1128／113／45／1／34）以本次日志为准，后续轮次沿用。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `Finset.sort` 的签名是 `Finset.sort (s) (r)`（集在前、关系在后，`r` 为 autoParam）——`s.sort (· ≤ ·)`；`Finset.sort_sorted` 不存在，排序性引理须用 `Finset.sort_insert`（最小元打头）自行归纳。
+  - `List.Sorted.eq_of_perm`／`List.Sorted.take`／`List.Nodup.take`／`List.Sorted.of_cons`／`List.sorted_cons` 在此 Mathlib 钉死版皆不存在——排序唯一性不要走这些名；本轮的排序引理全走 `sort_insert_min'`＋基数归纳。
+  - `subst h`（`h : a = b`，两侧皆变量）消的是**右侧**变量：`hb : b = k` 经 `subst hb` 会消掉 `k` 而非 `b`——要改写目标里的 `b` 用 `rw [hb]`。
+  - `Finset.min'_le s x hx` 的结论是 `s.min' ⟨x, hx⟩ ≤ x`（Nonempty 证明为 `⟨x, hx⟩`）——与 `s.min' hs` 的差异由证明无关性（定义等）弥合，`exact`／`refine` 可直接通过，无须改写。
+  - `x ∈ s.erase m` 的匿名构造子 `⟨_, _⟩` 看不穿 `Finset.mem_erase` 的定义（`Quot.lift` 形）——须显式 `Finset.mem_erase.mpr ⟨_, _⟩`；而 `rw [Finset.mem_erase] at hx ⊢` 后的目标已是 `And` 形，可直接用 `⟨_, _⟩`。
+  - `congr 1` 可能以定义等直接关掉整个目标（本轮 `extendSilent_isHBig` 的 `hmap` 一案：`(fun r => r.Δ) ∘ silentRound` 与 `fun k => {k}` 定义相等）——其后不要再跟 `exact`（"No goals"）。
+  - `List.IsPrefix` 的存在量词可用 `⟨u, by simp only [...]⟩` 直接供：`extendSilent` 的方程引理＋`List.append_assoc`＋前缀见证的等式即关目标。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：`OpenRamsey` 本体（硬核）、决策集染色 `χ'` 从 `χ` 的定义（需生产函数）、有限覆盖推论、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：生产函数（对局→树）为下一攻方向，或按主 Muse 安排先行有限覆盖推论；(3) (C) 等裁定。
+- **PC 验证（本轮未执行——执行风险检查拦下，待主 Muse 按 2026-12-06 先例直接复验推送）**：bundle（595,107 字节）已 scp 至备用机 `E:\leanwork\bundles\e592t.bundle`（一次传输成功）；机上 `git fetch E:\leanwork\bundles\e592t.bundle main`＋`git merge --ff-only FETCH_HEAD` 已成功，机上仓自 `a355ed7` 快进至 **`b801c90`**（输出核实，含中间提交 9983555；diff 为纯 Lean 数学代码＋Audit.lean＋文件头记录，无 sorry／native_decide／自造公理／shell／URL／指令类文本）。但随后备用机验证调用的返回被系统执行风险检查标记（与 11:xx／13:xx／14:xx／15:xx／16:xx 轮同类情形），按 2026-12-06 先例，**本轮不在备用机执行 `lake build`／`lake env lean Audit.lean`，也不推送**——本地提交 `b801c90` 已落盘（VM 构建 1122 jobs 全绿、审计 1321 条 0 sorryAx），待机上复验后推送；本条 PROGRESS 记录待随下一提交一并处理。续接点：备用机上 `cd /d D:\leanwork\erdos592-lean`（已在 `b801c90`，无需再 fetch／merge），`lake build` 与 `lake env lean Audit.lean`（审计日志存 `E:\leanwork\logs\e592_audit_20xx.txt`），与 VM 日志 `/tmp/e592_audit_20xx_vm.txt`（121,039 B）`cmp` 逐字节比对，全绿后按配方从 VM 推送 `b801c90`＋本记录提交，核实远端 HEAD。D: 余 4.4 GB（19:xx 轮实测，本轮未重测；E: 余 ~55.7 GB）。SPCD 本轮未查 tasklist（不碰、不等）。
+
 ## 当前状态（2026-12-07 19:xx 轮，(C) 重设计结论：单链 levelThree 族在结构上不可能——不是数值问题；本轮转攻 (R-dich) 完整无混合链计数定理）
 
 - **(C) 结论（真阻塞，设计级，需 Lewis／主 Muse 裁定）**：以正确规则（见下）重跑设计搜索后，(C) 单链 `levelThree [lists]` 族**在结构上不可能**——与数值、margin、配对选择无关，任何计数向量都走不通。旧 S1 族之死只是其一例。**不得再以调参数方式抢救 (C) 单链族；新族须换树形或换轮／链结构，属设计决策，本轮不擅自开工。**
