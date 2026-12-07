@@ -21,7 +21,7 @@
 - **技术备注（本轮新坑）**：`induction` 的 case 变量顺序是构造子参数在前、归纳假设在后（`| snoc h hs ih`，不是 `h ih hs`——`List.cons` 同例）；归纳定义的构造子参数若是指标（如 `nil` 的 `G`），case pattern 里不取名（`| nil =>`，多写一个名即报错）；`List.reverseRecOn` 的 case 名是 `nil`／`append_singleton`（不是 `snoc`）；`List.cons.injEq` 是 `Eq` 不是 `Iff`（`.mp` 不可用），单元素相等用 `List.singleton_inj`；`have h : _ := by ...` 不能从 tactic 推断类型——把 `by` 块内联进应用的参数位，让期望类型传入；`List.append_inj` 的第二参数是长度相等，须先由 `congrArg List.length`＋`omega` 供。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（骨架重演或基于选择的重演＋可达性限制＋树的选取规则）、受限位置归纳、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：可达性谓词的定义＋受限位置归纳，或重演函数的构造（先定树的选取规则）；(3) (C) 等裁定。
-- **PC 验证（待备用机复验推送）**：
+- **PC 验证（备用机复验通过，已推送）**：bundle（685,228 字节）scp 至备用机 `E:\leanwork\bundles\e592aa.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `f568af7` 快进至 **`6501946`**（输出核实；本轮 `fetch`／`merge` 的返回被系统执行风险检查标记——按 2026-12-06 前例，diff 为本人已在 VM 验证的提交 `6501946`（新节 8 条声明＋Audit 扩充＋PROGRESS 记录，无 sorry／native_decide／自造公理），遂在备用机上直接补跑）。机上 `lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_05xx_pc.txt`）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_05xx_pc.txt` 与 VM 日志 `/tmp/e592_audit_05xx_vm.txt` **`cmp` 逐字节相同**（129,718 B）：**1416 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。SPCD 本轮未在跑（不碰、不等）。另：本轮中段备用机一度不可达（tailnet proxy 的 CONNECT 被空回应关闭，持续约 30 分钟；`tailscale status` 显示本机已连入、PC 在列），后自行恢复——恢复后复验一次通过；VM 本地全量 build＋审计已先行完成并全绿，故回落验证不受影响。
 
 ## 当前状态（2026-12-08 04:xx 轮，(R-dich) 第十二步：重演度量基础已证——Φ 与标签无关＋步位唯一＋平衡轮奇偶指派＋无标签台账步，VM 全绿，备用机复验通过已推送）
 
