@@ -37,7 +37,7 @@
   **更深诊断（未入 Lean，记入备查）**：即使首轮取最小 commonMax（皆 `1`，bound `1`），第二轮可走，第三轮仍死于**叶新鲜度**：第二轮后每棵树的指定位皆为叶 `[0, 0, 0]`、终端值 `0`，而 bound `≥ 2`；三树叶步要求 `G.bound < n`。调度树的叶值从 `0` 起（`schedLeafListsGo` 偏移 `0`），而任一焦点步后 bound `≥ 1`，故第一片叶永不能被叶步走。单树调度 oracle（`schedOracle`，Realize.lean）不受影响——其叶步不带新鲜度假设。
   **脱困方向（设计决策，未尝试，需裁定）**：(A) 叶值偏移到最大 bound 之上（改 `schedLeafListsGo`／`roomCounts` 的叶值基数，使首叶值 `> 3`，但须重审 WLT／Blk／GoodPair 读数与 room 计数）；(B) 多叶轮（每轮允许多步叶步或叶步不占轮位，改 `BalancedRound` 定义）；(C) 换树族（另造宽度增长更快、叶值与 bound 解耦的三元组）。三者皆动接口或定义，不宜本轮自选；(R-dich) 仍欠界守恒 winning σ（与本阻塞独立）。
 - **下一步**：等主 Muse／Lewis 对脱困方向 (A)／(B)／(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
-- **PC 验证（本轮待执行）**：本地提交待打 bundle 送备用机复验、全绿后推送；远端 HEAD 仍为 7398416。
+- **PC 验证（已完成，2026-12-07 09:xx）**：bundle（427,776 字节）scp 至备用机 `D:\leanwork\e592.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 4c62ede（自 9fbd3e9 快进）；`lake build` 全绿（1102 jobs，无 error 行）；`lake env lean Audit.lean` 全绿：1028 条声明、0 sorryAx（1004 条带公理＋24 条零公理，与 VM 计数一致；公理分项在 VM 侧全量解析复核——875 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]）；日志 `E:\leanwork\logs\e592_build_09xx.txt` 与 `E:\leanwork\logs\e592_audit_09xx.txt`。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.4 GB，E: 余 51.9 GB。随后按配方推送，远端 HEAD 现为 **4c62ede**（`git ls-remote` 核实）。
 
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
