@@ -1647,3 +1647,36 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.mem_silent_gt_prefix
 #print axioms Erdos592.uniform_winner_of_local_winners_res
 #print axioms Erdos592.determinedAt_of_locally_determined
+
+-- Axiom audit for (R-dich) step 10 (2026-12-08 02:xx): the move step
+-- `determinedAt_of_move_step` (one Architect-turn position: reply
+-- labels of cardinality `d + 1` form a block, diagonal alignment over
+-- them, winner colouring on the diagonal tail, thin Nash–Williams
+-- inside the diagonal, one-move combination) and the abstract
+-- position induction `determinedAt_of_position_induction`
+-- (well-founded induction on `InductionSuccessor`, across one
+-- Architect move and the Builder's replies to the next decision
+-- point; the measure and the game-structure inputs are hypotheses for
+-- the production function to discharge). Supporting pieces:
+-- `replyRound` (the reply round for a fixed move `d` and label `Δ`),
+-- `mem_round_gt_prefix` / `vals_subset_round_union_tail` (round forms
+-- of the silent-extension tail lemmas), `reply_Δ_subset_of_vals`
+-- (a reply round's label lies in the reservoir), and
+-- `combine_one_move_architect` / `combine_one_move_builder` (strategy
+-- combination across one Architect move).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.replyRound
+#print axioms Erdos592.replyRound_movesArch
+#print axioms Erdos592.replyRound_d
+#print axioms Erdos592.replyRound_gSucc
+#print axioms Erdos592.replyRound_Δ
+#print axioms Erdos592.replyRound_eq_of_card
+#print axioms Erdos592.GameRound.eq_of_fields
+#print axioms Erdos592.mem_round_gt_prefix
+#print axioms Erdos592.vals_subset_round_union_tail
+#print axioms Erdos592.reply_Δ_subset_of_vals
+#print axioms Erdos592.combine_one_move_architect
+#print axioms Erdos592.combine_one_move_builder
+#print axioms Erdos592.determinedAt_of_move_step
+#print axioms Erdos592.InductionSuccessor
+#print axioms Erdos592.determinedAt_of_position_induction

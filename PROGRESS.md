@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 02:xx 轮，(R-dich) 第十步：移动步＋位置归纳组装（抽象版）已证，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的最后两块逻辑——移动步与组装本体。新节 `MoveStep`（`Erdos592/Dichotomy.lean`，`end ReservoirDetermination` 之后）＋新节 `PositionInductionAssembly`，共 15 条新声明：
+  - **① 回复轮**：`replyRound d g Δ h`（固定 Architect 走法 `d`、写标签 `Δ`（基数 `d+1`）的回复轮）＋字段引理 `replyRound_movesArch`／`replyRound_d`／`replyRound_gSucc`／`replyRound_Δ`（皆 `rfl`）＋`replyRound_eq_of_card`（基数证明无关，`rfl`）＋`GameRound.eq_of_fields`（四字段相等 ⇒ 轮相等，证明无关性收尾）。
+  - **② 轮尾引理**：`mem_round_gt_prefix`（`H`-big 对局中后一轮的值超过位置的一切值）＋`vals_subset_round_union_tail`（轮后写的值落在 `max Δ` 之后的尾里，`vals_subset_prefix_union_tail` 的轮形式）＋`reply_Δ_subset_of_vals`（回复轮标签落在库内：新鲜值不可能藏在 `vals q` 里）。
+  - **③ 单步组合**：`combine_one_move_architect`（每回复轮皆有赢策略 ⇒ 自 `q` 起赢：`q` 处走 `σ q`，其后按实际回复跟随局部策略；回复轮唯一性经等长前缀＋`append_cancel_left`）＋`combine_one_move_builder`（每回复轮 Builder 皆赢 ⇒ 自 `q` Builder 赢：因子分解＋桥接，无需组合策略）。
+  - **④ 移动步 `determinedAt_of_move_step`**（已证）：Architect 在 `q` 处走 `d`，每回复轮在任一无限库内皆可缩库判定 ⇒ `q` 在某一无限 `H' ⊆ K` 上被判定。证明：回复标签（基数 `d+1`）成块（`block_of_uniform_card`）→ `diagonal_alignment` 对齐各回复库到对角线 `D` → 按尾上赢家染色 → `nashWilliams_of_openRamsey` 在 `D` 内得一致赢家 → 两条单步组合引理组装。`gSucc` 的两值由 `gstar` 假设处理（见设计记录）。
+  - **⑤ 位置归纳组装 `determinedAt_of_position_induction`**（已证，抽象版）：`InductionSuccessor`（跨一 Architect 走法＋回复到下一决策点的后继关系）＋良基归纳：Architect 已在 `p` 处走棋时移动步直接适用（后继经空决策集 `∅` 见证），否则 `determinedAt_of_locally_determined` 的 `hshrink` 由各决策点的移动步兑现，移动步的局部判定由回复位置的组装＋归纳假设在后继位置上兑现。度量以良基关系 `lt` 为参数（`hsucc`：后继皆更小），`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 为生产函数待兑现的博弈结构假设。
+  **本轮验证（VM 预检）**：全量 `lake build` 全绿（仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1387 条声明、0 sorryAx**：1177 条恰为 [propext, Classical.choice, Quot.sound]、127 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（行式解析复核：`'` 后缀名与跨行打印条目逐条归位；与 01:xx 轮逐项一致：1372＋15，分项 ＋8 全三公理、＋7 [propext, Quot.sound]、其余不变；新 15 条皆恰为三条标准公理或其子集）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_02xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **`gSucc` 两值问题（移动步的核心难点）**：回复轮的 `gSucc` 位（节点是否为 `G` 后继）在 `GameRound` 结构里是自由字段，但按博弈规则它由对局状态＋标签算出，不是 Builder 的自由选择。NW 一次只给每标签一位色，而两 `gSucc` 值的赢家可以不同——直接按标签染色会在混合色情形下卡住（Architect 在一值上赢、Builder 在另一值上赢时，`DeterminedAt q H'` 两析取皆不成立）。解法：`hgSucc` 假设（好对局里回复轮的 `gSucc` 是标签 `Δ` 的函数 `gstar Δ`，由生产函数兑现）＋按 `gstar` 定的回复轮染色；好对局实际走的轮经 `hgstar` 识别为该回复轮，两分支的组合皆通。把值集编码进块元素的替代方案行不通：编码后的集（如 `2n+2`）不是对局值，NW 的常值性（只对 `⊆ H'` 的块元）用不上。
+  - **后继关系须跨过走法**：静默扩张不改变树（不改变 `totalPhi`），故归纳的后继不能是 `extendSilent p s`——必须是跨过 Architect 走法＋回复的 `extendSilent (extendSilent p s ++ [r]) t`；`InductionSuccessor` 即按此定义。`(σ p).1 = true` 时后继经空决策集 `∅` 见证（`∅ ∈ DecisionSet σ p` 当且仅当 `σ` 已在 `p` 处走棋，极小性空虚成立）。
+  - **技术备注（本轮新坑）**：`h∅` 不是合法标识符（∅ 不能进名字）——改 `hEmpty`；`congrArg Prod.fst h` 的类型是 `Prod.fst (a, b) = …`（不自动约化为 `a = …`），`rw` 找不到模式——改 `.trans` 或带类型标注的 `have`（定义等式可过）；`Finset.subset_empty_iff` 与 `Finset.eq_empty_of_subset_empty` 在此 Mathlib 钉死版皆不存在——空集判定用 `Finset.eq_empty_iff_forall_notMem`；`List.cons.injEq` 不存在——单元素列表相等用 `by simpa using`；`decide` 证 `¬c = 1 → c = 0`（`c : Fin 2` 自由变元）须先把全称封闭（`∀ x : Fin 2, x ≠ 1 → x = 0` 再 `decide`）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：生产函数（对局→树）——度量（`totalPhi` 的良基序）、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：生产函数（对局→树）的设计为下一攻方向——先定 replay 的状态型与单步函数，或先以抽象接口把度量＋博弈结构假设逐个兑现；(3) (C) 等裁定。
+- **PC 验证（待复验）**：
+
 ## 当前状态（2026-12-08 01:xx 轮，(R-dich) 第九步：逐点判定引理的库形式已证，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 逐点判定引理的库形式——新节 `ReservoirDetermination`（`Erdos592/Dichotomy.lean`，`end PositionDetermination` 之后），3 条新声明：

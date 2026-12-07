@@ -126,30 +126,44 @@ diagonal gives determination at `p` itself on one infinite
 (`∀ R, R.Infinite → OpenRamsey R`, Galvin–Prikry inside any
 infinite reservoir), because the diagonal `D` is constructed inside
 the proof and its `OpenRamsey D` cannot be supplied in advance.
-What remains for `RamseyDichotomy` is: the position induction
-proper — supplying the shrink hypothesis from the induction hypothesis
-at the later positions, which needs the well-founded measure on
-positions (the game tree's well-foundedness must come from
-termination, as `totalPhi` does at the three-tree level, via the
-pair-game-to-tree production function; an empty decision set is the
-position `p` itself and is handled separately). The per-position
-assembly is now available in reservoir form too (section
-`ReservoirDetermination`, 2026-12-08 01:xx round):
-`determinedAt_of_locally_determined` concludes `DeterminedAt p H'` —
-the form the induction's `hshrink` consumes — where the strong form of
-`determined_of_locally_determined` is vacuous when the position's own
-values are not in `H'` (see the design record in PROGRESS.md). The
-remaining reply-combination (uniformity over the Builder's replies to
-one fixed move, i.e. over value-sets) needs the production function to
-turn value-sets into positions; the pair-game-to-tree production
-function (the `outcome` / `Good` parameters above are its interface:
-`outcome q` is the colour of the pair the completed play `q` builds); the decision-set colouring
-`χ'` from `χ` (it needs the production function); the bridge from
-the `H`-indexed dichotomy to the assembly's `hDich` hypothesis
-(winning-on-`H` to `IsWinningArchitect` needs the mixed chain built
-with values in `H`, and `BuilderWinsOn` to `BuilderBranch` needs
-the §8 construction); and discharging the assembly's `hDich`
-together with the Builder branch (R-build).
+The move step and the position induction are now done in abstract
+form (sections `MoveStep` and `PositionInductionAssembly`,
+2026-12-08 02:xx round). The move step
+(`determinedAt_of_move_step`) handles one Architect-turn position:
+the reply rounds for a fixed move `d` write labels of cardinality
+`d + 1`, so the reply labels form a block by uniform cardinality;
+the per-reply reservoirs align on one diagonal
+(`diagonal_alignment`), the winner colouring on the diagonal tail
+goes through thin Nash–Williams inside the diagonal, and the two
+one-move combination lemmas (`combine_one_move_architect` /
+`combine_one_move_builder`) assemble the uniform winner at `q`. The
+two `gSucc` values of a reply round are handled by the `gstar`
+hypothesis (in good plays the `gSucc` bit is a function of the label
+`Δ`, computed from the game state — the round is then identified by
+its label alone). The position induction
+(`determinedAt_of_position_induction`) is well-founded induction on
+the successor relation `InductionSuccessor` (across one Architect
+move and the Builder's replies to the next decision point — the
+silent extension itself does not change the trees, so the successor
+is stated across the move); at an Architect-turn position the move
+step applies directly, otherwise the per-position assembly applies
+with its `hshrink` discharged by the move step at each decision
+point. What remains for `RamseyDichotomy` is the production function
+(the `outcome` / `Good` parameters above are its interface:
+`outcome q` is the colour of the pair the completed play `q` builds):
+the well-founded measure on positions (from `totalPhi` of the trees
+the play produces), the game-structure inputs the induction takes as
+hypotheses (`hfactor`: every good play factors through a decision
+set; `hfactor_move`: every good play from an Architect-turn position
+takes the Architect's move next; `hgSucc`: the reply `gSucc` bit is
+a function of the label; `hσ_after_arch`: the Architect does not
+move twice in a row), the decision-set colouring `χ'` from `χ` (it
+needs the production function); the bridge from the `H`-indexed
+dichotomy to the assembly's `hDich` hypothesis (winning-on-`H` to
+`IsWinningArchitect` needs the mixed chain built with values in `H`,
+and `BuilderWinsOn` to `BuilderBranch` needs the §8 construction);
+and discharging the assembly's `hDich` together with the Builder
+branch (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -2784,5 +2798,625 @@ theorem determinedAt_of_locally_determined
   exact ⟨H', Set.Subset.trans hH'D hDK, hH'inf, hw⟩
 
 end ReservoirDetermination
+
+section MoveStep
+
+/-- The reply round for a fixed Architect move `d` writing the label
+`Δ` (of cardinality `d + 1`, the cardinality rule for an Architect
+move): the round the Builder plays when the Architect has moved `d` at
+`q`. The `gSucc` bit is a parameter — whether the node is a `G`
+successor is computed from the game state by the production function,
+so the move step must handle both values uniformly (via the `gstar`
+hypothesis, which says the good plays agree on it for each `Δ`). -/
+def replyRound (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h : Δ.card = d + 1) : GameRound :=
+  ⟨true, d, g, Δ, by rw [prescribedCard_arch]; exact h⟩
+
+theorem replyRound_movesArch (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h : Δ.card = d + 1) : (replyRound d g Δ h).movesArch = true :=
+  rfl
+
+theorem replyRound_d (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h : Δ.card = d + 1) : (replyRound d g Δ h).d = d :=
+  rfl
+
+theorem replyRound_gSucc (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h : Δ.card = d + 1) : (replyRound d g Δ h).gSucc = g :=
+  rfl
+
+theorem replyRound_Δ (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h : Δ.card = d + 1) : (replyRound d g Δ h).Δ = Δ :=
+  rfl
+
+/-- The card proof is irrelevant: the same label with two proofs gives
+the same reply round. -/
+theorem replyRound_eq_of_card (d : ℕ) (g : Bool) (Δ : Finset ℕ)
+    (h₁ h₂ : Δ.card = d + 1) : replyRound d g Δ h₁ = replyRound d g Δ h₂ :=
+  rfl
+
+/-- Two rounds with the same fields are the same round (the cardinality
+proof is irrelevant). -/
+theorem GameRound.eq_of_fields {r₁ r₂ : GameRound}
+    (h1 : r₁.movesArch = r₂.movesArch) (h2 : r₁.d = r₂.d)
+    (h3 : r₁.gSucc = r₂.gSucc) (h4 : r₁.Δ = r₂.Δ) : r₁ = r₂ := by
+  obtain ⟨m₁, d₁, g₁, Δ₁, hc₁⟩ := r₁
+  obtain ⟨m₂, d₂, g₂, Δ₂, hc₂⟩ := r₂
+  simp only at h1 h2 h3 h4
+  subst h1
+  subst h2
+  subst h3
+  subst h4
+  rfl
+
+/-- In an `H`-big play, the values written in a later round exceed
+every value written in the position before it: the round `r` sits
+after `q`, so the `H`-big cross condition puts its labels above every
+earlier label. (The round form of `mem_silent_gt_prefix`.) -/
+theorem mem_round_gt_prefix {q : GamePlay} {r : GameRound} {q' : GamePlay}
+    (hq' : q'.IsHBig) (hpq : q ++ [r] <+: q')
+    {x : ℕ} (hx : x ∈ r.Δ) : ∀ a ∈ GamePlay.vals q, a < x := by
+  intro a ha
+  obtain ⟨r', hr', har'⟩ := GamePlay.mem_vals.mp ha
+  obtain ⟨rest, hqr⟩ := hpq
+  have hq'' : IsHBig (q'.map fun r => r.Δ) := hq'
+  have hmap : (q'.map fun r => r.Δ) =
+      (q.map fun r => r.Δ) ++ ((r.Δ) :: (rest.map fun r => r.Δ)) := by
+    rw [← hqr]
+    simp only [List.map_append, List.map_cons, List.map_nil,
+      List.singleton_append, List.append_assoc]
+  rw [hmap] at hq''
+  have hcross := (isHBig_append.mp hq'').2.2
+  exact hcross r'.Δ (List.mem_map.mpr ⟨r', hr', rfl⟩) r.Δ
+    (List.mem_cons.mpr (Or.inl rfl)) a har' x hx
+
+/-- In an `H`-big play, the values written after a round all lie in
+the tail beyond the maximum of that round's label: every value of `q'`
+outside the values of `q ++ [r]` exceeds `max r.Δ` (it exceeds every
+value written earlier, and `max r.Δ` is itself written in `r`), and
+lies in `D` when the play's values beyond the round do. (The round
+form of `vals_subset_prefix_union_tail`, for the move step.) -/
+theorem vals_subset_round_union_tail {q : GamePlay} {r : GameRound}
+    {q' : GamePlay} (hq' : q'.IsHBig) (hpq : q ++ [r] <+: q')
+    {D : Set ℕ}
+    (hqD : (GamePlay.vals q' : Set ℕ) ⊆
+      (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ D) :
+    (GamePlay.vals q' : Set ℕ) ⊆
+      (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ (D ∩ Set.Ioi (r.Δ.sup id)) := by
+  intro x hx
+  by_cases hxpre : x ∈ GamePlay.vals (q ++ [r])
+  · exact Or.inl (Finset.mem_coe.mpr hxpre)
+  · right
+    have hxD : x ∈ D := by
+      rcases hqD hx with h | h
+      · exact absurd (Finset.mem_coe.mp h) hxpre
+      · exact h
+    refine ⟨hxD, Set.mem_Ioi.mpr ?_⟩
+    -- `x` is written in the suffix of `q'` past the round `r`.
+    obtain ⟨r', hr', hxr'⟩ := GamePlay.mem_vals.mp (Finset.mem_coe.mp hx)
+    obtain ⟨rest, hqr⟩ := hpq
+    have hr' : r' ∈ (q ++ [r]) ++ rest := by
+      rw [hqr]
+      exact hr'
+    have hr_rest : r' ∈ rest := by
+      rcases List.mem_append.mp hr' with h | h
+      · exact absurd (GamePlay.mem_vals.mpr ⟨r', h, hxr'⟩) hxpre
+      · exact h
+    -- The max of `r.Δ` is written in the round `r` itself.
+    have hne : r.Δ.Nonempty := Finset.card_pos.mp (GameRound.card_pos r)
+    obtain ⟨a, ha, hsup⟩ := Finset.exists_mem_eq_sup r.Δ hne id
+    have hua : r.Δ.sup id = a := by simpa using hsup
+    have hq'' : IsHBig (q'.map fun r => r.Δ) := hq'
+    have hmap : (q'.map fun r => r.Δ) =
+        ((q ++ [r]).map fun r => r.Δ) ++ (rest.map fun r => r.Δ) := by
+      rw [← hqr, List.map_append]
+    rw [hmap] at hq''
+    have hcross := (isHBig_append.mp hq'').2.2
+    have hlt : a < x := hcross r.Δ
+      (List.mem_map.mpr ⟨r, List.mem_append_right q (List.mem_singleton_self r), rfl⟩)
+      r'.Δ (List.mem_map.mpr ⟨r', hr_rest, rfl⟩) a ha x hxr'
+    rw [hua]
+    exact hlt
+
+/-- A reply round's label lies in the reservoir: in an `H`-big play,
+the first round after `q` writes fresh values, so its label cannot
+hide in `vals q` (its values exceed every value of `q`, hence differ
+from all of them). -/
+theorem reply_Δ_subset_of_vals {q : GamePlay} {r : GameRound} {q' : GamePlay}
+    (hq' : q'.IsHBig) (hpre : q ++ [r] <+: q') {H' : Set ℕ}
+    (hvals : (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H') :
+    (r.Δ : Set ℕ) ⊆ H' := by
+  intro x hx
+  have hxqr : x ∈ GamePlay.vals (q ++ [r]) := by
+    rw [GamePlay.vals_append]
+    exact Finset.mem_union.mpr (Or.inr (by
+      show x ∈ GamePlay.vals [r]
+      rw [GamePlay.vals_cons, GamePlay.vals_nil, Finset.union_empty]
+      exact hx))
+  have hxvals : x ∈ GamePlay.vals q' :=
+    GamePlay.vals_mono_of_prefix hpre hxqr
+  rcases hvals (Finset.mem_coe.mpr hxvals) with hxpre | hxH'
+  · have hgt := mem_round_gt_prefix hq' hpre hx
+    exact absurd (hgt x (Finset.mem_coe.mpr hxpre)) (lt_irrefl x)
+  · exact hxH'
+
+/-- Strategy combination across one Architect move (the move step's
+combination, Architect branch): if, for every reply round `r` the
+Architect's move prescribes at `q`, there is a strategy winning from
+`q ++ [r]` onward (on plays whose values beyond the round lie in the
+per-reply reservoir `R r`), then the strategies combine into one
+winning from `q`: play the Architect's move at `q`, then follow the
+local strategy for the reply actually played. The factorization
+hypothesis says every good play from `q` takes the Architect's move
+next (the game is ongoing at `q` and it is the Architect's turn); the
+bridge hypothesis turns a play's reservoir condition into the local
+one (in the move step it is the round-tail lemma). -/
+theorem combine_one_move_architect
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {q : GamePlay} {σ : ArchitectStrategy}
+    {H' : Set ℕ} {R : GameRound → Set ℕ}
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ q', Good q' → q <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hbridge : ∀ q', Good q' → ∀ r, (r.movesArch, r.d) = σ q →
+      q ++ [r] <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ R r)
+    (hlocal : ∀ q' r, Good q' → q ++ [r] <+: q' → (r.movesArch, r.d) = σ q →
+      (r.Δ : Set ℕ) ⊆ H' →
+      ∃ σr : ArchitectStrategy, ∀ q'', Good q'' → q ++ [r] <+: q'' →
+        (GamePlay.vals q'' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ R r →
+        GamePlay.FollowsFrom σr (q ++ [r]) q'' → outcome q'' = 1) :
+    ∃ σ' : ArchitectStrategy, ∀ q', Good q' → q <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      GamePlay.FollowsFrom σ' q q' → outcome q' = 1 := by
+  classical
+  -- Rephrase the local hypothesis so `choose` gives a plain family of
+  -- strategies, defined on all reply rounds.
+  have hlocal' : ∀ r : GameRound, ∃ σr : ArchitectStrategy,
+      ((r.movesArch, r.d) = σ q → (r.Δ : Set ℕ) ⊆ H' →
+        (∃ q', Good q' ∧ q ++ [r] <+: q') →
+        ∀ q'', Good q'' → q ++ [r] <+: q'' →
+          (GamePlay.vals q'' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ R r →
+          GamePlay.FollowsFrom σr (q ++ [r]) q'' → outcome q'' = 1) := by
+    intro r
+    by_cases hex : ∃ q', Good q' ∧ q ++ [r] <+: q' ∧ (r.movesArch, r.d) = σ q ∧
+        (r.Δ : Set ℕ) ⊆ H'
+    · obtain ⟨q', hG', hpre', hmove', hsub'⟩ := hex
+      obtain ⟨σr, hσr⟩ := hlocal q' r hG' hpre' hmove' hsub'
+      exact ⟨σr, fun _ _ _ => hσr⟩
+    · exact ⟨fun _ => (false, 0), fun hmove hsub hex' q'' hG'' hpre'' _ _ => by
+        exact absurd ⟨q'', hG'', hpre'', hmove, hsub⟩ hex⟩
+  choose σs hσs using hlocal'
+  -- Uniqueness of the reply round factoring a play.
+  have huniq : ∀ {x : GamePlay} {r₁ r₂ : GameRound},
+      q ++ [r₁] <+: x → q ++ [r₂] <+: x → r₁ = r₂ := by
+    intro x r₁ r₂ h₁ h₂
+    rcases isPrefix_total_gen h₁ h₂ with h | h
+    · have hlen : (q ++ [r₁]).length = (q ++ [r₂]).length := by simp
+      have heq := List.IsPrefix.eq_of_length h hlen
+      have happ := List.append_cancel_left heq
+      exact by simpa using happ
+    · have hlen : (q ++ [r₂]).length = (q ++ [r₁]).length := by simp
+      have heq := List.IsPrefix.eq_of_length h hlen
+      have happ := List.append_cancel_left heq
+      exact (by simpa using happ : r₂ = r₁).symm
+  refine ⟨fun x => if h : ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: x
+      then σs (Classical.choose h) x else σ q, fun q' hG' hpq hvals hfol => ?_⟩
+  obtain ⟨r, hmove, hpre⟩ := hfactor q' hG' hpq hvals
+  have hsubΔ : (r.Δ : Set ℕ) ⊆ H' :=
+    reply_Δ_subset_of_vals (hGoodHBig q' hG') hpre hvals
+  have hex' : ∃ q'', Good q'' ∧ q ++ [r] <+: q'' := ⟨q', hG', hpre⟩
+  have hσr := hσs r hmove hsubΔ hex'
+  -- The combined strategy agrees with the local one past the reply round.
+  have hσx : ∀ x, q ++ [r] <+: x →
+      (if h : ∃ r', (r'.movesArch, r'.d) = σ q ∧ q ++ [r'] <+: x
+        then σs (Classical.choose h) x else σ q) = σs r x := by
+    intro x hx
+    have hpos : ∃ r', (r'.movesArch, r'.d) = σ q ∧ q ++ [r'] <+: x :=
+      ⟨r, hmove, hx⟩
+    rw [dif_pos hpos]
+    have hspec := Classical.choose_spec hpos
+    have hch : Classical.choose hpos = r := huniq hspec.2 hx
+    rw [hch]
+  have hfol_s : GamePlay.FollowsFrom (σs r) (q ++ [r]) q' := by
+    intro i hi hqi
+    have hpre_i : q ++ [r] <+: q'.take i :=
+      isPrefix_take_of_le hpre hqi (Nat.le_of_lt hi)
+    have hpi : q.length ≤ i := by
+      have hplen : q.length ≤ (q ++ [r]).length := by simp
+      exact le_trans hplen hqi
+    have hσ : (fun x => if h : ∃ r', (r'.movesArch, r'.d) = σ q ∧ q ++ [r'] <+: x
+        then σs (Classical.choose h) x else σ q) (q'.take i)
+        = σs r (q'.take i) := hσx (q'.take i) hpre_i
+    exact (hfol i hi hpi).trans hσ
+  exact hσr q' hG' hpre (hbridge q' hG' r hmove hpre hvals) hfol_s
+
+/-- Strategy combination across one Architect move (Builder branch):
+if the Builder wins from every reply round `r` the Architect's move
+prescribes at `q`, the Builder wins from `q` — a good play from `q`
+takes some reply round (`hfactor`), and the local Builder win at that
+round gives colour `0`. No strategy is combined here; the argument is
+the factorization plus the bridge. -/
+theorem combine_one_move_builder
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {q : GamePlay} {σ : ArchitectStrategy}
+    {H' : Set ℕ} {R : GameRound → Set ℕ}
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ q', Good q' → q <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hbridge : ∀ q', Good q' → ∀ r, (r.movesArch, r.d) = σ q →
+      q ++ [r] <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ R r)
+    (hlocal : ∀ q' r, Good q' → q ++ [r] <+: q' → (r.movesArch, r.d) = σ q →
+      (r.Δ : Set ℕ) ⊆ H' →
+      ∀ q'', Good q'' → q ++ [r] <+: q'' →
+        (GamePlay.vals q'' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ R r →
+        outcome q'' = 0) :
+    ∀ q', Good q' → q <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      outcome q' = 0 := by
+  intro q' hG' hpq hvals
+  obtain ⟨r, hmove, hpre⟩ := hfactor q' hG' hpq hvals
+  have hsubΔ : (r.Δ : Set ℕ) ⊆ H' :=
+    reply_Δ_subset_of_vals (hGoodHBig q' hG') hpre hvals
+  exact hlocal q' r hG' hpre hmove hsubΔ q' hG' hpre
+    (hbridge q' hG' r hmove hpre hvals)
+
+/-- The move step of the position induction (the per-move assembly at
+an Architect-turn position): if the Architect is to move `d` at `q`,
+and every reply round `r` (the Architect's move, writing a label of
+cardinality `d + 1`) is determined on some infinite sub-reservoir of
+any infinite reservoir, then `q` itself is determined on one infinite
+`H' ⊆ K`: align the per-reply reservoirs on one diagonal `D`
+(`diagonal_alignment` over the block of `(d+1)`-sets), colour each
+reply label by its winner on the tail of `D` beyond its max, and apply
+thin Nash–Williams inside `D` (`nashWilliams_of_openRamsey`) for one
+uniform winner, then combine (`combine_one_move_architect` /
+`combine_one_move_builder`). The `gstar` hypothesis is the production
+function's input: in good plays, the `gSucc` bit of the reply round is
+a function of its label `Δ` (it is computed from the game state, not
+freely chosen), so the reply round is identified by its label. The
+factorization hypothesis says every good play from `q` takes the
+Architect's move next (the game is ongoing at `q` and it is the
+Architect's turn). -/
+theorem determinedAt_of_move_step
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {σ : ArchitectStrategy} {q : GamePlay} (hd : (σ q).1 = true)
+    {K : Set ℕ} (hK : K.Infinite)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ R : Set ℕ, ∀ q', Good q' → q <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ R →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hgSucc : ∃ gstar : Finset ℕ → Bool, ∀ q' r, Good q' → q ++ [r] <+: q' →
+      (r.movesArch, r.d) = σ q → r.gSucc = gstar r.Δ)
+    (hlocal : ∀ r : GameRound, (r.movesArch, r.d) = σ q → ∀ R : Set ℕ,
+      R ⊆ K → R.Infinite →
+      ∃ R' : Set ℕ, R' ⊆ R ∧ R'.Infinite ∧
+        DeterminedAt (outcome := outcome) (Good := Good) (q ++ [r]) R') :
+    ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      DeterminedAt (outcome := outcome) (Good := Good) q H' := by
+  classical
+  obtain ⟨gstar, hgstar⟩ := hgSucc
+  -- The move the Architect makes at `q`.
+  set d := (σ q).2 with hd_def
+  have hσq : σ q = (true, d) := Prod.ext_iff.mpr ⟨hd, rfl⟩
+  -- (1) Align the per-reply reservoirs on one diagonal `D ⊆ K`.
+  obtain ⟨D, hDK, hDinf, hdet⟩ :=
+    diagonal_alignment (Y := {Δ : Finset ℕ | Δ.card = d + 1})
+      (Det := fun Δ R => ∀ h : Δ.card = d + 1,
+        DeterminedAt (outcome := outcome) (Good := Good)
+          (q ++ [replyRound d (gstar Δ) Δ h]) R)
+      hK
+      (fun u R R' h hsub _ h' => determinedAt_mono (h h') hsub)
+      (by
+        intro u hu R hRK hRinf
+        obtain ⟨R', hsub, hinf, hdet⟩ :=
+          hlocal (replyRound d (gstar u) u hu)
+            (by rw [replyRound_movesArch, replyRound_d, ← hσq]) R hRK hRinf
+        refine ⟨R', hsub, hinf, fun h' => ?_⟩
+        rw [replyRound_eq_of_card d (gstar u) u h' hu]
+        exact hdet)
+  -- (2) Colour each reply label by its winner on the tail of `D`.
+  let χ' : Finset ℕ → Fin 2 := fun Δ =>
+    if (∃ h : Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q', Good q' →
+        q ++ [replyRound d (gstar Δ) Δ h] <+: q' →
+        (GamePlay.vals q' : Set ℕ) ⊆
+          (GamePlay.vals (q ++ [replyRound d (gstar Δ) Δ h]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (Δ.sup id)) →
+        GamePlay.FollowsFrom σr (q ++ [replyRound d (gstar Δ) Δ h]) q' →
+        outcome q' = 1) then 1 else 0
+  have hχ'def : ∀ Δ : Finset ℕ, χ' Δ =
+      (if (∃ h : Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q', Good q' →
+        q ++ [replyRound d (gstar Δ) Δ h] <+: q' →
+        (GamePlay.vals q' : Set ℕ) ⊆
+          (GamePlay.vals (q ++ [replyRound d (gstar Δ) Δ h]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (Δ.sup id)) →
+        GamePlay.FollowsFrom σr (q ++ [replyRound d (gstar Δ) Δ h]) q' →
+        outcome q' = 1) then (1 : Fin 2) else 0) :=
+    fun Δ => rfl
+  have hχ1 : ∀ Δ : Finset ℕ,
+      (∃ h : Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q', Good q' →
+        q ++ [replyRound d (gstar Δ) Δ h] <+: q' →
+        (GamePlay.vals q' : Set ℕ) ⊆
+          (GamePlay.vals (q ++ [replyRound d (gstar Δ) Δ h]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (Δ.sup id)) →
+        GamePlay.FollowsFrom σr (q ++ [replyRound d (gstar Δ) Δ h]) q' →
+        outcome q' = 1) → χ' Δ = 1 := by
+    intro Δ hA
+    rw [hχ'def Δ, if_pos hA]
+  have hχ0 : ∀ Δ : Finset ℕ,
+      ¬(∃ h : Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q', Good q' →
+        q ++ [replyRound d (gstar Δ) Δ h] <+: q' →
+        (GamePlay.vals q' : Set ℕ) ⊆
+          (GamePlay.vals (q ++ [replyRound d (gstar Δ) Δ h]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (Δ.sup id)) →
+        GamePlay.FollowsFrom σr (q ++ [replyRound d (gstar Δ) Δ h]) q' →
+        outcome q' = 1) → χ' Δ = 0 := by
+    intro Δ hA
+    rw [hχ'def Δ, if_neg hA]
+  -- The block of reply labels (uniform cardinality `d + 1`).
+  have hY : Block {Δ : Finset ℕ | Δ.card = d + 1} :=
+    block_of_uniform_card (fun s hs => hs)
+  -- (3) Thin Nash–Williams inside `D` gives a uniform winner on `H' ⊆ D`.
+  obtain ⟨H', hH'D, hH'inf, c, hc⟩ :=
+    nashWilliams_of_openRamsey hY hDinf (hOR D hDinf) (χ := χ')
+  -- The bridge: a play's reservoir condition turns into the local
+  -- tail condition (round-tail lemma, since `H' ⊆ D`).
+  have hbridge : ∀ q', Good q' → ∀ r, (r.movesArch, r.d) = σ q →
+      q ++ [r] <+: q' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ H' →
+      (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪
+        (D ∩ Set.Ioi (r.Δ.sup id)) := by
+    intro q' hG' r _hmove hpre hvals
+    have hsubD : (GamePlay.vals q' : Set ℕ) ⊆
+        (GamePlay.vals (q ++ [r]) : Set ℕ) ∪ D := by
+      intro x hx
+      rcases hvals hx with hxpre | hxH'
+      · exact Or.inl (Finset.mem_coe.mpr (GamePlay.vals_mono_of_prefix
+          (⟨[r], rfl⟩ : q <+: q ++ [r]) (Finset.mem_coe.mp hxpre)))
+      · exact Or.inr (hH'D hxH')
+    exact vals_subset_round_union_tail (hGoodHBig q' hG') hpre hsubD
+  refine ⟨H', Set.Subset.trans hH'D hDK, hH'inf, ?_⟩
+  by_cases hc1 : c = 1
+  · -- Uniform Architect winner: combine the local strategies.
+    left
+    have hlocal' : ∀ q' r, Good q' → q ++ [r] <+: q' → (r.movesArch, r.d) = σ q →
+        (r.Δ : Set ℕ) ⊆ H' →
+        ∃ σr : ArchitectStrategy, ∀ q'', Good q'' → q ++ [r] <+: q'' →
+          (GamePlay.vals q'' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (r.Δ.sup id)) →
+          GamePlay.FollowsFrom σr (q ++ [r]) q'' → outcome q'' = 1 := by
+      intro q' r hG' hpre hmove hsub
+      have hmove' : (r.movesArch, r.d) = (true, d) := hmove.trans hσq
+      have hcard : r.Δ.card = d + 1 := by
+        have h1 : r.movesArch = true := congrArg Prod.fst hmove'
+        have h2 : r.d = d := congrArg Prod.snd hmove'
+        rw [r.hcard, h1, h2, prescribedCard_arch]
+      have hΔY : r.Δ ∈ ({Δ : Finset ℕ | Δ.card = d + 1} : Set (Finset ℕ)) :=
+        hcard
+      have hχ : χ' r.Δ = 1 := by rw [hc r.Δ hΔY hsub, hc1]
+      have hcond : ∃ h : r.Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q'',
+          Good q'' →
+          q ++ [replyRound d (gstar r.Δ) r.Δ h] <+: q'' →
+          (GamePlay.vals q'' : Set ℕ) ⊆
+            (GamePlay.vals (q ++ [replyRound d (gstar r.Δ) r.Δ h]) : Set ℕ) ∪
+              (D ∩ Set.Ioi (r.Δ.sup id)) →
+          GamePlay.FollowsFrom σr (q ++ [replyRound d (gstar r.Δ) r.Δ h]) q'' →
+          outcome q'' = 1 := by
+        by_contra hcon
+        have h0 := hχ0 r.Δ hcon
+        rw [h0] at hχ
+        exact absurd hχ (by decide)
+      obtain ⟨h, σr, hσr⟩ := hcond
+      -- Identify the played round with the reply round (`gstar`).
+      have hg : r.gSucc = gstar r.Δ := hgstar q' r hG' hpre hmove
+      have hreq : r = replyRound d (gstar r.Δ) r.Δ h := by
+        apply GameRound.eq_of_fields
+        · rw [replyRound_movesArch]; exact congrArg Prod.fst hmove'
+        · rw [replyRound_d]; exact congrArg Prod.snd hmove'
+        · rw [replyRound_gSucc]; exact hg
+        · rw [replyRound_Δ]
+      refine ⟨σr, fun q'' hG'' hpre'' hvals'' hfol'' => ?_⟩
+      rw [← hreq] at hσr
+      exact hσr q'' hG'' hpre'' hvals'' hfol''
+    obtain ⟨σ', hσ'⟩ :=
+      combine_one_move_architect hGoodHBig (hfactor H') hbridge hlocal'
+    exact ⟨σ', fun q' hG' hpq hvals hfol => hσ' q' hG' hpq hvals hfol⟩
+  · -- Uniform Builder winner: the Architect disjunct at any reply
+    -- label inside `H'` would force its colour (hence `c`) to be `1`.
+    right
+    have hc0 : c = 0 := by
+      have h : ∀ x : Fin 2, x ≠ 1 → x = 0 := by decide
+      exact h c hc1
+    have hlocal' : ∀ q' r, Good q' → q ++ [r] <+: q' → (r.movesArch, r.d) = σ q →
+        (r.Δ : Set ℕ) ⊆ H' →
+        ∀ q'', Good q'' → q ++ [r] <+: q'' →
+          (GamePlay.vals q'' : Set ℕ) ⊆ (GamePlay.vals (q ++ [r]) : Set ℕ) ∪
+            (D ∩ Set.Ioi (r.Δ.sup id)) →
+          outcome q'' = 0 := by
+      intro q' r hG' hpre hmove hsub q'' hG'' hpre'' hvals''
+      have hmove' : (r.movesArch, r.d) = (true, d) := hmove.trans hσq
+      have hcard : r.Δ.card = d + 1 := by
+        have h1 : r.movesArch = true := congrArg Prod.fst hmove'
+        have h2 : r.d = d := congrArg Prod.snd hmove'
+        rw [r.hcard, h1, h2, prescribedCard_arch]
+      have hΔY : r.Δ ∈ ({Δ : Finset ℕ | Δ.card = d + 1} : Set (Finset ℕ)) :=
+        hcard
+      have hne : r.Δ.Nonempty :=
+        Finset.card_pos.mp (by rw [hcard]; exact Nat.zero_lt_succ _)
+      have hΔD : (r.Δ : Set ℕ) ⊆ D := Set.Subset.trans hsub hH'D
+      obtain hA | hB := hdet r.Δ hΔY hne hΔD hcard
+      · -- The Architect disjunct at this label contradicts colour `0`.
+        exfalso
+        have hχ : χ' r.Δ = 0 := by rw [hc r.Δ hΔY hsub, hc0]
+        have hcond : ∃ h : r.Δ.card = d + 1, ∃ σr : ArchitectStrategy, ∀ q''',
+            Good q''' →
+            q ++ [replyRound d (gstar r.Δ) r.Δ h] <+: q''' →
+            (GamePlay.vals q''' : Set ℕ) ⊆
+              (GamePlay.vals (q ++ [replyRound d (gstar r.Δ) r.Δ h]) : Set ℕ) ∪
+                (D ∩ Set.Ioi (r.Δ.sup id)) →
+            GamePlay.FollowsFrom σr
+              (q ++ [replyRound d (gstar r.Δ) r.Δ h]) q''' →
+            outcome q''' = 1 := ⟨hcard, hA⟩
+        rw [hχ'def r.Δ, if_pos hcond] at hχ
+        exact absurd hχ (by decide)
+      · -- The Builder disjunct, transported to the played round.
+        have hg : r.gSucc = gstar r.Δ := hgstar q' r hG' hpre hmove
+        have hreq : r = replyRound d (gstar r.Δ) r.Δ hcard := by
+          apply GameRound.eq_of_fields
+          · rw [replyRound_movesArch]; exact congrArg Prod.fst hmove'
+          · rw [replyRound_d]; exact congrArg Prod.snd hmove'
+          · rw [replyRound_gSucc]; exact hg
+          · rw [replyRound_Δ]
+        rw [← hreq] at hB
+        exact hB q'' hG'' hpre'' hvals''
+    exact combine_one_move_builder hGoodHBig (hfactor H') hbridge hlocal'
+
+end MoveStep
+
+section PositionInductionAssembly
+
+/-- A successor position in the position induction: from `p`, pass one
+Architect move — a decision set `s` of `p` (the Builder values up to
+the next Architect move), the reply round `r` the Architect's move
+prescribes at `extendSilent p s`, and a decision set `t` of the reply
+position — to the next decision point `extendSilent (extendSilent p s
+++ [r]) t`. The induction hypothesis is consumed exactly at these
+positions: they are where `determinedAt_of_locally_determined`'s
+`hshrink` needs determination, one move below `p`. The production
+function (not yet built) must supply a well-founded order in which
+every such successor is below `p` — the measure comes from `totalPhi`
+of the trees the play produces, which decreases at every real move
+(the silent extension itself does not change the trees, so the
+successor is stated across the move, not at the silent extension). -/
+def InductionSuccessor (σ : ArchitectStrategy) (p q : GamePlay) : Prop :=
+  ∃ s ∈ DecisionSet σ p,
+    ∃ r : GameRound, (r.movesArch, r.d) = σ (extendSilent p s) ∧
+      ∃ t ∈ DecisionSet σ (extendSilent p s ++ [r]),
+        q = extendSilent (extendSilent p s ++ [r]) t
+
+/-- The position induction, in abstract form (the dichotomy theorem's
+induction, thesis § "A Ramsey Dichotomy"): every position `p` is
+determined on some infinite `H' ⊆ K`, by well-founded induction on the
+successor relation. At a position where the Architect already moves,
+the move step applies directly; otherwise the per-position assembly
+(`determinedAt_of_locally_determined`) applies, with its `hshrink`
+discharged by the move step at each decision point, whose local
+determinations come from the assembly at the reply position and the
+induction hypothesis at the reply's decision successors. The
+hypotheses are the game-structure inputs the production function must
+discharge: every good play factors through a decision set (`hfactor`),
+takes the Architect's move next at an Architect-turn position
+(`hfactor_move`), has its reply `gSucc` bit determined by the label
+(`hgSucc`), and the Architect does not move twice in a row
+(`hσ_after_arch`); the well-founded order (`lt`, `hsucc`) is the
+measure the production function supplies. -/
+theorem determinedAt_of_position_induction
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {σ : ArchitectStrategy}
+    (lt : GamePlay → GamePlay → Prop) (hwf : WellFounded lt)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hblock : ∀ p, Block (DecisionSet σ p))
+    (hfactor : ∀ p K, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals p : Set ℕ) ∪ K → p <+: q →
+      ∃ s ∈ DecisionSet σ p, extendSilent p s <+: q)
+    (hfactor_move : ∀ q, (σ q).1 = true → ∀ R : Set ℕ, ∀ q', Good q' →
+      q <+: q' → (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ R →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hgSucc : ∀ q, (σ q).1 = true →
+      ∃ gstar : Finset ℕ → Bool, ∀ q' r, Good q' → q ++ [r] <+: q' →
+        (r.movesArch, r.d) = σ q → r.gSucc = gstar r.Δ)
+    (hσ_after_arch : ∀ q r, r.movesArch = true → (σ (q ++ [r])).1 = false)
+    (hsucc : ∀ p q, InductionSuccessor σ p q → lt q p) :
+    ∀ p K, K.Infinite → ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+  have key : ∀ p, (∀ q, lt q p → ∀ K, K.Infinite →
+        ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+          DeterminedAt (outcome := outcome) (Good := Good) q H') →
+      ∀ K, K.Infinite → ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+        DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+    intro p ih K hK
+    -- Determination at a reply position, from the induction hypothesis
+    -- at its decision successors (the move step's `hlocal` input).
+    have hlocal_of_ih : ∀ q₀ : GamePlay, (σ q₀).1 = true →
+        (∀ r : GameRound, (r.movesArch, r.d) = σ q₀ →
+          ∀ t ∈ DecisionSet σ (q₀ ++ [r]),
+            lt (extendSilent (q₀ ++ [r]) t) p) →
+        ∀ r : GameRound, (r.movesArch, r.d) = σ q₀ → ∀ R₀ : Set ℕ,
+          R₀ ⊆ K → R₀.Infinite →
+          ∃ R'' : Set ℕ, R'' ⊆ R₀ ∧ R''.Infinite ∧
+            DeterminedAt (outcome := outcome) (Good := Good) (q₀ ++ [r]) R'' := by
+      intro q₀ hd₀ hsucc₀ r hmove R₀ hR₀sub hR₀inf
+      refine determinedAt_of_locally_determined (outcome := outcome) (Good := Good)
+        (p := q₀ ++ [r]) (Y := DecisionSet σ (q₀ ++ [r])) (K := R₀)
+        (hblock (q₀ ++ [r])) ?_ hR₀inf hOR hGoodHBig (hfactor (q₀ ++ [r]) R₀) ?_
+      · -- Decision sets above a reply position are nonempty: after an
+        -- Architect-move round it is the Builder's turn.
+        intro s hs
+        by_contra hs0
+        rw [Finset.not_nonempty_iff_eq_empty] at hs0
+        subst hs0
+        have hrarch : r.movesArch = true :=
+          (congrArg Prod.fst hmove).trans hd₀
+        have hσr : (σ (q₀ ++ [r])).1 = false := hσ_after_arch q₀ r hrarch
+        have h1 := hs.1
+        rw [extendSilent_empty, hσr] at h1
+        exact Bool.false_ne_true h1
+      · -- The induction hypothesis at the reply's decision successors.
+        intro s hs R₁ hR₁sub hR₁inf
+        have hlt : lt (extendSilent (q₀ ++ [r]) s) p := hsucc₀ r hmove s hs
+        exact ih _ hlt R₁ hR₁inf
+    by_cases hp : (σ p).1 = true
+    · -- The Architect already moves at `p`: the move step directly.
+      have hEmpty : (∅ : Finset ℕ) ∈ DecisionSet σ p := by
+        refine ⟨?_, ?_⟩
+        · rw [extendSilent_empty]; exact hp
+        · intro u hu hne
+          exact absurd (Finset.eq_empty_iff_forall_notMem.mpr
+            (fun x hx => (Finset.notMem_empty x) (hu.1 hx))) hne
+      refine determinedAt_of_move_step hp hK hOR hGoodHBig
+        (hfactor_move p hp) (hgSucc p hp) ?_
+      intro r hmove R hRK hRinf
+      exact hlocal_of_ih p hp
+        (fun r' hmove' t ht => hsucc p _
+          ⟨∅, hEmpty, r', by rw [extendSilent_empty]; exact hmove', t,
+            by rw [extendSilent_empty]; exact ht, by rw [extendSilent_empty]⟩)
+        r hmove R hRK hRinf
+    · -- Otherwise the per-position assembly applies, with `hshrink`
+      -- discharged by the move step at each decision point.
+      have hpfalse : (σ p).1 = false := by
+        cases h1 : (σ p).1 with
+        | false => rfl
+        | true => exact absurd h1 hp
+      refine determinedAt_of_locally_determined (outcome := outcome) (Good := Good)
+        (p := p) (Y := DecisionSet σ p) (K := K)
+        (hblock p) ?_ hK hOR hGoodHBig (hfactor p K) ?_
+      · -- Decision sets above `p` are nonempty: `σ` does not move at `p`.
+        intro s hs
+        by_contra hs0
+        rw [Finset.not_nonempty_iff_eq_empty] at hs0
+        subst hs0
+        have h1 := hs.1
+        rw [extendSilent_empty, hpfalse] at h1
+        exact Bool.false_ne_true h1
+      · intro s hs R hRK hRinf
+        have hd₀ : (σ (extendSilent p s)).1 = true := hs.1
+        refine determinedAt_of_move_step hd₀ hRinf hOR hGoodHBig
+          (hfactor_move (extendSilent p s) hd₀)
+          (hgSucc (extendSilent p s) hd₀) ?_
+        intro r hmove R₀ hR₀sub hR₀inf
+        exact hlocal_of_ih (extendSilent p s) hd₀
+          (fun r' hmove' t ht => hsucc p _
+            ⟨s, hs, r', hmove', t, ht, rfl⟩)
+          r hmove R₀ (Set.Subset.trans hR₀sub hRK) hR₀inf
+  intro p
+  exact hwf.induction p key
+
+end PositionInductionAssembly
 
 end Erdos592
