@@ -5613,7 +5613,45 @@ per-tree disjoint-offset variant fails too: disjoint intervals allow
 at most one leaf round, while the round accounting needs at least
 two. What (C) must therefore change: the leaf-value assignment itself
 (disjoint, interleaved value sets plus gaps between blocks) and the
-focus/leaf pattern alignment — see `PROGRESS.md`. -/
+focus/leaf pattern alignment — see `PROGRESS.md`.
+
+(C) DESIGN (2026-12-07 16:xx round, "先算数" — analysis + exact
+simulation, not yet in Lean): the three 15:xx conditions are
+NECESSARY BUT NOT SUFFICIENT. The binding constraint is the ROOM
+CEILING, which they do not touch. `roomCounts` ties each leaf count
+to its table bound (`L_{j+1} = S_{j+1} + s_{j+1} + 2`), so the room
+inequality `bound + s + 1 < L_{j+1}` collapses to `bound ≤ S_{j+1}`
+— the PER-TREE running sum — while the shared bound grows ~3x
+faster (three trees stepping in parallel, one step each per round:
+leaf values must strictly increase in global order, so the bound
+after `t` total steps is `≈ O + t`, but `S` grows `≈ 1` per round).
+No choice of `(B, ss)` fixes this: the slack `s` cancels out of
+the room inequality. (C) therefore needs a FOURTH condition, the
+decoupling: table bounds held at `0` (the old triple already had
+`ss = 0` everywhere) while leaf counts grow FASTER than 3x per
+group, from a NEW count construction (not `roomCounts`). With `s = 0`
+a focus step raises the bound by exactly `1`, and with the
+closed-form interleaved values `v = O + (global step index)`
+(`O = 1` is forced by round-1 room: `O + k < L₀⁽ᵏ⁾ = k + 2`) the
+bound after global step `i` is exactly `O + i` from the first leaf
+step on, so room at a focus step of global index `i` is exactly
+`O + i < C`. Freshness is then automatic (consecutive leaf steps
+differ in index by `1 + f`, `f` = focus steps between them), values
+are disjoint across trees (`v ≡ 1 + k (mod 3)`), and gaps are `3`
+within a group, `6` across a group boundary. CONCRETE SCHEME
+(verified by exact round-by-round simulation, script
+`~/workspace/goals/erdos592-three-summand-campaign/hidden_files/c_tree_design_20261207.py`,
+params in `c_tree_params_20261207.json`): pairing S1, margin 0,
+`T = 681` rounds; leaf counts tree 0 `[7, 671]`, tree 1
+`[39, 127, 511]`, tree 2 `[7, 31, 127, 511]` (totals `681` each);
+boundary rounds `{10, 42, 170}`, each attained by exactly two
+trees (3 balanced rounds, 676 leaf rounds, rounds 1–2 all-focus);
+`2031` leaf steps, values `7 … 2043`. The simulation checks room
+at every focus step and freshness at every leaf step exactly, and
+the chain reaches the complete state. NEXT: formalise the (C)
+family — new count construction + interleaved leaf lists + zero-bound
+tab — and re-prove `MemW` / `Blk` / `WLT` / `GoodPair` / room /
+tab-spec for it; the old `schedTriple` definitions stay untouched. -/
 
 /-- A fixed-table leaf step on a tree other than `0` carries tree `0`'s
 stuckness forward: the shared bound only grows, tree `0`'s build and
