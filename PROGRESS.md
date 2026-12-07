@@ -15,7 +15,7 @@
   - **技术备注（本轮新坑）**：`h∅` 不是合法标识符（∅ 不能进名字）——改 `hEmpty`；`congrArg Prod.fst h` 的类型是 `Prod.fst (a, b) = …`（不自动约化为 `a = …`），`rw` 找不到模式——改 `.trans` 或带类型标注的 `have`（定义等式可过）；`Finset.subset_empty_iff` 与 `Finset.eq_empty_of_subset_empty` 在此 Mathlib 钉死版皆不存在——空集判定用 `Finset.eq_empty_iff_forall_notMem`；`List.cons.injEq` 不存在——单元素列表相等用 `by simpa using`；`decide` 证 `¬c = 1 → c = 0`（`c : Fin 2` 自由变元）须先把全称封闭（`∀ x : Fin 2, x ≠ 1 → x = 0` 再 `decide`）。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：生产函数（对局→树）——度量（`totalPhi` 的良基序）、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：生产函数（对局→树）的设计为下一攻方向——先定 replay 的状态型与单步函数，或先以抽象接口把度量＋博弈结构假设逐个兑现；(3) (C) 等裁定。
-- **PC 验证（待复验）**：
+- **PC 验证（已送达＋已合并，build／审计／推送被拦下，待裁定）**：bundle（647,724 字节）scp 至备用机 `E:\leanwork\bundles\e592x.bundle`（耗时 267 s）；机上 `git fetch`＋`merge --ff-only` 自 `d8658fd` 快进至 **`e539782`**（含上轮 PROGRESS 提交 `3d1a39b`），输出核实。但机上后续步骤（`lake build`＋`lake env lean Audit.lean`＋推送）**未执行**：`git fetch`／`merge` 的返回被系统执行风险检查标记，按安全规则不得自行例外继续在备用机上执行 build／审计，也不得绕过“验完再推”改走 VM 回落推送——须 Lewis／主 Muse 明确放行后，下一班再在备用机上补跑 build＋审计、全绿后推送。本轮 VM 验证已完整（全量 build 全绿＋审计 1387 条 0 sorryAx），代码提交 `e539782` 暂留本地与备用机，未推送 GitHub。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。
 
 ## 当前状态（2026-12-08 01:xx 轮，(R-dich) 第九步：逐点判定引理的库形式已证，VM 全绿，备用机复验通过已推送）
 
