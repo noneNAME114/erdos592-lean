@@ -27,6 +27,16 @@ combinatorial core that the induction consumes:
   sequence of infinite sets (the `H = {h₀, h₁, …}` of the dichotomy
   proof, where `hₘ` is the `m`-th element of `Hₘ`): the diagonal set
   is infinite and its `n`-tail lies in `Hₙ`.
+* `silentRound` / `extendSilent` / `DecisionSet` / `pairGameBlock`:
+  the pair game (section `PairGame`, 2026-12-07 20:xx round) — a
+  position is a finite play (`GamePlay`); the Builder's move between
+  two Architect decisions is a silent extension by one fresh value
+  per round (`extendSilent`, positions monotone in initial segments);
+  the decision sets (`DecisionSet`: the finite value sets carrying a
+  position to the first point at which `σ` moves again) form a block
+  (`pairGameBlock`), and thin Nash–Williams applied to it is the
+  dichotomy's Ramsey step (`pairGame_dichotomy`, conditional on
+  `OpenRamsey`).
 
 Two design records (so no later round takes a wrong shortcut):
 
@@ -43,20 +53,27 @@ Two design records (so no later round takes a wrong shortcut):
 * The block lemma for the game — for a fixed Architect-turn position
   `P` and Architect move `M`, the set `{s | P ⌢ M ⌢ s is a position
   and the next move is the Architect}` is a block — is the interface
-  between the game and Nash–Williams. It cannot be stated yet: the
-  pair game (positions, turns, `⌢`) does not exist in Lean; the
-  three-tree iteration (`ThreeIterState`) is the simultaneous-game
-  machinery, not the pair game. Stating and proving the block lemma
-  belongs to the round that builds the pair game.
+  between the game and Nash–Williams. DONE (2026-12-07 20:xx round,
+  section `PairGame`): positions are finite plays (`GamePlay`),
+  `P ⌢ M ⌢ s` is the silent extension `extendSilent p s` (one silent
+  round per Builder value, in increasing order), and the decision sets
+  (`DecisionSet`) form a block (`pairGameBlock`) by minimality — a
+  proper initial segment of a decision set would already be a position
+  at which `σ` moves. The three-tree iteration (`ThreeIterState`)
+  remains the simultaneous-game machinery, not the pair game.
 
 Next steps for (R-dich): prove `NashWilliams` — the front route is
 done (`nashWilliams_of_front`) and the open route now reduces thin
 `NashWilliams` to the Galvin–Prikry theorem (`nashWilliams_of_openRamsey`,
 section `OpenRamsey`), so the remaining hard core is `OpenRamsey`
-itself (or, equivalently, front refinement); then the position
-induction (the dichotomy theorem itself, on the pair game); then the
-finite-cover corollary (refine a winning `σ` to a single class); then
-discharge the assembly's `hDich` together with the Builder branch
+itself (or, equivalently, front refinement); the pair game and its
+block lemma are done (section `PairGame`), and the dichotomy's Ramsey
+step is done in interface form (`pairGame_dichotomy`: thin
+Nash–Williams on the decision block, conditional on `OpenRamsey`);
+what remains is the decision-set colouring `χ'` from `χ` (it needs the
+pair-game-to-tree production function, not yet built), the
+finite-cover corollary (refine a winning `σ` to a single class), and
+discharging the assembly's `hDich` together with the Builder branch
 (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
@@ -108,6 +125,7 @@ import Mathlib.Order.Interval.Set.LinearOrder
 import Mathlib.Order.Lattice.Nat
 import Mathlib.Order.Monotone.Basic
 import Mathlib.Order.WellFoundedSet
+import Erdos592.Assembly
 
 open Classical
 
@@ -1051,5 +1069,206 @@ theorem nashWilliams_of_openRamsey {B : Set (Finset ℕ)} (hB : Block B)
     · exact h
 
 end OpenRamsey
+
+section PairGame
+
+/-- Sorting a finite set by deleting its minimum: the increasing
+enumeration of `s` starts with `s.min'` and continues with the
+increasing enumeration of the remainder. This is the induction step for
+all the sorted-list lemmas below (`Finset.sort_insert` does the work). -/
+theorem sort_insert_min' {s : Finset ℕ} (hs : s.Nonempty) :
+    (s.sort (· ≤ ·)) = s.min' hs :: (s.erase (s.min' hs)).sort (· ≤ ·) := by
+  have h1 : ∀ b ∈ s.erase (s.min' hs), s.min' hs ≤ b :=
+    fun b hb => Finset.min'_le s b (Finset.mem_of_mem_erase hb)
+  have h2 : s.min' hs ∉ s.erase (s.min' hs) := by simp
+  conv_lhs => rw [← Finset.insert_erase (Finset.min'_mem s hs)]
+  rw [Finset.sort_insert (· ≤ ·) h1 h2]
+
+/-- The increasing enumerations respect initial segments: if `s` is an
+initial segment of `t`, the sorted list of `s` is a prefix of the sorted
+list of `t`. Induction on the cardinality, deleting the minimum at each
+step (the minimum of `s` is the minimum of `t`: the minimum of `t` lies
+in `s`, else it would exceed every element of `s`, including `s`'s own
+minimum). -/
+theorem sort_prefix_of_isInitSeg_aux : ∀ n : ℕ, ∀ s t : Finset ℕ,
+    s.card = n → IsInitSeg s t → (s.sort (· ≤ ·)) <+: (t.sort (· ≤ ·))
+  | 0, s, _, hcard, _ => by
+    have hs : s = ∅ := Finset.card_eq_zero.mp hcard
+    subst hs
+    rw [Finset.sort_empty]
+    exact List.nil_prefix
+  | n + 1, s, t, hcard, h => by
+    have hsne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have htne : t.Nonempty := ⟨s.min' hsne, h.1 (Finset.min'_mem s hsne)⟩
+    have hmin_eq : s.min' hsne = t.min' htne := by
+      apply le_antisymm
+      · refine Finset.min'_le s (t.min' htne) ?_
+        by_contra hnot
+        have hlt : s.min' hsne < t.min' htne :=
+          h.2 _ (Finset.min'_mem t htne) hnot _ (Finset.min'_mem s hsne)
+        have hle : t.min' htne ≤ s.min' hsne :=
+          Finset.min'_le t _ (h.1 (Finset.min'_mem s hsne))
+        omega
+      · exact Finset.min'_le t _ (h.1 (Finset.min'_mem s hsne))
+    have hcard_erase : (s.erase (s.min' hsne)).card = n := by
+      rw [Finset.card_erase_of_mem (Finset.min'_mem s hsne)]
+      omega
+    have hseg_erase : IsInitSeg (s.erase (s.min' hsne)) (t.erase (s.min' hsne)) := by
+      constructor
+      · intro x hx
+        rw [Finset.mem_erase] at hx ⊢
+        exact ⟨hx.1, h.1 hx.2⟩
+      · intro x hx hxn y hy
+        rw [Finset.mem_erase] at hx hy
+        have hxns : x ∉ s := by
+          intro hxs
+          exact hxn (Finset.mem_erase.mpr ⟨hx.1, hxs⟩)
+        exact h.2 x hx.2 hxns y hy.2
+    have hsort_erase := sort_prefix_of_isInitSeg_aux n _ _ hcard_erase hseg_erase
+    rw [sort_insert_min' hsne, sort_insert_min' htne, ← hmin_eq]
+    exact List.cons_prefix_cons.mpr ⟨rfl, hsort_erase⟩
+
+/-- The increasing enumerations respect initial segments. -/
+theorem sort_prefix_of_isInitSeg {s t : Finset ℕ} (h : IsInitSeg s t) :
+    (s.sort (· ≤ ·)) <+: (t.sort (· ≤ ·)) :=
+  sort_prefix_of_isInitSeg_aux s.card s t rfl h
+
+/-- The singleton labels along an increasing enumeration are `H`-big:
+successive singletons are strictly increasing. Induction on the
+cardinality, deleting the minimum at each step. -/
+theorem isHBig_sort_singletons_aux : ∀ n : ℕ, ∀ s : Finset ℕ,
+    s.card = n → IsHBig ((s.sort (· ≤ ·)).map fun k => ({k} : Finset ℕ))
+  | 0, s, hcard => by
+    have hs : s = ∅ := Finset.card_eq_zero.mp hcard
+    subst hs
+    rw [Finset.sort_empty, List.map_nil]
+    exact List.Pairwise.nil
+  | n + 1, s, hcard => by
+    have hsne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have hcard_erase : (s.erase (s.min' hsne)).card = n := by
+      rw [Finset.card_erase_of_mem (Finset.min'_mem s hsne)]
+      omega
+    rw [sort_insert_min' hsne]
+    simp only [List.map_cons]
+    refine List.pairwise_cons.mpr ⟨?_, ?_⟩
+    · intro B hB a ha b hb
+      obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hB
+      rw [Finset.mem_singleton] at ha hb
+      subst ha
+      rw [hb]
+      have hk_mem : k ∈ s.erase (s.min' hsne) := (Finset.mem_sort _).mp hk
+      have hlt : s.min' hsne < k := by
+        have hle : s.min' hsne ≤ k :=
+          Finset.min'_le s k (Finset.mem_of_mem_erase hk_mem)
+        have hne : k ≠ s.min' hsne := (Finset.mem_erase.mp hk_mem).1
+        omega
+      exact hlt
+    · exact isHBig_sort_singletons_aux n _ hcard_erase
+
+/-- The singleton labels along an increasing enumeration are `H`-big. -/
+theorem isHBig_sort_singletons (s : Finset ℕ) :
+    IsHBig ((s.sort (· ≤ ·)).map fun k => ({k} : Finset ℕ)) :=
+  isHBig_sort_singletons_aux s.card s rfl
+
+/-- A silent Builder round writing a single fresh value `n`: the Architect
+does not move, the node is not a `G`-successor, and `Δ = {n}` has
+cardinality `1`, the cardinality the game rules prescribe for a silent
+non-`G` round (`prescribedCard_silent_nonsucc`). Silent rounds are the
+Builder's moves between two Architect decisions: the Architect's
+next-move declaration fixes when he moves again, and the Builder fills
+the intervening nodes with fresh values, one round per value. -/
+def silentRound (n : ℕ) : GameRound where
+  movesArch := false
+  d := 0
+  gSucc := false
+  Δ := {n}
+  hcard := by
+    rw [Finset.card_singleton, prescribedCard_silent_nonsucc]
+
+theorem silentRound_movesArch (n : ℕ) : (silentRound n).movesArch = false := rfl
+
+theorem silentRound_Δ (n : ℕ) : (silentRound n).Δ = {n} := rfl
+
+/-- Extending a play by silent Builder rounds, one per element of `s` in
+increasing order: the Builder's move between two Architect decisions. -/
+def extendSilent (p : GamePlay) (s : Finset ℕ) : GamePlay :=
+  p ++ (s.sort (· ≤ ·)).map silentRound
+
+theorem extendSilent_empty (p : GamePlay) : extendSilent p ∅ = p := by
+  simp [extendSilent]
+
+/-- Positions extend monotonically with initial segments: if `s` is an
+initial segment of `t`, the play reached by the Builder's values `s` is
+a prefix of the play reached by `t`. This is the position induction the
+dichotomy's block argument rests on. -/
+theorem extendSilent_prefix_of_isInitSeg {p : GamePlay} {s t : Finset ℕ}
+    (h : IsInitSeg s t) : extendSilent p s <+: extendSilent p t := by
+  obtain ⟨u, hu⟩ := (sort_prefix_of_isInitSeg h).map silentRound
+  exact ⟨u, by simp only [extendSilent, List.append_assoc, hu]⟩
+
+/-- A silent extension by fresh values keeps a play `H`-big: the new
+singleton labels are strictly increasing and exceed every earlier
+value. -/
+theorem extendSilent_isHBig {p : GamePlay} (hp : p.IsHBig) {s : Finset ℕ}
+    (hfresh : ∀ r ∈ p, ∀ x ∈ r.Δ, ∀ n ∈ s, x < n) :
+    (extendSilent p s).IsHBig := by
+  have hmap : ((extendSilent p s).map fun r => r.Δ) =
+      (p.map fun r => r.Δ) ++ ((s.sort (· ≤ ·)).map fun k => ({k} : Finset ℕ)) := by
+    show ((p ++ (s.sort (· ≤ ·)).map silentRound).map fun r => r.Δ) = _
+    rw [List.map_append, List.map_map]
+    congr 1
+  have hmain : IsHBig ((extendSilent p s).map fun r => r.Δ) := by
+    rw [hmap, isHBig_append]
+    refine ⟨hp, isHBig_sort_singletons s, ?_⟩
+    intro A hA B hB a ha b hb
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hA
+    obtain ⟨n, hn, rfl⟩ := List.mem_map.mp hB
+    rw [Finset.mem_singleton] at hb
+    rw [hb]
+    exact hfresh r hr a ha n ((Finset.mem_sort _).mp hn)
+  exact hmain
+
+/-- The decision sets above a position `p` for a strategy `σ`: the finite
+sets `s` of Builder values that carry `p`, by silent rounds, to the
+*first* position at which `σ` moves again — `σ` answers `(true, _)` on
+`extendSilent p s`, and on no proper initial segment of `s`. These are
+the sets the Nash–Williams block argument is applied to: the first
+decision point is forced, so a decision set cannot be a proper initial
+segment of another one. -/
+def DecisionSet (σ : ArchitectStrategy) (p : GamePlay) : Set (Finset ℕ) :=
+  { s | (σ (extendSilent p s)).1 = true ∧
+    ∀ u, IsInitSeg u s → u ≠ s → (σ (extendSilent p u)).1 ≠ true }
+
+theorem mem_decisionSet {σ : ArchitectStrategy} {p : GamePlay} {s : Finset ℕ} :
+    s ∈ DecisionSet σ p ↔ (σ (extendSilent p s)).1 = true ∧
+      ∀ u, IsInitSeg u s → u ≠ s → (σ (extendSilent p u)).1 ≠ true :=
+  Iff.rfl
+
+/-- The game block lemma (the interface between the pair game and
+Nash–Williams, thesis § "A Ramsey Dichotomy"): for a fixed strategy
+`σ` and position `p`, the decision sets form a block — no decision set
+is a proper initial segment of another, because a proper initial
+segment of a decision set would already be a position at which `σ`
+moves, contradicting minimality. -/
+theorem pairGameBlock (σ : ArchitectStrategy) (p : GamePlay) :
+    Block (DecisionSet σ p) := by
+  intro s hs t ht hseg
+  by_contra hne
+  exact ht.2 s hseg hne hs.1
+
+/-- The dichotomy's Ramsey step, in interface form: applying thin
+Nash–Williams (via open Ramsey) to the decision block gives an infinite
+`H` on which any prescribed colouring `χ'` of decision sets is
+constant. The remaining input to the dichotomy is the colouring itself:
+`χ'` must be the colour of the pair eventually built from the decision
+point, which needs the pair-game-to-tree production function (not yet
+built); once it is, this theorem is the Ramsey step of the dichotomy. -/
+theorem pairGame_dichotomy {σ : ArchitectStrategy} {p : GamePlay}
+    (hOR : OpenRamsey) (χ' : Finset ℕ → Fin 2) :
+    ∃ H : Set ℕ, H.Infinite ∧ ∃ c : Fin 2,
+      ∀ s ∈ DecisionSet σ p, (s : Set ℕ) ⊆ H → χ' s = c :=
+  nashWilliams_of_openRamsey (pairGameBlock σ p) hOR
+
+end PairGame
 
 end Erdos592

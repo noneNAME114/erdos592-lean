@@ -1491,3 +1491,28 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.cRoundKind
 #print axioms Erdos592.cRoundKind_spec
 #print axioms Erdos592.cRound_focus_pattern
+
+-- Axiom audit for (R-dich) step 3 (2026-12-07 20:xx): the pair game —
+-- silent Builder rounds, the silent extension of a position by a
+-- finite value set (positions monotone in initial segments,
+-- `H`-bigness preserved by fresh extensions), the decision sets and
+-- the game block lemma, and the dichotomy's Ramsey step in interface
+-- form (thin Nash–Williams on the decision block, conditional on
+-- `OpenRamsey`). Expected: exactly [propext, Classical.choice,
+-- Quot.sound] or a subset.
+#print axioms Erdos592.sort_insert_min'
+#print axioms Erdos592.sort_prefix_of_isInitSeg_aux
+#print axioms Erdos592.sort_prefix_of_isInitSeg
+#print axioms Erdos592.isHBig_sort_singletons_aux
+#print axioms Erdos592.isHBig_sort_singletons
+#print axioms Erdos592.silentRound
+#print axioms Erdos592.silentRound_movesArch
+#print axioms Erdos592.silentRound_Δ
+#print axioms Erdos592.extendSilent
+#print axioms Erdos592.extendSilent_empty
+#print axioms Erdos592.extendSilent_prefix_of_isInitSeg
+#print axioms Erdos592.extendSilent_isHBig
+#print axioms Erdos592.DecisionSet
+#print axioms Erdos592.mem_decisionSet
+#print axioms Erdos592.pairGameBlock
+#print axioms Erdos592.pairGame_dichotomy
