@@ -1,5 +1,26 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 17:xx 轮，(C) 静态 API 已证：树族定义＋长度／MemW／Blk／WLT／GoodPair＋零界表＋三元组初态，VM 验证全绿，待备用机复验推送）
+
+- **(C) 静态 API 完成内容（本轮）**：16:xx 轮下一步 (1) 的前半段——(C) 树族的 Lean 静态部分全部落盘。新节 `CTree`（`Erdos592/Assembly.lean` 末尾，旧 `schedTriple` 定义不动），40 条新声明：
+  - **① 定义**：`cVec`（S1 叶数向量 `[7, 671]`／`[39, 127, 511]`／`[7, 31, 127, 511]`）、`cLeafListsGo`（逐组闭式叶值 `7 + 3*D + 3*j + 3*i + k`，`D`／`j` 递推进位）、`cLeafLists`、`cTree`（`levelThree [cLeafLists k]`）。
+  - **② 长度／计数**：`cVec_length`（`k+2`）、`cVec_pos`（各项 `≥ 7`）、`cLeafListsGo_length`／`cLeafLists_length`、`cLeafListsGo_lengths`（逐组长度还原向量）、`cLeafLists_length_getElem`、`cLeafListsGo_flatten_length`／`cLeafLists_flatten_length`、`cVec_sum`（叶总数 `678／677／676`，合焦点 `3／4／5` 得 `T = 681`）。
+  - **③ MemW（终端严格增）**：`cLeafListsGo_flatten_ge`（组内下界）＋`cLeafListsGo_flatten_pairwise`（组内 `3*i` 间距、跨组间隙 `6`，经 `List.pairwise_append`）＋`cLeafLists_flatten_pairwise`，得 `cTree_memW`（经 `memW_levelThree`；每组非空由 `cLeafListsGo_mem_nonempty`／`cLeafLists_mem_nonempty`）。
+  - **④ 序／对**：`cTree_blk`（`= 1`）、`cTree_wlt`（经 `wlt_levelTwo_of_length_lt`＋`wlt_levelThree_singleton`，`2 < 3 < 4`）、`cTree_goodPair`（经 `goodPair_of_blk_eq`）。
+  - **⑤ 零界表**：`cTab`（全界 `0`；根／`[0]`／`[0, j]` 三档，沿用 `schedDatum`）、`cTab_root`／`cTab_zero`／`cTab_pair`、atPath API（`cTree_atPath_zero`／`_pair`／`_triple`／`_none_of_long`）、`cTree_succPositions`、`cTab_spec`（不变式表分量：合法、位即节点、标即节点标）。
+  - **⑥ 三元组初态**：`cTripleTab`（`t :: q` 读树 `t` 自身表）＋`cTripleTab_cons`／`cTripleNode`／`cTripleDatum`／`cTripleTab_zero`、`cTripleInitial`（`ThreeIterState.initial` 在 (C) 三元组上）、`cTriple_initial_phi`（三树初 Φ 皆 `(3, 1)`）、`threeTreeReading_cTriple`（(C) 三元组兑现抽取的树内容：WLT 序＋等 Blk ⇒ 两两 good，与 `threeTreeReading_schedTriple` 同形）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告；本轮新引的三处风格警告已修）；`lake env lean Audit.lean` 全绿：**1246 条声明、0 sorryAx**：1071 条恰为 [propext, Classical.choice, Quot.sound]、103 条 [propext, Quot.sound]、44 条 [propext]、1 条 [Quot.sound]、27 条零公理（全量解析复核，含 9 条带 `'` 后缀的旧声明名）；新 40 条中 23 条恰为三条标准公理、7 条 [propext, Quot.sound]、7 条 [propext]、3 条零公理（与 16:xx 轮逐项一致：1206＋40，分项 ＋23／＋7／＋7／＋3／其余不变）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头自述句提及）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `List.Pairwise.map` 的首个显式参是函数 `f` 本身（再是单调性证明、再是原 pairwise）——`refine List.Pairwise.map (fun i => …) ?_ (pairwise_range L)`。
+  - `List.getElem_map` 无显式参（`f l i` 全隐式）——作项用须靠期望类型合一，不要传 `_ _ _`；`List.mem_cons_self` 亦无显式参。
+  - `induction … generalizing D j` 后的 `ih` 先取 `D j` 再取其余假设——`ih (D + L) (j + 1) hpos'`。
+  - `rw` 不能重写含 getElem 证明项的目标（证明项类型里出现被重写模式时 motive 不 type correct）——`cLeafLists_length_getElem` 改走 `getElem?` 路线（`List.getElem?_eq_getElem`＋`Option.some.inj`＋`rw [List.getElem_map]`）。
+  - 匹配定义的方程引理须显式给 `simp only [cLeafListsGo]` 才会展开——裸 `simp at hh` 对 `cLeafListsGo k D j []` 无进展。
+  - 本文件作用域内 `norm_num` 不可用（未导入）——闭数值目标用 `by decide`，其余用 `omega`。
+  - `rw [cTab_zero]` 后目标可由 rw 的自动 rfl 关掉——其后不要再跟 `rfl`（"No goals"）。
+- **下一步**：(1) (C) 链构造（硬核）：步／轮下标 API（每树步序、全局步序号、边界轮 `{10, 42, 170}` 的轮种判定）、bound 演化（首叶步起每步后 bound 恰为 `1 + 全局序号`，首两轮直接验）、焦点步 room（`O + i < C`，由超递增向量逐组供）、叶步新鲜度（闭式值差 ≥ 3／6）、"再走一轮"引理（不变量：bound＋已创 DF 前缀＋指定位）＋对 681 轮的归纳得 `MixedChain` 至完备态，再接 `tsal3_of_threeTreeReading`／`tsal3_of_complete_state` 的读数假设（(C) 三元组替换 `schedTriple`）；(2) (R-dich) 总装：对局位置归纳（pair-game）接二分法定理本体；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留）。
+- **PC 验证（本轮收尾执行中，待填）**：待 bundle 送备用机复验后补记。
+
 ## 当前状态（2026-12-07 16:xx 轮，(C) 超递增链树族设计已定＋精确模拟通过，分析未入 Lean）
 
 - **(C) 设计完成内容（本轮）**：按 15:xx 轮下一步 (1) 做的"先算数"——超递增链树族的参数方案已定，并经逐轮精确模拟验证通过。**关键订正**：15:xx 轮裁定的 (C) 三必要条件（交错叶值＋块间间隙＋模式对位）是**必要不充分**——本轮验出第四个绑定条件（room 上限解耦），三条件不碰它，(C) 仍走不通。
