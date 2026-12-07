@@ -20,6 +20,25 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 09:xx 轮，砖 7 第六块第十步·界守恒 oracle 证伪（已证），VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第十步完成内容（本轮）**：(R-σ)(a) 的一般态平衡轮经分析**证伪**——界守恒平衡轮 oracle 对调度三元组为假（`Erdos592/Assembly.lean`，`BoundRespecting` 节内，12 条新声明；原首轮定理改述为带轮后数据的 `_data` 版，旧名恢复为其推论）。这是 (b) 类上报：真正的数学／设计阻塞（已证，非未证），见下“阻塞（已证）”。
+  - **① 首轮轮后数据（已证）**：`balancedRound_of_boundRespecting_initial_data`——在原首轮证明体末尾加取轮后事实：共享 bound `= 3`（`stepFocus_bound` 算出；首轮三步 commonMax 依次为 `1, 2, 3`），树 `0` 的指定位 `(G₃.trees 0).build.IsDesignated [0, 0]`（经 `stepFocus_build_of_ne` ×2＋`stepFocus_build_of_eq`＋`IterState.step_build` 归约到初态 `create [] [0] 2`，再由新引理 `BuildState.isDesignated_zero_zero_of_initial`——仅根已创、下一槽 `0`、quota `1` 时 `[0, 0]` 为指定位），`(G₃.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])`（`schedTreeVar_zero_atPath_pair`，经三步的 `stepFocus_region_tree` 接回），以及 `¬ G₃.Complete`（树 `0` 账本仍含 `(2, 2)`：`hentries₃` 经 `stepFocus_play_entries_of_ne` ×2＋`_of_eq`＋`ledgerStep [(3,1)] 3 (1-1) 2 2 = [(2,2)]`，再由 `PlayState.complete_iff_not_unfinished`）。
+  - **② 阻塞核心引理（已证）**：`no_stepFocusTableAt_of_tree0_stuck`——共享 bound `≥ 3`、树 `0` 指定 `[0, 0]`、该处节点为 `levelOne [0,1,2,3]` 时，树 `0` 上不存在表焦点步：指定唯一性（`BuildState.designated_unique`）定步位必为 `[0, 0]`；`IterState.step_needs_room` 要求 `bound + 1 < 4`，与 `bound ≥ 3` 矛盾。`no_balancedRound_of_tree0_stuck`——同等条件下不存在平衡轮：三棵树互不相同（`Fin 3` 上 `decide`），故必有一棵是树 `0`；树 `0` 居首步时焦点步被 ② 杀死、叶步被“节点是 level-one 非叶”杀死（子节点数 `4 ≠ 0`）；树 `0` 居第二／三步时，先由 `tree0_facts_of_tableStepAt_ne` 把阻塞事实沿前步搬运（共享 bound 只涨、树 `0` 的 build 与 ambient tree 不动），再用 ② 杀死。支撑引理：`ThreeIterState.stepLeaf_build_of_ne`／`stepFocus_build_of_eq`／`stepFocus_play_entries_of_eq/ne`、`IterState.step_build`（单树步的 build 等式，`rfl`）、`schedTreeVar_zero_atPath_pair`。
+  - **③ 主定理（已证）**：`schedTriple_boundRespecting_oracle_false`——存在首轮（`balancedRound_of_boundRespecting_initial_data`）＋轮后态不变（`balancedRound_threeInv`）＋未完备＋不存在第二轮（`no_balancedRound_of_tree0_stuck`）。`balancedRound_of_boundRespecting_initial` 现为 `_data` 的推论（旧名、旧陈述不变）；`exists_balancedChain_to_complete_of_boundRespecting` 保留不动（仍为真蕴含式，但在调度三元组上其 oracle 假设已证不可兑现，故在该三元组上空洞）。文件头 (R-σ)(a) 段已更新，记本轮证伪与诊断。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 全绿：**1028 条声明、0 sorryAx**：875 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核，含跨行打印的公理表）；新 12 条皆恰为三条标准公理；与 08:xx 轮逐项一致（1016＋12，分项 ＋12／其余不变）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - 匿名构造子 `⟨[0], by tac \n exact ...⟩` 里的多行 `by` 块会解析失败（续行须比 `by` 更缩进）——改单行 `by tac; exact ...`。
+  - `IterState.step_needs_room` 的隐式参 `F`、`Xj` 不能由显式参推断——须写 `(F := F') (Xj := Xj')`。
+  - `rw [...]` 末尾的自动 rfl 只用 reducible 透明度，化不开 `[0,1,2,3].length = 4`——改项式 `rfl`（`have hcl : ... := rfl`）。
+  - `decide` 不能证含自由变量的命题——叶节点子节点数 `0 ≠ 4` 的否定须先以 `rfl` 算出 `(WTree.node 0 (some n') []).children.length = 0` 再 `omega`。
+  - `schedTree_leafLists_length` 的真签名是 `{B s₀ ss'} (hlen : ss'.length = B + s₀ + 2) : (schedLeafLists (roomCounts B (s₀ :: ss'))).length = B + s₀ + 2`（Realize.lean:2428），不是 `L₀ :: Ls` 形；取 `schedTree_leafLists_length (schedTreeVar_len 0)`。
+- **阻塞（已证，精确陈述）**：(R-σ)(a) 的界守恒平衡轮 oracle 对调度三元组**为假**，不是未证。精确障碍（第二轮）：首轮后共享 bound 为 `3`（三棵树 commonMax `1, 2, 3`）；树 `0` 首轮后的指定位为 `[0, 0]`，level-one 节点（label `1`），4 个子节点：`roomCounts 0 [0,0,0] = [2,4,8]`，叶表 `[[0,1,2,3],[4,…,11]]`。焦点步不可能：`IterState.step_needs_room` 要求 `bound + 1 < children.length`，即 `3 + 1 < 4`，恰差 `1`；叶步不可能：`[0, 0]` 处是 label-`1` 的后继节点，不是终端 `WTree.node 0 (some n) []`。每轮必步树 `0`（`Fin 3` 上三棵互不相同），且在其指定位（`BuildState.designated_unique`），故首轮后态不存在平衡轮；bound 沿步单调不降（`stepFocus_bound`／`stepLeaf_bound` 皆取 max），他树的步不碰树 `0` 的 build／region.tree，故无论树 `0` 在轮中居第几位，障碍皆成立。
+  **更深诊断（未入 Lean，记入备查）**：即使首轮取最小 commonMax（皆 `1`，bound `1`），第二轮可走，第三轮仍死于**叶新鲜度**：第二轮后每棵树的指定位皆为叶 `[0, 0, 0]`、终端值 `0`，而 bound `≥ 2`；三树叶步要求 `G.bound < n`。调度树的叶值从 `0` 起（`schedLeafListsGo` 偏移 `0`），而任一焦点步后 bound `≥ 1`，故第一片叶永不能被叶步走。单树调度 oracle（`schedOracle`，Realize.lean）不受影响——其叶步不带新鲜度假设。
+  **脱困方向（设计决策，未尝试，需裁定）**：(A) 叶值偏移到最大 bound 之上（改 `schedLeafListsGo`／`roomCounts` 的叶值基数，使首叶值 `> 3`，但须重审 WLT／Blk／GoodPair 读数与 room 计数）；(B) 多叶轮（每轮允许多步叶步或叶步不占轮位，改 `BalancedRound` 定义）；(C) 换树族（另造宽度增长更快、叶值与 bound 解耦的三元组）。三者皆动接口或定义，不宜本轮自选；(R-dich) 仍欠界守恒 winning σ（与本阻塞独立）。
+- **下一步**：等主 Muse／Lewis 对脱困方向 (A)／(B)／(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
+- **PC 验证（本轮待执行）**：本地提交待打 bundle 送备用机复验、全绿后推送；远端 HEAD 仍为 7398416。
+
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
 - **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。

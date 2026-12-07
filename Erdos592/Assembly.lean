@@ -235,6 +235,30 @@ What is NOT done here (named open items, to be discharged one by one):
   round), and (R-dich) must produce a bound-respecting winning σ (or
   show any winning σ refines to a bound-respecting one without losing
   winning) — see `PROGRESS.md`.
+  BLOCKED (2026-12-07 09:xx round, proved, not asserted): the
+  bound-respecting balanced-round oracle is FALSE for the scheduled
+  triple (`schedTriple_boundRespecting_oracle_false`, section
+  `BoundRespecting`) — the first balanced round exists
+  (`balancedRound_of_boundRespecting_initial_data`, bound `3` after
+  the round, tree `0`'s next designated `[0, 0]`, a level-one node
+  with four children, state unfinished with tree `0`'s ledger
+  `[(2, 2)]`), but NO second balanced round exists from that state
+  (`no_balancedRound_of_tree0_stuck`): every round must step tree
+  `0` at its designated `[0, 0]`, a focus step there needs room
+  `3 + 1 < 4` (false by exactly one) and the node is no leaf, and the
+  stuckness survives the other trees' steps
+  (`tree0_facts_of_tableStepAt_ne`: bound only grows, tree `0`'s
+  build and ambient tree untouched). Deeper diagnosis (not in Lean):
+  even with minimal common maxima in round 1 the route dies at round
+  3 on leaf freshness — the scheduled leaf values start at `0` while
+  the bound is `≥ 1` after any focus step, so a three-tree leaf step
+  (`G.bound < n`) can never fire. Possible rescues (design decisions,
+  see `PROGRESS.md`): offset leaf values above the maximum bound,
+  multi-leaf rounds, or a different tree family. The single-tree
+  schedule oracle (`schedOracle`, `Realize.lean`) is unaffected — its
+  leaf steps carry no freshness hypothesis. (R-σ) (a) is therefore
+  blocked as stated; (R-dich) still owes a bound-respecting winning
+  σ.
   (b) is now done in conditional form: `tsal3_of_threeTreeReading`
   takes the completed balanced chain (with a winning final-table σ)
   as its hypothesis; the assembly theorems
@@ -3417,17 +3441,214 @@ theorem stepFocusTableAt_of_boundRespecting_initial
       (schedTripleInitial_trees_fund hfund t)
   exact ⟨_, hstep⟩
 
-/-- The first balanced round at the scheduled initial state, for any
-bound-respecting σ with the σ-matched table: three focus steps in
-increasing tree order `0, 1, 2`, so the shared bound grows `0 → 1 → 2`
-and room holds at each step (`bound + 1 < t + 2`). No leaf step is
-needed. -/
-theorem balancedRound_of_boundRespecting_initial
+/-- A leaf step of the three-tree iteration leaves the build state of
+every non-stepping tree untouched (synchronisation only appends rounds
+to the plays). -/
+theorem ThreeIterState.stepLeaf_build_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).build = (G.trees i).build := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- A focus step of the three-tree iteration leaves the build state of
+the stepping tree equal to the single-tree step's build (the
+synchronisation only appends rounds to the plays). -/
+theorem ThreeIterState.stepFocus_build_of_eq {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees t).build =
+      ((G.trees t).step p F Tp nq Xi Xj).build := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees,
+    IterState.syncTwoRounds, if_true]
+
+/-- A focus step of the three-tree iteration leaves the ledger of the
+stepping tree equal to the single-tree step's ledger (the
+synchronisation keeps the entries). -/
+theorem ThreeIterState.stepFocus_play_entries_of_eq {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees t).play.entries =
+      ((G.trees t).step p F Tp nq Xi Xj).play.entries := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees,
+    IterState.syncTwoRounds, if_true]
+
+/-- A focus step of the three-tree iteration leaves the ledger of every
+non-stepping tree untouched. -/
+theorem ThreeIterState.stepFocus_play_entries_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).play.entries =
+      (G.trees i).play.entries := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- The build component of a single-tree focus step: the designated
+position joins the created set with the new node's successor count as
+its quota. -/
+theorem IterState.step_build (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).build =
+      G.build.create p (p ++ [G.build.nextSlot p]) nq.children.length := rfl
+
+/-- After creating the first successor `[0]` of the root (with quota
+`2`, the two level-one children of variant `0`'s level-two node), the
+next designated position is `[0, 0]`: the root's quota is spent, so
+the only pending parent is `[0]`, whose next slot is `0`. -/
+theorem BuildState.isDesignated_zero_zero_of_initial {B : BuildState}
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 1) :
+    (B.create [] [0] 2).IsDesignated [0, 0] := by
+  have hcr : (B.create [] [0] 2).created = {[], [0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+  have hq0 : (B.create [] [0] 2).quota [] = 0 := by
+    have h := BuildState.create_quota_parent (B := B) (p := []) (q := [0]) (qq := 2)
+      (by simp)
+    rw [hq] at h
+    exact h
+  have hq1 : (B.create [] [0] 2).quota [0] = 2 := BuildState.create_quota_new
+  have hns0 : (B.create [] [0] 2).nextSlot [0] = 0 := by
+    show Nat.find (exists_missing_slot (B.create [] [0] 2) [0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [BuildState.create_mem_created, hcreated, Finset.mem_singleton]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0], by rw [hcr]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self [0]), by rw [hq1]; decide, by rw [hns0]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    rw [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl
+    · rw [hq0] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns0]; rfl)
+
+/-- The node at `[0, 0]` of variant `0` is its first level-one node,
+carrying the four fresh leaf values `0, 1, 2, 3`. -/
+theorem schedTreeVar_zero_atPath_pair :
+    (schedTreeVar 0).atPath [0, 0] = some (levelOne [0, 1, 2, 3]) := by
+  rw [schedTree_atPath_pair 0 _ (by decide)]
+  rfl
+
+/-- A table step on a tree other than `0` carries tree `0`'s
+stuckness forward: the shared bound only grows, tree `0`'s build and
+ambient tree are untouched, so the designated `[0, 0]` and its
+level-one node survive. -/
+theorem tree0_facts_of_tableStepAt_ne {T T₁ : SigmaGenTable} {G G₁ : ThreeIterState}
+    {t₁ : Fin 3} (ht₁ : t₁ ≠ 0) (hstep : ThreeIterState.TableStepAt T T₁ G G₁ t₁)
+    (hb : 3 ≤ G.bound) (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    3 ≤ G₁.bound ∧ (G₁.trees 0).build.IsDesignated [0, 0] ∧
+      (G₁.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3]) := by
+  rcases hstep with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', _hleaf, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG', hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    refine ⟨?_, ?_, ?_⟩
+    · have hbb := ThreeIterState.stepFocus_bound G t₁ p F Tp nq Xi Xj hG' hT
+      omega
+    · rwa [ThreeIterState.stepFocus_build_of_ne (Ne.symm ht₁)]
+    · rwa [ThreeIterState.stepFocus_region_tree G t₁ p F Tp nq Xi Xj hG' hT 0]
+  · refine ⟨?_, ?_, ?_⟩
+    · have hbb := ThreeIterState.stepLeaf_bound G t₁ p n nq hG hfresh
+      omega
+    · rwa [ThreeIterState.stepLeaf_build_of_ne (Ne.symm ht₁)]
+    · rwa [ThreeIterState.stepLeaf_region_tree G t₁ p n nq hG hfresh 0]
+
+/-- No table focus step exists on tree `0` from a state where tree
+`0` is stuck at `[0, 0]` with the shared bound at least `3`: the
+designated node has four children, but room needs `bound + 1 < 4`. -/
+theorem no_stepFocusTableAt_of_tree0_stuck {T : SigmaGenTable} {G : ThreeIterState}
+    (hb : 3 ≤ G.bound)
+    (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    ¬ ∃ G', ThreeIterState.StepFocusTableAt T G G' 0 := by
+  rintro ⟨G', p, q, F, Tp, nq, Xi, Xj, hG', hT, hgen, hdata, hstep, rfl⟩
+  obtain ⟨p', F', Tp', nq', Xi', Xj', hp', hqpos', hqdes', htab', hF', hat', hnq0',
+    hFpos', hTpD', hTpL', hTpE', hrecI', hrecJ', -⟩ := hstep
+  have hpos : p' ++ [(G.trees 0).build.nextSlot p'] = [0, 0] :=
+    BuildState.designated_unique hqdes' hdes
+  have hat'' : (G.trees 0).region.tree.atPath [0, 0] = some nq' := hpos ▸ hat'
+  have hnq : nq' = levelOne [0, 1, 2, 3] := Option.some.inj (hat''.symm.trans hat)
+  have hlab : nq'.label = (0 : Ordinal.{0}) + 1 := by
+    rw [hnq, label_levelOne, zero_add]
+  have hroom := IterState.step_needs_room (F := F') (Xj := Xj') hat' hTpL' hrecI' hlab
+  rw [hnq, children_length_levelOne] at hroom
+  have hb0 : (G.trees 0).strong.bound = G.bound := ThreeIterState.bound_eq G 0
+  rw [hb0] at hroom
+  have hlen : [0, 1, 2, 3].length = 4 := rfl
+  rw [hlen] at hroom
+  omega
+
+/-- No balanced round exists from a state where tree `0` is stuck at
+`[0, 0]` with the shared bound at least `3`: every round must step
+tree `0` (three distinct trees in `Fin 3`), at its designated
+`[0, 0]` — a focus step fails on room (`bound + 1 < 4`), a leaf step
+fails because the node is a level-one node, not a leaf — and the
+stuckness survives the other trees' steps, so the obstruction applies
+whichever position tree `0` takes in the round. -/
+theorem no_balancedRound_of_tree0_stuck {T : SigmaGenTable} {G : ThreeIterState}
+    (hb : 3 ≤ G.bound)
+    (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' G G' := by
+  rintro ⟨T', G', t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, hstep₂, hstep₃⟩
+  have h0 : t₁ = 0 ∨ t₂ = 0 ∨ t₃ = 0 :=
+    (by decide : ∀ a b c : Fin 3, a ≠ b → a ≠ c → b ≠ c → a = 0 ∨ b = 0 ∨ c = 0)
+      t₁ t₂ t₃ h₁₂ h₁₃ h₂₃
+  rcases h0 with rfl | rfl | rfl
+  · rcases hstep₁ with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hleaf, rfl⟩
+    · exact no_stepFocusTableAt_of_tree0_stuck hb hdes hat ⟨_, hfocus⟩
+    · obtain ⟨p', n', nq', hp', hqpos', hqdes', hat', hnode, -⟩ := hleaf
+      have hpos : p' ++ [(G.trees 0).build.nextSlot p'] = [0, 0] :=
+        BuildState.designated_unique hqdes' hdes
+      have hat'' : (G.trees 0).region.tree.atPath [0, 0] = some nq' := hpos ▸ hat'
+      have hnq : nq' = levelOne [0, 1, 2, 3] := Option.some.inj (hat''.symm.trans hat)
+      have hcl : (levelOne [0, 1, 2, 3]).children.length = 4 := rfl
+      rw [← hnq, hnode] at hcl
+      have hcl0 : (WTree.node 0 (some n') []).children.length = 0 := rfl
+      omega
+  · obtain ⟨-, hfocus₂⟩ := hstep₂
+    obtain ⟨hb₁, hdes₁, hat₁⟩ :=
+      tree0_facts_of_tableStepAt_ne h₁₂ hstep₁ hb hdes hat
+    exact no_stepFocusTableAt_of_tree0_stuck hb₁ hdes₁ hat₁ ⟨_, hfocus₂⟩
+  · obtain ⟨-, hfocus₂⟩ := hstep₂
+    obtain ⟨-, hfocus₃⟩ := hstep₃
+    obtain ⟨hb₁, hdes₁, hat₁⟩ :=
+      tree0_facts_of_tableStepAt_ne h₁₃ hstep₁ hb hdes hat
+    obtain ⟨hb₂, hdes₂, hat₂⟩ :=
+      tree0_facts_of_tableStepAt_ne h₂₃ (Or.inl ⟨rfl, hfocus₂⟩) hb₁ hdes₁ hat₁
+    exact no_stepFocusTableAt_of_tree0_stuck hb₂ hdes₂ hat₂ ⟨_, hfocus₃⟩
+
+/-- The first balanced round at the scheduled initial state, with its
+post-round data: the shared bound is `3`, tree `0`'s next designated
+position is `[0, 0]` (a level-one node with four children), and the
+state is unfinished (tree `0`'s ledger still carries `(2, 2)`). The
+round itself is the three focus steps in increasing tree order
+`0, 1, 2`, so the shared bound grows `0 → 1 → 2 → 3` and room holds at
+each step (`bound + 1 < t + 2`). No leaf step is needed. -/
+theorem balancedRound_of_boundRespecting_initial_data
     {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
     {T : SigmaGenTable} (hTtab : T.tab = schedTripleTab)
     (hσ : T.σ.BoundRespecting) :
     ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
-      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' := by
+      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' ∧
+      G'.bound = 3 ∧
+      (G'.trees 0).build.IsDesignated [0, 0] ∧
+      (G'.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3]) ∧
+      ¬ G'.Complete := by
   have hG₀ : (schedTripleInitial fund hfund).ThreeInv :=
     schedTripleInitial_threeInv hfund
   have hb₀ : (schedTripleInitial fund hfund).bound = 0 :=
@@ -3557,8 +3778,120 @@ theorem balancedRound_of_boundRespecting_initial
   set G₃ := G₂.stepFocus 2 []
       (sigmaGenData T.σ G₂ 2 (schedTripleDatum 2)) Tp₂
       (schedTripleNode 2) Xi₂ Xj₂ hG₂ hT₂ with hG₃def
-  exact ⟨T, G₃, 0, 1, 2, T, T, G₁, G₂, by decide, by decide, by decide,
-    Or.inl ⟨rfl, hstep₀⟩, ⟨rfl, hstep₁⟩, ⟨rfl, hstep₂⟩⟩
+  have hb₃ : G₃.bound = 3 := by
+    have h := ThreeIterState.stepFocus_bound G₂ 2 []
+        (sigmaGenData T.σ G₂ 2 (schedTripleDatum 2)) Tp₂
+        (schedTripleNode 2) Xi₂ Xj₂ hG₂ hT₂
+    rw [hb₂, hmax₂] at h
+    exact h
+  have hchild0 : (schedTripleNode 0).children.length = 2 := by
+    show (levelTwo (schedLeafLists (roomCounts 0
+      (0 :: List.replicate (0 + 2) 0)))).children.length = 2
+    rw [children_length_levelTwo]
+    exact schedTree_leafLists_length (schedTreeVar_len 0)
+  have hbuild₃ : (G₃.trees 0).build =
+      ((schedTripleInitial fund hfund).trees 0).build.create [] [0] 2 := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_build_of_eq, IterState.step_build,
+      schedTripleInitial_trees_nextSlot hfund 0, List.nil_append, hchild0]
+  have hdes₃ : (G₃.trees 0).build.IsDesignated [0, 0] := by
+    rw [hbuild₃]
+    exact BuildState.isDesignated_zero_zero_of_initial
+      (schedTripleInitial_trees_created hfund 0)
+      (schedTripleInitial_trees_nextSlot hfund 0)
+      (schedTripleInitial_trees_quota hfund 0)
+  have hat₃ : (G₃.trees 0).region.tree.atPath [0, 0] =
+      some (levelOne [0, 1, 2, 3]) := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_region_tree G₂ 2 []
+      (sigmaGenData T.σ G₂ 2 (schedTripleDatum 2)) Tp₂
+      (schedTripleNode 2) Xi₂ Xj₂ hG₂ hT₂ 0]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_region_tree G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (schedTripleDatum 1)) Tp₁
+      (schedTripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 0]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (schedTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (schedTripleInitial fund hfund) 0 (schedTripleDatum 0)) Tp₀
+      (schedTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 0]
+    exact schedTreeVar_zero_atPath_pair
+  have hent0 : ((schedTripleInitial fund hfund).trees 0).play.entries = [(3, 1)] := rfl
+  have hlab0 : ((schedTripleInitial fund hfund).trees 0).region.labelAt [] = 3 := by
+    rw [Region.labelAt_of_atPath (WTree.atPath_nil _)]
+    exact label_levelThree _
+  have hFlab0 : (sigmaGenData T.σ (schedTripleInitial fund hfund) 0
+      (schedTripleDatum 0)).label = 2 := by
+    rw [sigmaGenData_label]
+    rfl
+  have hentries₃ : (G₃.trees 0).play.entries = [(2, 2)] := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_play_entries_of_eq]
+    show ledgerStep ((schedTripleInitial fund hfund).trees 0).play.entries
+        (((schedTripleInitial fund hfund).trees 0).region.labelAt [])
+        (((schedTripleInitial fund hfund).trees 0).build.quota [] - 1)
+        (schedTripleNode 0).children.length
+        ((sigmaGenData T.σ (schedTripleInitial fund hfund) 0
+          (schedTripleDatum 0)).label : Ordinal) = [(2, 2)]
+    rw [hent0, hlab0, schedTripleInitial_trees_quota hfund 0, hchild0, hFlab0]
+    simp [ledgerStep]
+  have hunf₃ : ¬ G₃.Complete := by
+    intro hcomp
+    have hunf : (G₃.trees 0).play.Unfinished :=
+      ⟨(2, 2), by rw [hentries₃]; exact List.mem_singleton_self _, by decide⟩
+    exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+  exact ⟨T, G₃,
+    ⟨0, 1, 2, T, T, G₁, G₂, by decide, by decide, by decide,
+      Or.inl ⟨rfl, hstep₀⟩, ⟨rfl, hstep₁⟩, ⟨rfl, hstep₂⟩⟩,
+    hb₃, hdes₃, hat₃, hunf₃⟩
+
+/-- The first balanced round at the scheduled initial state, for any
+bound-respecting σ with the σ-matched table: three focus steps in
+increasing tree order `0, 1, 2`, so the shared bound grows `0 → 1 → 2`
+and room holds at each step (`bound + 1 < t + 2`). No leaf step is
+needed. -/
+theorem balancedRound_of_boundRespecting_initial
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = schedTripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' := by
+  obtain ⟨T', G', hround, -, -, -, -⟩ :=
+    balancedRound_of_boundRespecting_initial_data hfund hTtab hσ
+  exact ⟨T', G', hround⟩
+
+/-- The bound-respecting balanced-round oracle is FALSE for the
+scheduled triple (`schedTriple_oracle_false`'s successor): the first
+balanced round lands in an invariant unfinished state from which no
+second balanced round exists — tree `0` is stuck at `[0, 0]` with the
+shared bound `3`, and a focus step there needs room `3 + 1 < 4` while
+the node is no leaf. So the oracle hypothesis of
+`exists_balancedChain_to_complete_of_boundRespecting` cannot be
+discharged on the scheduled triple, and the completion theorem is
+vacuous there: the (R-σ) (a) balanced-round route is blocked, proved,
+not merely unproved — the next step is a design decision (see
+`PROGRESS.md`). -/
+theorem schedTriple_boundRespecting_oracle_false
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = schedTripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' ∧
+      G'.ThreeInv ∧ ¬ G'.Complete ∧
+      ¬ ∃ (T'' : SigmaGenTable) (G'' : ThreeIterState),
+        ThreeIterState.BalancedRound T' T'' G' G'' := by
+  obtain ⟨T', G', hround, hb₃, hdes₃, hat₃, hunf₃⟩ :=
+    balancedRound_of_boundRespecting_initial_data hfund hTtab hσ
+  have hb3' : 3 ≤ G'.bound := by omega
+  exact ⟨T', G', hround, ThreeIterState.balancedRound_threeInv hround, hunf₃,
+    no_balancedRound_of_tree0_stuck hb3' hdes₃ hat₃⟩
 
 /-- The three-tree completion, conditional on a bound-respecting
 balanced-round oracle: from any invariant three-tree state there is a

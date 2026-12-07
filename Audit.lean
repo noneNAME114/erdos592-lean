@@ -1157,5 +1157,17 @@ import Erdos592.Assembly
 #print axioms Erdos592.stepFocusTableAt_of_schedTreeVar
 #print axioms Erdos592.stepFocusTableAt_of_boundRespecting_initial
 #print axioms Erdos592.balancedRound_of_boundRespecting_initial
+#print axioms Erdos592.ThreeIterState.stepLeaf_build_of_ne
+#print axioms Erdos592.ThreeIterState.stepFocus_build_of_eq
+#print axioms Erdos592.ThreeIterState.stepFocus_play_entries_of_eq
+#print axioms Erdos592.ThreeIterState.stepFocus_play_entries_of_ne
+#print axioms Erdos592.IterState.step_build
+#print axioms Erdos592.BuildState.isDesignated_zero_zero_of_initial
+#print axioms Erdos592.schedTreeVar_zero_atPath_pair
+#print axioms Erdos592.tree0_facts_of_tableStepAt_ne
+#print axioms Erdos592.no_stepFocusTableAt_of_tree0_stuck
+#print axioms Erdos592.no_balancedRound_of_tree0_stuck
+#print axioms Erdos592.balancedRound_of_boundRespecting_initial_data
+#print axioms Erdos592.schedTriple_boundRespecting_oracle_false
 #print axioms Erdos592.ThreeIterState.exists_balancedChain_to_complete_of_boundRespecting_aux
 #print axioms Erdos592.ThreeIterState.exists_balancedChain_to_complete_of_boundRespecting
