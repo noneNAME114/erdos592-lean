@@ -20,7 +20,7 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
-## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，VM 预检绿，待 PC 验证）
+## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
 - **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。
   - **① 界守恒谓词与 API（已证）**：`ArchitectStrategy.BoundRespecting` 定义；`refineSilent` 保持界守恒（`boundRespecting_refineSilent`，叶精修只答 `(false, 0)`）；常值策略 `(true, 0)`／`(false, 0)` 界守恒；`BalancedRound` 保持表 σ 的界守恒（`balancedRound_boundRespecting`——首步焦点步保表、叶步经 `refineSilent` 保持，其余两步为焦点步）。
@@ -30,6 +30,7 @@
   - **⑤ 改述的完备定理（已证）**：`exists_balancedChain_to_complete_of_boundRespecting`（＋ `_aux`，照抄现有 `exists_balancedChain_to_complete_aux` 的 DM 良基归纳，oracle 假设换成界守恒形式，归纳步靠 oracle 返回的 `T'` 界守恒接回；`balancedRound_boundRespecting` 供 oracle 的返回表用）。旧的 ∀-σ 版定理保留不动（仍为真蕴含式）。文件头 (R-σ)(a) 段已更新：记裁定 (F)、首轮已证、(a) 的剩余义务（见下）。
   - **⑥ 伸展（本轮未做）**：一般态步存在性（对满足 SchedInv + room 的不变态证焦点步存在）未在本轮尝试——1–5 项已占满本轮核心预算，留待下一轮；精确的剩余义务见下。
   **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 全绿：**1016 条声明、0 sorryAx**：863 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 24 条中 21 条恰为三条标准公理、3 条（`BoundRespecting` 定义、`boundRespecting_const_true/false`）恰为 [propext, Quot.sound]；与 07:xx 轮逐项一致（992＋24，分项 ＋21／＋3，其余不变；计数用全量解析复核，含 24 条零公理行与跨行打印的公理表，另 9 条带 `'` 的旧声明名单独核对在内）。
+  **PC 验证（已完成，主 Muse 直接复验，2026-12-07 08:41）**：复查 diff（7d4261f..9fbd3e9）为纯 Lean 数学代码＋Audit.lean＋PROGRESS 记录，无 sorry／native_decide／自造公理／shell／URL／指令类文本（仅 PROGRESS.md 自述句中提及这些词）。备用机（已在 9fbd3e9，自 e125abc 快进，含 2a11cd9＋7d4261f）`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 全绿：1016 条声明、0 sorryAx，公理分项与 VM 逐项一致——863 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核，含跨行打印的公理表）；日志 `E:\leanwork\logs\e592_audit_08xx.txt`（92,245 字节）与 `E:\leanwork\logs\e592_build_08xx.txt`，无 error 行。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.4 GB，E: 余 55.6 GB（08:xx 轮实测）。随后按配方推送 9fbd3e9＋7398416，远端 HEAD 现为 **7398416**（`git ls-remote` 核实）。
   **技术备注（本轮新坑，供后人参考）**：
   - 点记号 `(fun _ => (true, 0)).BoundRespecting` 解析失败（lambda 的类型直接是 Pi 类型，点记号去找 `Function.BoundRespecting`）——陈述常值策略时须用全名 `ArchitectStrategy.BoundRespecting (fun _ => ...)`。
   - `rw [h]` 后若余 `[0] = [] ++ [0]`，rw 自带的 rfl 只用 reducible 透明度、化不开 `List.append`——补 `List.nil_append` 进 `rw` 列表（本轮 `isDesignated_zero_of_initial` 一处）。
