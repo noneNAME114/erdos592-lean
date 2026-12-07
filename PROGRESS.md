@@ -24,7 +24,7 @@
   - 新导入（`Dichotomy.lean`）：`Mathlib.Data.Finset.Lattice.Lemmas`、`Mathlib.Data.Finset.Max`、`Mathlib.Order.Interval.Set.LinearOrder`、`Mathlib.Order.Lattice.Nat`、`Mathlib.Order.WellFoundedSet`。
 - **阻塞（待裁定，未变）**：(A) vs (C) 仍待 Lewis／主 Muse 裁定（(A′) 首叶轮不存在的三条障碍已证，见 13:xx 轮记录）。(R-dich) 与该裁定独立，继续推进。
 - **下一步**：(1) 薄 NW 经 Open Ramsey 归约——把 Open Ramsey 陈述为 `def`（不是公理），证 `OpenRamsey → NashWilliams B χ`（`U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` 为 Ellentuck 开集；齐性 `H` 的两情形分别给颜色 0／1；`s ∈ B, s ⊆ H` 时把 `s` 扩成无限 `X ⊆ H` 使 `s ⊏ X`，薄性保证初始段唯一），使 Open Ramsey 成为薄 NW 唯一剩余硬核；(2) 其后：对局位置归纳（pair-game）接 (R-dich) 总装；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留）。
-- **PC 验证（待本轮收尾执行）**：VM 预检已过；按工作流打 bundle 送备用机复验（build＋审计），全绿后推送。
+- **PC 验证（本轮收尾执行中，部分完成）**：bundle（538,350 字节）已送备用机 `E:\leanwork\bundles\e592o.bundle`（一次管道断裂后重试成功；`dir` 核实字节数一致；E: 余 ~51.9 GB）；机上 `git fetch`＋`git merge --ff-only` 自 `bb450aa` 快进至 **`4d522a8`**（含 6aa57ed＋9109953 链）；机上另有未跟踪旧日志 `build_03xx.log`／`build_pc.log`／`build_pc2.log`（不动）。**机上 `lake build`＋`lake env lean Audit.lean` 尚未跑**——本次 `git fetch/merge` 的返回被系统执行风险检查标记（与 11:xx／13:xx 轮同类情形），按 2026-12-06 先例，**由主 Muse 复查 diff 后直接在备用机执行 build＋审计，全绿后再推送**；本轮不擅自推送。本地提交 `4d522a8` 已落盘（VM 构建 1122 jobs 全绿、审计 1200 条 0 sorryAx），待机上复验后推送；另有本条 PROGRESS 记录待随下一提交一并处理。
 
 
 - **砖 7 第七块第三步完成内容（本轮）**：(A′) 的首叶轮在调度三元组上**不存在**——已证的数学／设计阻塞（(b) 类），不是未证。新节 `FirstLeafRound`（12 条新声明），三条彼此独立的障碍逐条兑现：
