@@ -103,20 +103,27 @@ values of its silent extension) and `uniform_winner_of_local_winners`
 — colouring each decision set by its winner and applying thin
 Nash–Williams inside the reservoir (relative `OpenRamsey H`) gives one
 infinite `H' ⊆ H` and one uniform winner, via the two combination
-lemmas. What remains for `RamseyDichotomy` is: the per-move assembly's
-first half — enumerating a declaration block, applying the induction
-hypothesis at each decision point with shrinking reservoirs, and
-diagonalizing with the correct reservoir alignment (the thesis sketch's
-plain enumeration diagonal does not align the tail with the
-decision point's reservoir; see the design record in PROGRESS.md for
-the simultaneous reservoir/diagonal construction that does); the
-well-foundedness of the game tree that the induction recurses on
-(positions extend, so the measure must come from termination, as
-`totalPhi` does at the three-tree level); the pair-game-to-tree
-production function (the `outcome` / `Good` parameters above are its
-interface: `outcome q` is the colour of the pair the completed play
-`q` builds); the decision-set colouring `χ'` from `χ` (it needs the
-production function); the bridge from the `H`-indexed dichotomy to the
+lemmas. The diagonal alignment is done too (section
+`DiagonalAlignment`, 2026-12-07 23:xx round): `diagonal_alignment`
+— given a determination predicate monotone in the reservoir and
+shrinkable at every decision point, there is one infinite diagonal
+`D ⊆ K` such that every nonempty decision set `u ⊆ D` is determined
+on the tail of `D` beyond `max u`. The restriction to `u ⊆ D` is
+essential (then `max u` is a diagonal element, so `u` is handled at
+the stage where that element is chosen; the thesis sketch's plain
+enumeration diagonal does not align the tail with the decision
+point's reservoir — see the design record in PROGRESS.md). What
+remains for `RamseyDichotomy` is: feeding the diagonal lemma — the
+shrink hypothesis at each decision point comes from the position
+induction (enumerating a declaration block and applying the induction
+hypothesis with shrinking reservoirs); the well-foundedness of the
+game tree that the induction recurses on (positions extend, so the
+measure must come from termination, as `totalPhi` does at the
+three-tree level); the pair-game-to-tree production function (the
+`outcome` / `Good` parameters above are its interface: `outcome q`
+is the colour of the pair the completed play `q` builds); the
+decision-set colouring `χ'` from `χ` (it needs the production
+function); the bridge from the `H`-indexed dichotomy to the
 assembly's `hDich` hypothesis (winning-on-`H` to `IsWinningArchitect`
 needs the mixed chain built with values in `H`, and `BuilderWinsOn` to
 `BuilderBranch` needs the §8 construction); and discharging the
@@ -2097,5 +2104,225 @@ theorem uniform_winner_of_local_winners
       hfactor' hlocal' q ⟨hG, hqH'⟩ hpq
 
 end UniformWinner
+
+section DiagonalAlignment
+
+/-- Diagonal alignment lemma (abstract form).
+
+Given an infinite reservoir `K`, a family `Y` of decision sets, and a
+determination predicate `Det` that is monotone in the reservoir and
+shrinkable (every decision set can be determined on some infinite
+sub-reservoir of any infinite reservoir), there is one infinite diagonal
+`D ⊆ K` such that every nonempty decision set `u ⊆ D` is determined on
+the tail of `D` beyond `max u`.
+
+The construction builds the reservoirs `R_m` and the diagonal elements
+`h_m` simultaneously: at stage `m`, shrink `R_m` by all decision sets
+whose max is `h_m` (finitely many), then pick `h_{m+1}` from the shrunk
+reservoir. A decision set `u ⊆ D` has `max u = h_m` for some `m`, so it
+is determined on `R_{m+1}`, and the tail of `D` beyond `max u` is
+`{h_k : k > m} ⊆ R_{m+1}`. The restriction to `u ⊆ D` is essential: a
+decision set whose max is not a diagonal element need never be handled,
+and the thesis sketch's plain enumeration diagonal does not align the
+tail with the decision point's reservoir. -/
+theorem diagonal_alignment
+    {K : Set ℕ} (hK : K.Infinite)
+    {Y : Set (Finset ℕ)}
+    {Det : Finset ℕ → Set ℕ → Prop}
+    (hmono : ∀ u R R', Det u R → R' ⊆ R → R'.Infinite → Det u R')
+    (hshrink : ∀ u ∈ Y, ∀ R : Set ℕ, R ⊆ K → R.Infinite →
+      ∃ R' : Set ℕ, R' ⊆ R ∧ R'.Infinite ∧ Det u R') :
+    ∃ D : Set ℕ, D ⊆ K ∧ D.Infinite ∧
+      ∀ u ∈ Y, u.Nonempty → (u : Set ℕ) ⊆ D → Det u (D ∩ Set.Ioi (u.sup id)) := by
+  classical
+  -- (1) A shrink choice function, from the shrink hypothesis.
+  have hshrink' : ∀ (u : Finset ℕ) (R : Set ℕ),
+      ∃ R' : Set ℕ, u ∈ Y → R ⊆ K → R.Infinite →
+        R' ⊆ R ∧ R'.Infinite ∧ Det u R' := by
+    intro u R
+    by_cases h : u ∈ Y ∧ R ⊆ K ∧ R.Infinite
+    · obtain ⟨R', hsub, hinf, hdet⟩ := hshrink u h.1 R h.2.1 h.2.2
+      exact ⟨R', fun _ _ _ => ⟨hsub, hinf, hdet⟩⟩
+    · exact ⟨R, fun h1 h2 h3 => absurd ⟨h1, h2, h3⟩ h⟩
+  choose sh hsh using hshrink'
+  -- (2) Shrinking successively over a finite list of decision sets.
+  have fold_shrink : ∀ (l : List (Finset ℕ)) (R : Set ℕ),
+      (∀ u ∈ l, u ∈ Y) → R ⊆ K → R.Infinite →
+      ∃ R' : Set ℕ, R' ⊆ R ∧ R'.Infinite ∧ ∀ u ∈ l, Det u R' := by
+    intro l
+    induction l with
+    | nil =>
+      intro R _ _ hinf
+      exact ⟨R, Set.Subset.rfl, hinf, fun u hu => by simp at hu⟩
+    | cons u l ih =>
+      intro R hY hRK hinf
+      obtain ⟨hsub, hinf', hdet⟩ :=
+        hsh u R (hY u List.mem_cons_self) hRK hinf
+      obtain ⟨R', hsub', hinf'', hdet'⟩ := ih (sh u R)
+        (fun v hv => hY v (List.mem_cons_of_mem u hv))
+        (Set.Subset.trans hsub hRK) hinf'
+      refine ⟨R', Set.Subset.trans hsub' hsub, hinf'', fun v hv => ?_⟩
+      rcases List.mem_cons.mp hv with rfl | hv'
+      · exact hmono _ _ _ hdet hsub' hinf''
+      · exact hdet' v hv'
+  -- (3) The finite set of decision sets with a given max.
+  let Uv : ℕ → Finset (Finset ℕ) := fun v =>
+    (Finset.powerset (Finset.Icc 0 v)).filter (fun u => u ∈ Y ∧ u.sup id = v)
+  have mem_Uv : ∀ v u, u ∈ Uv v ↔ u ∈ Y ∧ u.sup id = v := by
+    intro v u
+    constructor
+    · intro h
+      have h2 : u ∈ (Finset.powerset (Finset.Icc 0 v)).filter
+          (fun u => u ∈ Y ∧ u.sup id = v) := h
+      rw [Finset.mem_filter, Finset.mem_powerset] at h2
+      exact h2.2
+    · intro h
+      show u ∈ (Finset.powerset (Finset.Icc 0 v)).filter
+        (fun u => u ∈ Y ∧ u.sup id = v)
+      rw [Finset.mem_filter, Finset.mem_powerset]
+      refine ⟨?_, h.1, h.2⟩
+      intro x hx
+      rw [Finset.mem_Icc]
+      refine ⟨Nat.zero_le x, ?_⟩
+      rw [← h.2]
+      exact Finset.le_sup (f := id) hx
+  -- (4) One stage step: shrink by all decision sets with the given max.
+  have hstep : ∀ (R : Set ℕ) (v : ℕ),
+      ∃ R' : Set ℕ, R ⊆ K → R.Infinite →
+        R' ⊆ R ∧ R'.Infinite ∧ ∀ u ∈ Uv v, Det u R' := by
+    intro R v
+    by_cases h : R ⊆ K ∧ R.Infinite
+    · obtain ⟨R', hsub, hinf, hdet⟩ := fold_shrink (Uv v).toList R
+        (fun u hu => ((mem_Uv v u).mp (Finset.mem_toList.mp hu)).1) h.1 h.2
+      exact ⟨R', fun _ _ => ⟨hsub, hinf,
+        fun u hu => hdet u (Finset.mem_toList.mpr hu)⟩⟩
+    · exact ⟨R, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
+  choose step hstep using hstep
+  -- (5) The next diagonal element: an element of the reservoir above a bound.
+  let nextH : Set ℕ → ℕ → ℕ := fun R b =>
+    if h : R.Infinite then (h.exists_gt b).choose else b + 1
+  have nextH_spec : ∀ (R : Set ℕ) (b : ℕ), R.Infinite →
+      nextH R b ∈ R ∧ b < nextH R b := by
+    intro R b hR
+    have h1 : nextH R b = (hR.exists_gt b).choose := by
+      show (if h : R.Infinite then (h.exists_gt b).choose else b + 1) = _
+      rw [dif_pos hR]
+    rw [h1]
+    exact (hR.exists_gt b).choose_spec
+  -- (6) The stage transition and the state sequence (by primitive recursion).
+  let next : Set ℕ × ℕ → Set ℕ × ℕ := fun s =>
+    let R' := step s.1 s.2
+    (R', nextH R' s.2)
+  let st : ℕ → Set ℕ × ℕ := fun m =>
+    Nat.rec (motive := fun _ => Set ℕ × ℕ) (K, nextH K 0) (fun _ s => next s) m
+  have st_zero : st 0 = (K, nextH K 0) := rfl
+  have st_succ : ∀ m, st (m + 1) = next (st m) := fun m => rfl
+  have st_fst_succ : ∀ m, (st (m + 1)).1 = step (st m).1 (st m).2 := fun m => by
+    rw [st_succ]
+  have st_snd_succ : ∀ m, (st (m + 1)).2 =
+      nextH (step (st m).1 (st m).2) (st m).2 := fun m => by
+    rw [st_succ]
+  have st_snd_eq : ∀ m, (st (m + 1)).2 = nextH (st (m + 1)).1 (st m).2 := by
+    intro m
+    rw [st_fst_succ, st_snd_succ]
+  -- (7) Basic properties of the state sequence, by induction.
+  have key : ∀ m, (st m).1.Infinite ∧ (st m).1 ⊆ K ∧ (st m).2 ∈ (st m).1 := by
+    intro m
+    induction m with
+    | zero =>
+      refine ⟨hK, Set.Subset.rfl, ?_⟩
+      rw [st_zero]
+      exact (nextH_spec K 0 hK).1
+    | succ m ih =>
+      obtain ⟨hinf, hsub, _⟩ := ih
+      have h1 := hstep (st m).1 (st m).2 hsub hinf
+      have hinf' : (st (m + 1)).1.Infinite := by
+        rw [st_fst_succ]
+        exact h1.2.1
+      refine ⟨hinf', Set.Subset.trans h1.1 hsub, ?_⟩
+      rw [st_snd_eq]
+      exact (nextH_spec (st (m + 1)).1 (st m).2 hinf').1
+  have hh_gt : ∀ m, (st m).2 < (st (m + 1)).2 := by
+    intro m
+    rw [st_snd_eq]
+    exact (nextH_spec (st (m + 1)).1 (st m).2 (key (m + 1)).1).2
+  have hR_step : ∀ m, (st (m + 1)).1 ⊆ (st m).1 := by
+    intro m
+    rw [st_fst_succ]
+    exact (hstep (st m).1 (st m).2 (key m).2.1 (key m).1).1
+  have hR_mono : ∀ n m, m ≤ n → (st n).1 ⊆ (st m).1 := by
+    intro n
+    induction n with
+    | zero =>
+      intro m hmn
+      have hm : m = 0 := Nat.eq_zero_of_le_zero hmn
+      subst hm
+      exact Set.Subset.rfl
+    | succ n ih =>
+      intro m hmn
+      rcases (by omega : m ≤ n ∨ m = n + 1) with h | h
+      · exact Set.Subset.trans (hR_step n) (ih m h)
+      · subst h
+        exact Set.Subset.rfl
+  have hdet : ∀ m, ∀ u ∈ Uv (st m).2, Det u (st (m + 1)).1 := by
+    intro m u hu
+    rw [st_fst_succ]
+    exact (hstep (st m).1 (st m).2 (key m).2.1 (key m).1).2.2 u hu
+  -- (8) The diagonal is the range of the diagonal elements.
+  let h : ℕ → ℕ := fun m => (st m).2
+  have hstrict : StrictMono h := strictMono_nat_of_lt_succ hh_gt
+  refine ⟨Set.range h, ?_, Set.infinite_range_of_injective hstrict.injective, ?_⟩
+  · intro x hx
+    obtain ⟨m, rfl⟩ := hx
+    exact (key m).2.1 (key m).2.2
+  · intro u huY hne huD
+    -- The max of `u` is attained, hence lies in `D`.
+    obtain ⟨a, ha, hsup⟩ := Finset.exists_mem_eq_sup u hne id
+    have hmaxD : u.sup id ∈ Set.range h := by
+      have hua : u.sup id = a := by simpa using hsup
+      rw [hua]
+      exact huD ha
+    obtain ⟨m, hm⟩ := hmaxD
+    have huUv : u ∈ Uv (st m).2 := by
+      rw [mem_Uv]
+      refine ⟨huY, ?_⟩
+      have hmeq : (st m).2 = u.sup id := hm
+      exact hmeq.symm
+    have hdet_u : Det u (st (m + 1)).1 := hdet m u huUv
+    -- The tail of `D` beyond `max u` is the image of `Ioi m` under `h`.
+    have htail : Set.range h ∩ Set.Ioi (u.sup id) = h '' Set.Ioi m := by
+      ext x
+      constructor
+      · rintro ⟨⟨k, rfl⟩, hx⟩
+        refine ⟨k, ?_, rfl⟩
+        have hlt : h m < h k := by
+          rw [hm]
+          exact hx
+        exact hstrict.lt_iff_lt.mp hlt
+      · rintro ⟨k, hk, rfl⟩
+        refine ⟨⟨k, rfl⟩, ?_⟩
+        have hlt : h m < h k := hstrict.lt_iff_lt.mpr hk
+        rw [← hm]
+        exact hlt
+    have hIoi : (Set.Ioi m).Infinite := by
+      apply Set.infinite_of_injective_forall_mem (f := fun k => k + (m + 1))
+      · intro a b hab
+        have hh : a + (m + 1) = b + (m + 1) := hab
+        omega
+      · intro k
+        show m < k + (m + 1)
+        omega
+    have htail_inf : (h '' Set.Ioi m).Infinite :=
+      Set.Infinite.image (Set.injOn_of_injective hstrict.injective) hIoi
+    have htail_sub : h '' Set.Ioi m ⊆ (st (m + 1)).1 := by
+      rintro x ⟨k, hk, rfl⟩
+      have hk' : m < k := hk
+      have h1 : (st k).2 ∈ (st k).1 := (key k).2.2
+      have h2 : (st k).1 ⊆ (st (m + 1)).1 := hR_mono k (m + 1) (by omega)
+      exact h2 h1
+    rw [htail]
+    exact hmono u (st (m + 1)).1 (h '' Set.Ioi m) hdet_u htail_sub htail_inf
+
+end DiagonalAlignment
 
 end Erdos592

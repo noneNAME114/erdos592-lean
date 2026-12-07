@@ -1599,3 +1599,13 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.GamePlay.vals_mono_of_prefix
 #print axioms Erdos592.GamePlay.vals_extendSilent
 #print axioms Erdos592.uniform_winner_of_local_winners
+
+-- Axiom audit for (R-dich) step 7 (2026-12-07 23:xx): the diagonal
+-- alignment lemma `diagonal_alignment` — given a determination
+-- predicate monotone in the reservoir and shrinkable at every
+-- decision point, one infinite diagonal `D ⊆ K` on whose tail beyond
+-- `max u` every nonempty decision set `u ⊆ D` is determined. The
+-- restriction to `u ⊆ D` is essential (then `max u` is a diagonal
+-- element); see the design record in PROGRESS.md. Expected: exactly
+-- [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.diagonal_alignment
