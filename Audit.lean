@@ -1626,3 +1626,24 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.determinedAt_mono
 #print axioms Erdos592.vals_subset_prefix_union_tail
 #print axioms Erdos592.determined_of_locally_determined
+
+-- Axiom audit for (R-dich) step 9 (2026-12-08 01:xx): the
+-- per-position determination in reservoir form
+-- `determinedAt_of_locally_determined` — the same assembly as step 8
+-- (diagonal alignment + thin Nash–Williams inside the diagonal), but
+-- concluding `DeterminedAt p H'` (the reservoir constrains only the
+-- values beyond `p`) instead of the strong form (all values in `H'`,
+-- vacuous when the position's own values are not in `H'`). The
+-- reservoir form is what the position induction's `hshrink` consumes.
+-- Supporting pieces: `mem_silent_gt_prefix` (silent values exceed the
+-- position's values in an `H`-big play, so a decision set factoring a
+-- play with values in `vals p ∪ H'` lies inside `H'`) and
+-- `uniform_winner_of_local_winners_res` (the colouring + Ramsey +
+-- combination argument in reservoir form; local winners only required
+-- on decision sets inside the reservoir). `vals_subset_prefix_union_tail`
+-- was generalized to the reservoir-form hypothesis (values beyond the
+-- position in `D`).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.mem_silent_gt_prefix
+#print axioms Erdos592.uniform_winner_of_local_winners_res
+#print axioms Erdos592.determinedAt_of_locally_determined

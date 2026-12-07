@@ -127,15 +127,23 @@ diagonal gives determination at `p` itself on one infinite
 infinite reservoir), because the diagonal `D` is constructed inside
 the proof and its `OpenRamsey D` cannot be supplied in advance.
 What remains for `RamseyDichotomy` is: the position induction
-proper — supplying `determined_of_locally_determined`'s shrink
-hypothesis from the induction hypothesis at the later positions
-`extendSilent p s`, which needs the well-founded measure on
+proper — supplying the shrink hypothesis from the induction hypothesis
+at the later positions, which needs the well-founded measure on
 positions (the game tree's well-foundedness must come from
-termination, as `totalPhi` does at the three-tree level; an empty
-decision set is the position `p` itself and is handled separately);
-the pair-game-to-tree production function (the `outcome` / `Good`
-parameters above are its interface: `outcome q` is the colour of
-the pair the completed play `q` builds); the decision-set colouring
+termination, as `totalPhi` does at the three-tree level, via the
+pair-game-to-tree production function; an empty decision set is the
+position `p` itself and is handled separately). The per-position
+assembly is now available in reservoir form too (section
+`ReservoirDetermination`, 2026-12-08 01:xx round):
+`determinedAt_of_locally_determined` concludes `DeterminedAt p H'` —
+the form the induction's `hshrink` consumes — where the strong form of
+`determined_of_locally_determined` is vacuous when the position's own
+values are not in `H'` (see the design record in PROGRESS.md). The
+remaining reply-combination (uniformity over the Builder's replies to
+one fixed move, i.e. over value-sets) needs the production function to
+turn value-sets into positions; the pair-game-to-tree production
+function (the `outcome` / `Good` parameters above are its interface:
+`outcome q` is the colour of the pair the completed play `q` builds); the decision-set colouring
 `χ'` from `χ` (it needs the production function); the bridge from
 the `H`-indexed dichotomy to the assembly's `hDich` hypothesis
 (winning-on-`H` to `IsWinningArchitect` needs the mixed chain built
@@ -2380,20 +2388,28 @@ theorem determinedAt_mono {outcome : GamePlay → Fin 2} {Good : GamePlay → Pr
 the tail beyond the maximum of a nonempty decision set: every value
 of `q` outside the values of the silent extension `extendSilent p s`
 exceeds `max s` (it exceeds every value written earlier, and `max s`
-is itself written in the extension), and lies in `D` when the whole
-play's values do. This is what makes the diagonal tail usable for
-the per-move assembly. -/
+is itself written in the extension), and lies in `D` when the play's
+values beyond the position do. This is what makes the diagonal tail
+usable for the per-move assembly; the hypothesis is stated for the
+reservoir form (values beyond the position in `D`), which is what the
+reservoir-form assembly consumes. -/
 theorem vals_subset_prefix_union_tail {p : GamePlay} {s : Finset ℕ}
     (hs : s.Nonempty) {q : GamePlay} (hq : q.IsHBig)
     (hpq : extendSilent p s <+: q)
-    {D : Set ℕ} (hqD : (GamePlay.vals q : Set ℕ) ⊆ D) :
+    {D : Set ℕ}
+    (hqD : (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ D) :
     (GamePlay.vals q : Set ℕ) ⊆
       (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ (D ∩ Set.Ioi (s.sup id)) := by
   intro x hx
   by_cases hxpre : x ∈ GamePlay.vals (extendSilent p s)
   · exact Or.inl (Finset.mem_coe.mpr hxpre)
   · right
-    refine ⟨hqD hx, Set.mem_Ioi.mpr ?_⟩
+    have hxD : x ∈ D := by
+      rcases hqD hx with h | h
+      · exact absurd (Finset.mem_coe.mp h) hxpre
+      · exact h
+    refine ⟨hxD, Set.mem_Ioi.mpr ?_⟩
     -- `x` is written in the suffix of `q` past the extension.
     obtain ⟨r, hr, hxr⟩ := GamePlay.mem_vals.mp (Finset.mem_coe.mp hx)
     obtain ⟨rest, hqr⟩ := hpq
@@ -2485,12 +2501,14 @@ theorem determined_of_locally_determined
         obtain ⟨σ, hσ⟩ := hA
         exact ⟨σ, fun q hG hqD hsq hfol =>
           hσ q hG hsq
-            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hqD)
+            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq
+              (fun x hx => Or.inr (hqD hx)))
             hfol⟩
       · right
         exact fun q hG hqD hsq =>
           hB q hG hsq
-            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hqD)
+            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq
+              (fun x hx => Or.inr (hqD hx)))
     · -- `s ⊄ D`: no play with values in `D` passes through
       -- `extendSilent p s` (it already writes all of `s`), so the
       -- Architect disjunct holds vacuously.
@@ -2511,5 +2529,260 @@ theorem determined_of_locally_determined
   exact ⟨H', Set.Subset.trans hH'D hDK, hH'inf, hw⟩
 
 end PositionDetermination
+
+section ReservoirDetermination
+
+/-- In an `H`-big play, the values written in the silent extension of a
+position exceed every value written in the position itself: a silent
+value `x ∈ s` is the label of the silent round `silentRound x`, which
+sits in the suffix of the play after `p`, so the `H`-big cross
+condition puts it above every earlier label. This is what makes a
+decision set's values disjoint from the position's values — the
+reservoir-form arguments below need it to show that a decision set
+factoring a play with values in `vals p ∪ H'` lies inside `H'`. -/
+theorem mem_silent_gt_prefix {p : GamePlay} {s : Finset ℕ} {q : GamePlay}
+    (hq : q.IsHBig) (hpq : extendSilent p s <+: q)
+    {x : ℕ} (hx : x ∈ s) : ∀ a ∈ GamePlay.vals p, a < x := by
+  intro a ha
+  obtain ⟨r', hr', har'⟩ := GamePlay.mem_vals.mp ha
+  obtain ⟨rest, hqr⟩ := hpq
+  -- The silent round for `x` lies in the suffix of `q` after `p`.
+  have hmem : silentRound x ∈ (s.sort (· ≤ ·)).map silentRound ++ rest := by
+    apply List.mem_append_left
+    exact List.mem_map.mpr ⟨x, (Finset.mem_sort (· ≤ ·)).mpr hx, rfl⟩
+  have hq' : IsHBig (q.map fun r => r.Δ) := hq
+  have hmap : (q.map fun r => r.Δ) =
+      (p.map fun r => r.Δ) ++
+        (((s.sort (· ≤ ·)).map silentRound ++ rest).map fun r => r.Δ) := by
+    rw [← hqr, show extendSilent p s =
+      p ++ (s.sort (· ≤ ·)).map silentRound from rfl, List.append_assoc,
+      List.map_append]
+  rw [hmap] at hq'
+  have hcross := (isHBig_append.mp hq').2.2
+  have hxΔ : x ∈ (silentRound x).Δ := by
+    rw [silentRound_Δ]
+    exact Finset.mem_singleton_self x
+  exact hcross r'.Δ (List.mem_map.mpr ⟨r', hr', rfl⟩) (silentRound x).Δ
+    (List.mem_map.mpr ⟨silentRound x, hmem, rfl⟩) a har' x hxΔ
+
+/-- Uniform winner, reservoir form: the same colouring + Ramsey +
+combination argument as `uniform_winner_of_local_winners`, but for
+plays whose values beyond the position lie in the reservoir (the
+position's own values are allowed whatever they are). This is the
+form the position induction consumes: `determined_of_locally_determined`
+only yields the strong form (all values in `H'`), which is vacuous
+when the position's own values are not in `H'`; the reservoir form
+(`DeterminedAt`) is what `hshrink` needs. The local winners are only
+required on decision sets inside the reservoir (`s ⊆ H`): a play with
+values beyond `p` in `H'` factors through a decision set inside `H'`
+(`hfactor'` below, using `mem_silent_gt_prefix` — a decision set's
+values exceed the position's values, so they cannot hide in `vals p`). -/
+theorem uniform_winner_of_local_winners_res
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)} (hY : Block Y)
+    {H : Set ℕ} (hH : H.Infinite) (hOR : OpenRamsey H)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+        (GamePlay.vals p : Set ℕ) ∪ H → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hlocal : ∀ s ∈ Y, (s : Set ℕ) ⊆ H →
+      (∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) ∨
+      (∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → outcome q = 0)) :
+    ∃ H' : Set ℕ, H' ⊆ H ∧ H'.Infinite ∧
+      DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+  classical
+  -- Colour each decision set by its winner: `1` if the Architect wins there.
+  let χ' : Finset ℕ → Fin 2 := fun s =>
+    if (∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) then 1 else 0
+  have hχ'def : ∀ s : Finset ℕ, χ' s =
+      (if (∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) then (1 : Fin 2) else 0) :=
+    fun s => rfl
+  -- The colour is `1` exactly when the Architect wins at the decision set.
+  have hχ1 : ∀ s : Finset ℕ,
+      (∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) → χ' s = 1 := by
+    intro s hA
+    rw [hχ'def s, if_pos hA]
+  have hχ0 : ∀ s : Finset ℕ,
+      ¬(∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) → χ' s = 0 := by
+    intro s hA
+    rw [hχ'def s, if_neg hA]
+  -- Thin Nash–Williams inside `H` gives a uniform winner on an infinite `H' ⊆ H`.
+  obtain ⟨H', hH'H, hH'inf, c, hc⟩ :=
+    nashWilliams_of_openRamsey hY hH hOR (χ := χ')
+  refine ⟨H', hH'H, hH'inf, ?_⟩
+  -- A good play with values beyond `p` in `H'` passes through a decision
+  -- point inside `H'`.
+  have hfactor' : ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆
+        (GamePlay.vals p : Set ℕ) ∪ H') → p <+: q →
+      ∃ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'}, extendSilent p s <+: q := by
+    intro q hG hpq
+    obtain ⟨s, hs, hsq⟩ := hfactor q hG.1
+      (Set.Subset.trans hG.2 (Set.union_subset_union (Set.Subset.refl _) hH'H)) hpq
+    have hsH' : (s : Set ℕ) ⊆ H' := by
+      intro x hx
+      have hxvals : x ∈ GamePlay.vals q :=
+        GamePlay.vals_mono_of_prefix hsq (GamePlay.vals_extendSilent hx)
+      have hxH' : x ∈ (GamePlay.vals p : Set ℕ) ∪ H' :=
+        hG.2 (Finset.mem_coe.mpr hxvals)
+      rcases hxH' with hxpre | hxH'
+      · -- `x ∈ s` is a silent value, hence above every value of `p`.
+        have hgt := mem_silent_gt_prefix (hGoodHBig q hG.1) hsq hx
+        exact absurd (hgt x (Finset.mem_coe.mpr hxpre)) (lt_irrefl x)
+      · exact hxH'
+    exact ⟨s, ⟨hs, hsH'⟩, hsq⟩
+  have hY' : Block {s ∈ Y | (s : Set ℕ) ⊆ H'} :=
+    hY.mono (fun s hs => hs.1)
+  by_cases hc1 : c = 1
+  · -- Uniform Architect winner: every decision point inside `H'` has the
+    -- Architect disjunct (its colour is `1`), so the local strategies combine.
+    left
+    have hlocal' : ∀ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'},
+        ∃ σ : ArchitectStrategy, ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals p : Set ℕ) ∪ H') →
+          extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+          outcome q = 1 := by
+      intro s hs
+      have hpre : p <+: extendSilent p s :=
+        ⟨(s.sort (· ≤ ·)).map silentRound, by simp only [extendSilent]⟩
+      have hpre_coe : (GamePlay.vals p : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) :=
+        Finset.coe_subset.mpr (GamePlay.vals_mono_of_prefix hpre)
+      have hχ : χ' s = 1 := by rw [hc s hs.1 hs.2, hc1]
+      have hA : ∃ σ : ArchitectStrategy, ∀ q, Good q →
+          (GamePlay.vals q : Set ℕ) ⊆
+            (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ H →
+          extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+          outcome q = 1 := by
+        by_contra hcon
+        have hχ0s := hχ0 s hcon
+        rw [hχ0s] at hχ
+        exact absurd hχ (by decide)
+      obtain ⟨σ, hσ⟩ := hA
+      exact ⟨σ, fun q hG hsq hfol =>
+        hσ q hG.1
+          (Set.Subset.trans hG.2 (Set.union_subset_union hpre_coe hH'H)) hsq hfol⟩
+    obtain ⟨σ, hσ⟩ :=
+      combine_architect_winning (Good := fun q => Good q ∧ (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals p : Set ℕ) ∪ H')
+        hY' hfactor' hlocal'
+    exact ⟨σ, fun q hG hpq hvals hfol => hσ q ⟨hG, hvals⟩ hpq hfol⟩
+  · -- Uniform Builder winner: the Architect disjunct at any decision point
+    -- inside `H'` would force its colour (hence `c`) to be `1`.
+    right
+    have hlocal' : ∀ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'},
+        ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals p : Set ℕ) ∪ H') →
+          extendSilent p s <+: q → outcome q = 0 := by
+      intro s hs q hG hsq
+      have hpre : p <+: extendSilent p s :=
+        ⟨(s.sort (· ≤ ·)).map silentRound, by simp only [extendSilent]⟩
+      have hpre_coe : (GamePlay.vals p : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) :=
+        Finset.coe_subset.mpr (GamePlay.vals_mono_of_prefix hpre)
+      rcases hlocal s hs.1 (Set.Subset.trans hs.2 hH'H) with hA | hB
+      · have hχ : χ' s = 1 := hχ1 s hA
+        have hc1' : c = 1 := by rw [← hc s hs.1 hs.2, hχ]
+        exact absurd hc1' hc1
+      · exact hB q hG.1
+          (Set.Subset.trans hG.2 (Set.union_subset_union hpre_coe hH'H)) hsq
+    intro q hG hpq hvals
+    exact combine_builder_winning (Good := fun q => Good q ∧ (GamePlay.vals q : Set ℕ) ⊆
+        (GamePlay.vals p : Set ℕ) ∪ H')
+      hfactor' hlocal' q ⟨hG, hvals⟩ hpq
+
+/-- Per-position determination, reservoir form: the same assembly as
+`determined_of_locally_determined` (diagonal alignment + thin
+Nash–Williams inside the diagonal), but concluding `DeterminedAt p H'`
+— determination on a reservoir constraining only the values beyond
+`p` — instead of the strong form (all values in `H'`). The strong
+form is vacuous when the position's own values are not in `H'`, so it
+cannot feed the position induction's `hshrink`, which consumes
+`DeterminedAt`; the reservoir form is the one the induction needs.
+The local determination is only required on decision sets inside the
+diagonal (`s ⊆ D`): the diagonal only determines those, and the
+uniform-winner step only consumes those (a play with values beyond
+`p` in `H'` factors through a decision set inside `H'`). -/
+theorem determinedAt_of_locally_determined
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)} (hY : Block Y)
+    (hYne : ∀ s ∈ Y, s.Nonempty)
+    {K : Set ℕ} (hK : K.Infinite)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+        (GamePlay.vals p : Set ℕ) ∪ K → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hshrink : ∀ s ∈ Y, ∀ R : Set ℕ, R ⊆ K → R.Infinite →
+      ∃ R' : Set ℕ, R' ⊆ R ∧ R'.Infinite ∧
+        DeterminedAt (outcome := outcome) (Good := Good)
+          (extendSilent p s) R') :
+    ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+  classical
+  -- (1) Align the per-point reservoirs on one diagonal `D ⊆ K`.
+  obtain ⟨D, hDK, hDinf, hdet⟩ :=
+    diagonal_alignment (Y := Y)
+      (Det := fun s R => DeterminedAt (outcome := outcome) (Good := Good)
+        (extendSilent p s) R)
+      hK
+      (fun u R R' h hsub _ => determinedAt_mono h hsub)
+      hshrink
+  -- (2) The local determination on `D`, for every decision set inside `D`.
+  have hlocal : ∀ s ∈ Y, (s : Set ℕ) ⊆ D →
+      (∃ σ : ArchitectStrategy, ∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ D →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) ∨
+      (∀ q, Good q →
+        (GamePlay.vals q : Set ℕ) ⊆
+          (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ D →
+        extendSilent p s <+: q → outcome q = 0) := by
+    intro s hs hsD
+    obtain hA | hB := hdet s hs (hYne s hs) hsD
+    · left
+      obtain ⟨σ, hσ⟩ := hA
+      exact ⟨σ, fun q hG hvals hsq hfol =>
+        hσ q hG hsq
+          (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hvals)
+          hfol⟩
+    · right
+      exact fun q hG hvals hsq =>
+        hB q hG hsq
+          (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hvals)
+  -- (3) Thin Nash–Williams inside `D` gives one uniform winner at `p`.
+  obtain ⟨H', hH'D, hH'inf, hw⟩ :=
+    uniform_winner_of_local_winners_res (outcome := outcome) (Good := Good) (p := p) (Y := Y)
+      hY hDinf (hOR D hDinf) hGoodHBig
+      (fun q hG hvals hpq => hfactor q hG
+        (Set.Subset.trans hvals
+          (Set.union_subset_union (Set.Subset.refl _) hDK)) hpq)
+      hlocal
+  exact ⟨H', Set.Subset.trans hH'D hDK, hH'inf, hw⟩
+
+end ReservoirDetermination
 
 end Erdos592
