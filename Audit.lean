@@ -1711,3 +1711,16 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.ThreeIterState.balancedRound_plays_pair
 #print axioms Erdos592.IterState.step_ledgerStep_nolabel
 #print axioms Erdos592.ThreeIterState.stepFocus_totalPhi_decrease_nolabel
+-- Replay chains (2026-12-08 05:xx round): the relation-level replay —
+-- `PairStep` folded over a whole play, with the play / Φ measure API
+-- (never increases, strictly decreases on a nonempty chain),
+-- composition, inversion, and the split at a concatenation point.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.ReplayChain
+#print axioms Erdos592.replayChain_plays
+#print axioms Erdos592.replayChain_totalPhi_le
+#print axioms Erdos592.replayChain_totalPhi_lt
+#print axioms Erdos592.replayChain_single
+#print axioms Erdos592.replayChain_append
+#print axioms Erdos592.replayChain_snoc_inv
+#print axioms Erdos592.replayChain_of_append

@@ -4039,4 +4039,186 @@ measure), in order:
 
 end Replay
 
+section ReplayChain
+
+/-- A replay chain over a pair play's step rounds: the three-tree state
+`G` advances to `G'` by replaying the rounds of `q` on pair `k`, one
+`PairStep` per round, in order. This is the relation-level replay:
+the step-level bookkeeping (`PairStep`) folded over a whole play.
+Silent rounds are NOT steps, so they do not appear in a chain's
+index: a chain's index is the play's sequence of step rounds (focus
+and leaf rounds), and the connection to game plays (which interleave
+silent rounds) is the reachability layer's business, not the chain's
+(see the design record below). -/
+inductive ReplayChain (k : Fin 3) : ThreeIterState → ThreeIterState → GamePlay → Prop where
+  | nil (G : ThreeIterState) : ReplayChain k G G []
+  | snoc {G G' G'' : ThreeIterState} {q : GamePlay} {r : GameRound}
+      (h : ReplayChain k G G' q) (hs : PairStep k G' G'' r) :
+      ReplayChain k G G'' (q ++ [r])
+
+/-- A replay chain records exactly the rounds it steps: the final
+state's pair play is the initial state's plus the chain's rounds. -/
+theorem replayChain_plays {k : Fin 3} {G G' : ThreeIterState} {q : GamePlay}
+    (h : ReplayChain k G G' q) : G'.plays k = G.plays k ++ q := by
+  induction h with
+  | nil => simp
+  | snoc h hs ih =>
+    rw [pairStep_plays hs, ih, List.append_assoc]
+
+/-- Along a replay chain the total Φ never increases: it is unchanged
+by the empty chain and strictly decreases at every step. -/
+theorem replayChain_totalPhi_le {k : Fin 3} {G G' : ThreeIterState} {q : GamePlay}
+    (h : ReplayChain k G G' q) :
+    G'.totalPhi = G.totalPhi ∨
+      Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  induction h with
+  | nil => exact Or.inl rfl
+  | snoc h hs ih =>
+    have hstep := pairStep_totalPhi_decrease hs
+    rcases ih with heq | hlt
+    · rw [← heq]; exact Or.inr hstep
+    · exact Or.inr (hstep.trans hlt)
+
+/-- A nonempty replay chain strictly decreases the total Φ: every
+step is a strict Dershowitz–Manna decrease. -/
+theorem replayChain_totalPhi_lt {k : Fin 3} {G G' : ThreeIterState} {q : GamePlay}
+    (h : ReplayChain k G G' q) : q ≠ [] →
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  induction h with
+  | nil => intro hcon; exact absurd rfl hcon
+  | snoc h hs ih =>
+    intro _
+    have hstep := pairStep_totalPhi_decrease hs
+    rcases replayChain_totalPhi_le h with heq | hlt
+    · rw [← heq]; exact hstep
+    · exact hstep.trans hlt
+
+/-- A single replay step is a replay chain over its round. -/
+theorem replayChain_single {k : Fin 3} {G G' : ThreeIterState} {r : GameRound}
+    (h : PairStep k G G' r) : ReplayChain k G G' [r] := by
+  simpa using ReplayChain.snoc (ReplayChain.nil G) h
+
+/-- Replay chains compose: a chain over `p` followed by a chain over
+`q` is a chain over `p ++ q`. -/
+theorem replayChain_append {k : Fin 3} {G G' G'' : ThreeIterState}
+    {p q : GamePlay}
+    (h₁ : ReplayChain k G G' p) (h₂ : ReplayChain k G' G'' q) :
+    ReplayChain k G G'' (p ++ q) := by
+  revert h₁
+  induction h₂ with
+  | nil =>
+    intro h₁
+    simpa using h₁
+  | snoc h hs ih =>
+    intro h₁
+    rw [← List.append_assoc]
+    exact ReplayChain.snoc (ih h₁) hs
+
+/-- Inversion for a chain over a snoc play: the last step peels off,
+leaving a chain over the prefix. -/
+theorem replayChain_snoc_inv {k : Fin 3} {G G'' : ThreeIterState} {s : GamePlay}
+    (h : ReplayChain k G G'' s) :
+    ∀ q r, s = q ++ [r] → ∃ G', ReplayChain k G G' q ∧ PairStep k G' G'' r := by
+  induction h with
+  | nil =>
+    intro q r hs
+    cases q with
+    | nil => simp at hs
+    | cons a q => simp at hs
+  | snoc h hs _ih =>
+    intro q r heq
+    obtain ⟨hseq, hreq⟩ := List.append_inj heq (by
+      have h1 := congrArg List.length heq
+      simp only [List.length_append, List.length_singleton] at h1
+      omega)
+    have hr := List.singleton_inj.mp hreq
+    subst hseq
+    subst hr
+    exact ⟨_, h, hs⟩
+
+/-- A replay chain over a concatenated play splits at the
+concatenation point: the chain over `p ++ q` is a chain over `p`
+followed by a chain over `q`. (The restriction a successor's chain
+needs: the chain over a successor's step rounds restricts to the
+chain over the prefix's.) -/
+theorem replayChain_of_append {k : Fin 3} {G G'' : ThreeIterState} {p q : GamePlay}
+    (h : ReplayChain k G G'' (p ++ q)) :
+    ∃ G', ReplayChain k G G' p ∧ ReplayChain k G' G'' q := by
+  induction q using List.reverseRecOn generalizing G'' with
+  | nil =>
+    exact ⟨G'', by simpa using h, ReplayChain.nil G''⟩
+  | append_singleton q r ih =>
+    rw [← List.append_assoc] at h
+    obtain ⟨G₁, h₁, hs⟩ := replayChain_snoc_inv h _ _ rfl
+    obtain ⟨G₂, h₂, h₃⟩ := ih h₁
+    exact ⟨G₂, h₂, ReplayChain.snoc h₃ hs⟩
+
+/-! ### Design record: replay chains are the relation-level replay;
+the function-level replay and the reachability restriction
+
+This round (2026-12-08 05:xx) proved the replay's measure theory at
+the relation level: along any chain of `PairStep`s the total Φ never
+increases, and a nonempty chain strictly decreases it. What remains
+for the replay FUNCTION (the production function's measure), in order:
+
+* **Design decision (this round, settled): the induction is restricted
+  to reachable positions.** A successor's Architect round carries an
+  arbitrary `Δ` (04:xx record: fake successors are not replayable),
+  so `hsucc` cannot hold at successors of arbitrary positions. The
+  thesis's induction is over positions of the game, not arbitrary
+  round lists, so the restriction is faithful, not a weakening. The
+  restriction is to be defined inductively on game plays — `[]` is
+  reachable; `extendSilent p s` is reachable when `p` is; `p ++ [r]`
+  is reachable when `p` is reachable at state `G'` and `r` is a
+  `PairStep` round from `G'`. Fake successors are then excluded by
+  construction (no `PairStep` witnesses them), never by assumption.
+  Silent rounds enter reachability only through `extendSilent`, never
+  through a filter: a round with the silent shape (`movesArch =
+  false`, `d = 0`, `gSucc = false`, singleton `Δ`) is definitionally
+  a leaf round too, so no shape predicate can tell them apart — the
+  construction history is the only disambiguation. The restricted
+  position induction (threading reachability through
+  `determinedAt_of_position_induction`) is the next assembly step
+  after the replay function.
+
+* **The measure function still needs a canonical tree-choice rule.**
+  Chains over the same play can end at different states: at each
+  round the step may be taken on either of the pair's two trees, and
+  the endpoint Φ depends on the choices made (the step's Φ-effect is
+  determined by the tree-side data, but different trees have
+  different ledgers). So `replayPhi` cannot be "the Φ of some chain";
+  it must be the Φ of the chain selected by a deterministic rule.
+  Candidates: a canonical balanced-round stepping order (step trees
+  in order `0, 1, 2` — a strengthening of `BalancedRound`, whose
+  order is currently arbitrary, so this needs a `CanonicalBalancedRound`
+  refinement and a proof that the canonical order loses nothing), or
+  the triple replay (the replay takes all three pair plays at once,
+  so the tree of each round is read off the synchronized triple).
+  The parity lemma (`balancedRound_plays_pair`) pins the tree only
+  once the round's stepping order is fixed. This is the next design
+  point after reachability; it is NOT settled by the chain API.
+
+* **The balanced-round-to-chain gap is open.** Extracting a chain
+  over `[ra, rb]` from a balanced round needs the middle step to
+  commute past the non-touching step: the `rb` step is given at the
+  state after the non-touching step, but the chain needs it at the
+  state before. The step's legality at the earlier state needs
+  bound-monotonicity of `FocusStep.IsLegal` and `Exact` (the earlier
+  bound is smaller, so freshness and `B < commonMax` only get
+  easier) — plausible, unproved. Until that commutation is proved,
+  balanced rounds do not directly yield chains.
+
+* **What the chain API already gives the function-level replay.**
+  However the replay function is built (skeleton fold over the
+  ledger state, or choice-based fold over `ThreeIterState`), its
+  honesty proof shows the fold follows a chain, and then
+  `replayChain_plays` (the replayed state's plays are exactly the
+  folded rounds), `replayChain_totalPhi_lt` (strict decrease per
+  nonempty chain) and `replayChain_of_append` (restriction to a
+  prefix) are the lemmas that turn honesty into the measure
+  decrease `hsucc` needs.
+-/
+
+end ReplayChain
+
 end Erdos592

@@ -1,5 +1,28 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 05:xx 轮，(R-dich) 第十三步：重演链已证——关系层重演＋度量理论＋可达性设计裁定，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 重演的关系层——新节 `ReplayChain`（`Erdos592/Dichotomy.lean`，`end Replay` 之后），1 个归纳定义＋7 条定理，共 8 条新声明：
+  - **① `ReplayChain`（`inductive`）**：对局 `k` 上的重演链——`nil`（空链）／`snoc`（链尾接一个 `PairStep`）。链的下标是步轮序列（焦点轮与叶轮），静默轮不是步，不进下标（见设计记录）。
+  - **② `replayChain_plays`**：链恰好记录它所走的轮——终态的对局 `k` 读数是初态读数加链的轮（`pairStep_plays`＋`append_assoc` 归纳）。
+  - **③ `replayChain_totalPhi_le`**：沿链总 Φ 永不上升——空链不变，每步严格下降（`pairStep_totalPhi_decrease`＋DM 传递）。
+  - **④ `replayChain_totalPhi_lt`**：非空链严格下降总 Φ（`totalPhi_le` 分情况＋DM 传递；空链情形与 `q ≠ []` 矛盾）。
+  - **⑤ `replayChain_single`**：单步即单轮链（`nil`＋`snoc`，`[] ++ [r] = [r]` 定义相等）。
+  - **⑥ `replayChain_append`**：链可拼接——`p` 上的链接 `q` 上的链得 `p ++ q` 上的链（对后一链归纳，先 `revert` 前一链）。
+  - **⑦ `replayChain_snoc_inv`**：链的末步可剥离——`q ++ [r]` 上的链给出 `q` 上的链＋末步 `PairStep`（`List.append_inj` 需长度相等；单元素相等用 `List.singleton_inj`）。
+  - **⑧ `replayChain_of_append`**：`p ++ q` 上的链在拼接点分裂——前半 `p` 上的链＋后半 `q` 上的链（对 `q` 用 `List.reverseRecOn` 归纳，末步由 ⑦ 剥离；后继链限制到前缀正需要它）。
+  **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；仅三处既存 linter 警告：`Dichotomy.lean:995` 的 `haveI`、`1169` 的 `hK` 未引用、`2892` 的 `List.map_nil` 未用 simp 参数——皆既存，本轮未动）；`lake env lean Audit.lean` 全绿：**1416 条声明、0 sorryAx**：1206 条恰为 [propext, Classical.choice, Quot.sound]、127 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核：含 9 条跨行打印条目——长名声明的公理表折行，逐条归位；与 04:xx 轮逐项一致：1408＋8，分项 ＋8 全三公理、其余不变；新 8 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_05xx_vm.txt`（129,718 B）。
+- **设计记录（本轮新定，供后人参考）**：
+  - **设计裁定（本轮定）：归纳限于可达位置。** 后继的 Architect 轮带任意 `Δ`（04:xx 记录：假后继不可重演），故 `hsucc` 不可能在任意位置的后继上成立。原文的归纳本就只对局中位置，故限制是忠实原文，不是削弱。定义拟为归纳式：`[]` 可达；`p` 可达 ⇒ `extendSilent p s` 可达；`p` 在态 `G'` 可达且 `r` 是自 `G'` 的 `PairStep` 轮 ⇒ `p ++ [r]` 可达。假后继由构造排除（无 `PairStep` 见证），永不由假设排除。受限位置归纳（把可达性穿进 `determinedAt_of_position_induction`）是重演函数之后的组装步。
+  - **静默轮的处置（本轮定）：不用过滤，用构造历史区分。** 静默轮与叶轮作为 `GameRound` 定义相等（`silentRound n` 与 `leafRound n` 同构），故任何形状谓词都分不开它们；只有构造历史能区分（静默轮只经 `extendSilent` 进入）。链的下标因而只含步轮，游戏对局到链的连接由归纳式可达性承担，不由过滤承担。
+  - **树的选取仍未定（下一设计点，非本轮裁定）**：同一对局上的两条链可以终在不同态（每轮可在该对局的两棵树中任选其一走步，终态 Φ 依赖所选），故 `replayPhi` 不能是“某条链的 Φ”，必须是确定性规则所选之链的 Φ。候选：规范平衡轮步序（树按 `0, 1, 2` 走——须把 `BalancedRound`（现步序任意）强化为 `CanonicalBalancedRound` 并证无损失），或三重重演（重演一次取三对局，对局同步定树）。奇偶指派（`balancedRound_plays_pair`）只在步序固定后才定树。
+  - **平衡轮到链的缺口（开放引理）**：从平衡轮抽链需中间步跨过不触步交换——`rb` 步给在不触步之后的态，链却要在不触步之前的态上走它。须 `FocusStep.IsLegal` 与 `Exact` 的 bound 单调性（早先的界更小，新鲜性与 `B < commonMax` 只会更易），合理、未证。在交换证出之前，平衡轮不直接给出链。
+  - **链 API 对函数层重演的供给**：无论重演函数取骨架折叠（台账态）还是基于选择的折叠（`ThreeIterState`），其诚实性证明都归于“折叠沿一条链走”，然后 `replayChain_plays`（重演态的读数即所折之轮）、`replayChain_totalPhi_lt`（非空链严格降 Φ）与 `replayChain_of_append`（限制到前缀）把诚实性转为 `hsucc` 所需的度量下降。
+- **技术备注（本轮新坑）**：`induction` 的 case 变量顺序是构造子参数在前、归纳假设在后（`| snoc h hs ih`，不是 `h ih hs`——`List.cons` 同例）；归纳定义的构造子参数若是指标（如 `nil` 的 `G`），case pattern 里不取名（`| nil =>`，多写一个名即报错）；`List.reverseRecOn` 的 case 名是 `nil`／`append_singleton`（不是 `snoc`）；`List.cons.injEq` 是 `Eq` 不是 `Iff`（`.mp` 不可用），单元素相等用 `List.singleton_inj`；`have h : _ := by ...` 不能从 tactic 推断类型——把 `by` 块内联进应用的参数位，让期望类型传入；`List.append_inj` 的第二参数是长度相等，须先由 `congrArg List.length`＋`omega` 供。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（骨架重演或基于选择的重演＋可达性限制＋树的选取规则）、受限位置归纳、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：可达性谓词的定义＋受限位置归纳，或重演函数的构造（先定树的选取规则）；(3) (C) 等裁定。
+- **PC 验证（待备用机复验推送）**：
+
 ## 当前状态（2026-12-08 04:xx 轮，(R-dich) 第十二步：重演度量基础已证——Φ 与标签无关＋步位唯一＋平衡轮奇偶指派＋无标签台账步，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 重演函数的度量基础——03:xx 轮设计记录里"度量须为重演函数"与"轮→步指派"两点的前置事实，现已全部兑现为证明。新节内容皆在 `Erdos592/Dichotomy.lean` 的 `Replay` 节（`pairStep_phi_wellFounded` 之后），共 14 条新声明：
