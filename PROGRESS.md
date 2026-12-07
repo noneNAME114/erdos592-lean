@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 01:xx 轮，(R-dich) 第九步：逐点判定引理的库形式已证，VM 全绿，备用机复验通过已推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 逐点判定引理的库形式——新节 `ReservoirDetermination`（`Erdos592/Dichotomy.lean`，`end PositionDetermination` 之后），3 条新声明：
+  - **① `mem_silent_gt_prefix`**：`H`-big 对局中，静默扩张里写的值超过位置本身的一切值（静默值是静默轮 `silentRound x` 的标签，该轮位于位置之后的后缀，`H`-big 交叉条件把它抬到一切先写的值之上）。
+  - **② `uniform_winner_of_local_winners_res`**（库形式的一致赢家引理）：与 23:xx 轮的 `uniform_winner_of_local_winners` 同样的染色＋Ramsey＋组合论证，但针对库形式：局部赢家只要求在库内的决策集（`s ⊆ H`）上；一局好对局若其位置之外的值在 `H'` 内，则经某库内决策点（① 保证决策集的值不在 `vals p` 里藏身）；结论是 `DeterminedAt p H'`。
+  - **③ `determinedAt_of_locally_determined`**（逐点判定引理，库形式）：与 00:xx 轮的 `determined_of_locally_determined` 同样的对角线对齐＋对角线内薄 Nash–Williams，但结论是 `DeterminedAt p H'`（库只约束位置之外的值），而非强形式（全部值在 `H'` 内）。局部判定只在对角线内的决策集（`s ⊆ D`）上需要——对角线只判定那些，而一致赢家步只消费那些。
+  - **附带**：`vals_subset_prefix_union_tail` 的假设放宽为库形式（位置之外的值在 `D` 内），00:xx 轮的两处调用点相应适配。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1372 条声明、0 sorryAx**：1169 条恰为 [propext, Classical.choice, Quot.sound]、120 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（全量解析复核：多行正则，含带 `'` 后缀名与跨行打印条目；与 00:xx 轮逐项一致：1369＋3，分项 ＋3 全三公理、其余不变；新 3 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_01xx_vm.txt`（125,579 B）。
+- **设计记录（本轮新定，供后人参考）**：
+  - **强形式与库形式的口径问题（本轮发现并修复）**：`determined_of_locally_determined`（00:xx）的结论是强形式——好对局的全部值在 `H'` 内。若位置 `p` 自身的值不在 `H'` 内，该结论空虚成立（没有好对局能同时延拓 `p` 且全部值在 `H'` 内），因而无法喂给位置归纳的 `hshrink`（它消费库形式 `DeterminedAt`）。库形式才是归纳需要的口径：库只约束位置之外的值。本轮的 `determinedAt_of_locally_determined` 即为此而设；00:xx 的强形式保留作顶层（`p = []` 时两形式重合）的备用口径。
+  - **位置归纳的结构（本轮析出）**：归纳须以 σ 为参数——决策块 `DecisionSet σ p` 由 σ 定义（"Architect 下一步走棋"的时点在形式化里只由 σ 给出；原文的声明（move kind）未记入 `GameRound`）。在 Architect 轮到走棋的位置 `q`（`σ q = (true, d)`），`d` 由 σ 固定，只需对 Builder 的回复做回复组合（固定 `d` 下对值集的一致性，经 Nash–Williams 在值集块上做，须生产函数把值集变成位置）；不存在对 `d` 的枚举对角线（`d` 不是自由变元）。`hshrink` 的兑现分两层：`q` 处的移动步（经 `determinedAt_of_locally_determined` 在 `q ++ [r]` 处，归纳假设在更小度量的位置 `extendSilent (q ++ [r]) t` 上）＋ `p` 处的 `determinedAt_of_locally_determined`。度量仍须生产函数（对局→树）后从 `totalPhi` 取；回复组合与生产函数是 (R-dich) 剩余的硬核。
+  - **技术备注（本轮新坑）**：`Set.mem_union` 在此 Mathlib 钉死版不是 `Iff`（`Set.mem_union.mp` 报 Unknown constant）——并集成员关系直接 `rcases`（定义上就是 `Or`）；`hqD.trans Set.subset_union_left` 在 `trans` 链中类型不合（改用 `fun x hx => Or.inr (hqD hx)`）；`rw [hqr]` 方向须为 `← hqr`（目标含 `q` 不含 `extendSilent p s ++ rest`）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：位置归纳本体（度量＋回复组合，皆须生产函数）、生产函数（对局→树）、`χ'` 从 `χ` 的定义、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：生产函数（对局→树）的设计为下一攻方向——先定 replay 的状态型与单步函数，或先以抽象接口（生产函数＋度量＋回复组合为假设）把位置归纳的逻辑一次证完；(3) (C) 等裁定。
+- **PC 验证（备用机复验通过，已推送）**：bundle（643,397 字节）scp 至备用机 `E:\leanwork\bundles\e592w.bundle`；机上 `git fetch`＋`merge --ff-only` 自 `d9fcc5b` 快进至 **`d8658fd`**（含上轮 PROGRESS 提交 `0fb9b36`）；`lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_01xx_pc.txt`）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_01xx_pc.txt` 与 VM 日志 `/tmp/e592_audit_01xx_vm.txt` **`cmp` 逐字节相同**（125,579 B）：**1372 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实为 **`d8658fd`**。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。
+
 ## 当前状态（2026-12-08 00:xx 轮，(R-dich) 对角线喂入完成：逐点判定引理已证，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 逐走组装的对角线喂入——新节 `PositionDetermination`（`Erdos592/Dichotomy.lean`，`end DiagonalAlignment` 之后），4 条新声明：
