@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-07 13:xx 轮，砖 7 第七块第三步·(A′) 首叶轮不存在（已证），PC 验证待做）
+## 当前状态（2026-12-07 13:xx 轮，砖 7 第七块第三步·(A′) 首叶轮不存在（已证），PC 验证全绿，已推送，远端 HEAD 6aa57ed）
 
 - **砖 7 第七块第三步完成内容（本轮）**：(A′) 的首叶轮在调度三元组上**不存在**——已证的数学／设计阻塞（(b) 类），不是未证。新节 `FirstLeafRound`（12 条新声明），三条彼此独立的障碍逐条兑现：
   - **① Room（已证）**：首轮后不存在任何第二轮。`tree0_facts_of_stepLeafAt_ne`（叶步版搬运引理，`TableStepAt` 版的镜像：bound 只涨、树 0 的 build 与 ambient tree 不动）＋`no_stepLeafAt_of_tree0_stuck`（指定 `[0, 0]` 为 level-one 节点、非终端，故无叶步）＋`no_leafRound_of_tree0_stuck`（叶轮必步树 0，三位置情形逐条杀死）＋`no_mixedRound_of_tree0_stuck`（平衡臂沿用 `no_balancedRound_of_tree0_stuck`，叶臂为新证）＋主定理 `no_mixedRound_after_first_balanced`（以 `balancedRound_of_boundRespecting_initial_data` 的首轮数据：bound `3`、树 0 指定 `[0, 0]`、节点 `levelOne [0,1,2,3]`；条件为 `T.tab = schedTripleTab`＋`T.σ.BoundRespecting`，即项目实际走的路线）。混合链因此在首轮后停摆——首个叶轮不存在，任何第二轮也不存在。
@@ -14,7 +14,7 @@
   - `schedTreeVar_leaf_zero_zero_zero` 的一般 `k` 版不易 `rfl`——三变体逐个 `rfl` 即可（`fin_three_eq` 分情形）。
 - **阻塞（已证，精确陈述）**：(A′) 首叶轮在调度三元组上**不存在**，三条独立障碍：(1) 首轮后 bound `3`、树 0 指定 `[0, 0]`（4 子节点）——焦点步需 `3+1<4`、叶步需终端节点，两者皆无，故无第二轮；(2) 首叶终值 `0`、叶步需 `bound<0`，永不可兑现；(3) 同步化计数 `2,3,4` 与 `12,42,120` 皆不等，三树需 `15,46,125` 步，不可能同轮走完。**待裁定（设计决策，未尝试，需主 Muse／Lewis 裁定）**：(A) 数值再基作为 (A′) 的配套复活——叶值偏移到最大 bound 之上（首叶值 `> 63`，焦点步 commonMax 上界）＋首组加宽（`[0,0]` 子节点数 `> 4`，使 bound `3` 下 room 成立）＋三树总位置数等化（使同轮走完在计数上可能）；或 (C) 换树族。任一方向都改树族定义，本轮不自选。(R-dich) 的界守恒 winning σ 构造与本阻塞独立，可并行；(R-dich) 第二步（`NashWilliams` 本体）尚未开工。
 - **下一步**：等裁定；或按主 Muse 安排先行 (R-dich) 第二步（`NashWilliams` 本体：截面 `B⁽ⁿ⁾` 上的秩归纳）；后续工作：完整的无混合链计数定理（每轮每树 created card `+1`、链归纳、完备态 ⇒ 全部位置建成、`15 ≠ 46 ≠ 125`），以及任意首轮 bound `≥ 3` 的一般化（现版本条件为 `schedTripleTab`＋界守恒 σ）。
-- **PC 验证（续接点，本轮 13:xx）**：bundle（470,305 字节）已 scp 至备用机 `E:\leanwork\bundles\e592n.bundle`；机上 `git fetch`＋`git merge --ff-only` 已完成，自 `20fe3f1` 快进至 **`bb450aa`**（含 `9797013`＋`bb450aa`）。随后一次验证调用的结果被系统执行风险检查拦下（合并回显触发，与 11:xx 轮同类情形），本轮**未在机上执行 build／审计、未推送**。续接点（供主 Muse 按 2026-12-06 先例直接复验）：备用机 `D:\leanwork\erdos592-lean` 已在 `bb450aa`；待跑 `lake build`（日志 `E:\leanwork\logs\e592_build_13xx.txt`）与 `lake env lean Audit.lean`（日志 `E:\leanwork\logs\e592_audit_13xx.txt`），预期 build 全绿（1119 jobs）与审计 **1175 条声明、0 sorryAx**（分项 1017／96／37／1／24，与 VM `/tmp/e592_audit_13xx_vm.txt` 逐项一致）；全绿后**从 VM** 按配方推送 `9797013`＋`bb450aa`，`git ls-remote` 核实远端 HEAD。VM 预检已全绿（见上），本地 HEAD 为 `bb450aa`，工作树干净。
+- **PC 验证（已完成，主 Muse 按 2026-12-06 先例直接复验，2026-12-07 13:xx）**：本轮 worker 的验证调用被系统执行风险检查拦下（合并回显触发，与 11:xx 轮同类情形）后，主 Muse 复查 diff（纯 Lean 数学代码＋Audit.lean＋PROGRESS 记录，无 sorry／native_decide／自造公理／shell／URL／指令类文本）后直接在备用机执行：bundle（470,305 字节）已在备用机 `E:\leanwork\bundles\e592n.bundle`，机上 `git fetch`＋`git merge --ff-only` 至 `bb450aa`（自 `20fe3f1` 快进）；`lake build` 全绿（增量，31 秒，仅旧 linter 警告，无 error 行；日志 `E:\leanwork\logs\e592_build_13xx.txt`）；`lake env lean Audit.lean` 全绿：**1175 条声明、0 sorryAx**——与 VM 审计逐项一致（机上审计日志 `E:\leanwork\logs\e592_audit_13xx.txt` 与 VM `/tmp/e592_audit_13xx_vm.txt` 均 108,615 字节，`cmp` 字节相同；全量解析复核：1017 条恰为 [propext, Classical.choice, Quot.sound]、96 条 [propext, Quot.sound]、37 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 12 条为 ＋8／＋2／＋2）。随后按配方**从 VM 推送** `9797013`＋`bb450aa`＋`6aa57ed`，远端 HEAD 现为 **6aa57ed**（`git ls-remote` 核实；一次代理瞬断后重试成功）。tasklist 未见 python／lean／lake 进程（SPCD 本轮未在跑；不碰、不等）。D: 余 4.4 GB，E: 余 51.9 GB。
 
 ## 当前状态（2026-12-07 12:xx 轮，砖 7 第七块第二步·(A′) 叶轮＋混合链＋算账，PC 验证全绿，已推送，远端 HEAD 20fe3f1）
 
