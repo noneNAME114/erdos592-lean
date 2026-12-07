@@ -1680,3 +1680,15 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.determinedAt_of_move_step
 #print axioms Erdos592.InductionSuccessor
 #print axioms Erdos592.determinedAt_of_position_induction
+-- Pair-level dichotomy, conditional form (`pair_dichotomy_of_position_induction`:
+-- the position induction at the empty position), and the replay step
+-- (`PairStep` with its play / Φ / other-play API and the well-founded
+-- measure order on three-tree states).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.pair_dichotomy_of_position_induction
+#print axioms Erdos592.PairStep
+#print axioms Erdos592.pairStep_plays
+#print axioms Erdos592.pairStep_totalPhi_decrease
+#print axioms Erdos592.pairStep_plays_third
+#print axioms Erdos592.pairStep_other_play
+#print axioms Erdos592.pairStep_phi_wellFounded

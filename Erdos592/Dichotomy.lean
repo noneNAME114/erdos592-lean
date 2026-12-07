@@ -148,11 +148,15 @@ silent extension itself does not change the trees, so the successor
 is stated across the move); at an Architect-turn position the move
 step applies directly, otherwise the per-position assembly applies
 with its `hshrink` discharged by the move step at each decision
-point. What remains for `RamseyDichotomy` is the production function
-(the `outcome` / `Good` parameters above are its interface:
-`outcome q` is the colour of the pair the completed play `q` builds):
-the well-founded measure on positions (from `totalPhi` of the trees
-the play produces), the game-structure inputs the induction takes as
+point. The pair-level dichotomy is now proved in conditional form (section
+`PairDichotomy`, 2026-12-08 03:xx round):
+`pair_dichotomy_of_position_induction` — the position induction at
+the empty position, with the reservoir constraint cleaned. What
+remains for `RamseyDichotomy` is the production function (the
+`outcome` / `Good` parameters above are its interface: `outcome q`
+is the colour of the pair the completed play `q` builds): the
+well-founded measure on positions (from `totalPhi` of the trees the
+play produces), the game-structure inputs the induction takes as
 hypotheses (`hfactor`: every good play factors through a decision
 set; `hfactor_move`: every good play from an Architect-turn position
 takes the Architect's move next; `hgSucc`: the reply `gSucc` bit is
@@ -163,7 +167,22 @@ dichotomy to the assembly's `hDich` hypothesis (winning-on-`H` to
 `IsWinningArchitect` needs the mixed chain built with values in `H`,
 and `BuilderWinsOn` to `BuilderBranch` needs the §8 construction);
 and discharging the assembly's `hDich` together with the Builder
-branch (R-build).
+branch (R-build). The production function's first proved installment
+is section `Replay` (same round): the replay step `PairStep` — one
+step of a three-tree state on a tree through a pair, with the round
+it appends to that pair's play — with its API (`pairStep_plays`: the
+pair play grows by exactly the recorded round;
+`pairStep_totalPhi_decrease`: the total Φ strictly decreases;
+`pairStep_plays_third` / `pairStep_other_play`: the third play is
+untouched, the other play through the tree gains one round) and the
+well-founded measure order on states
+(`pairStep_phi_wellFounded`). The design record at the end of that
+section states what the replay still needs: the replay must be a
+FUNCTION from plays to states (an existentially-quantified
+state-relation is not well-founded — witness-switching), and the
+round-to-step assignment for a whole play (parity in the balanced
+discipline, or the thesis switch points via the `Δ`-to-`α` recovery,
+i.e. R-osc).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -3418,5 +3437,222 @@ theorem determinedAt_of_position_induction
   exact hwf.induction p key
 
 end PositionInductionAssembly
+
+section PairDichotomy
+
+/-- The pair-level Ramsey dichotomy, in conditional form: the position
+induction's conclusion at the empty position, with the reservoir
+constraint cleaned (the values already written in the empty play are
+none, so the values of a good play must lie in `H'` itself). For
+every infinite reservoir `K` there is an infinite `H' ⊆ K` such that,
+for the good plays whose values lie in `H'`, either the Architect has
+a strategy winning from the start (every good play following it from
+`[]` has colour `1`) or every good play has colour `0`. The
+hypotheses are exactly the production-function inputs of
+`determinedAt_of_position_induction` — the outcome and goodness
+predicates, the well-founded measure, and the game-structure facts —
+with the decision-block input supplied by `pairGameBlock`.
+Discharging them is the production function (see the `Replay` section
+below); the bridge from this pair-level dichotomy to the
+completed-state `RamseyDichotomy` is then the remaining step. -/
+theorem pair_dichotomy_of_position_induction
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {σ : ArchitectStrategy}
+    (lt : GamePlay → GamePlay → Prop) (hwf : WellFounded lt)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ p K, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals p : Set ℕ) ∪ K → p <+: q →
+      ∃ s ∈ DecisionSet σ p, extendSilent p s <+: q)
+    (hfactor_move : ∀ q, (σ q).1 = true → ∀ R : Set ℕ, ∀ q', Good q' →
+      q <+: q' → (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ R →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hgSucc : ∀ q, (σ q).1 = true →
+      ∃ gstar : Finset ℕ → Bool, ∀ q' r, Good q' → q ++ [r] <+: q' →
+        (r.movesArch, r.d) = σ q → r.gSucc = gstar r.Δ)
+    (hσ_after_arch : ∀ q r, r.movesArch = true → (σ (q ++ [r])).1 = false)
+    (hsucc : ∀ p q, InductionSuccessor σ p q → lt q p)
+    {K : Set ℕ} (hK : K.Infinite) :
+    ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      ((∃ τ : ArchitectStrategy, ∀ q, Good q →
+          (GamePlay.vals q : Set ℕ) ⊆ H' →
+          GamePlay.FollowsFrom τ [] q → outcome q = 1) ∨
+       (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' → outcome q = 0)) := by
+  obtain ⟨H', hH'K, hH'inf, hdet⟩ :=
+    determinedAt_of_position_induction (outcome := outcome) (Good := Good)
+      lt hwf hOR hGoodHBig (fun p => pairGameBlock σ p)
+      hfactor hfactor_move hgSucc hσ_after_arch hsucc [] K hK
+  refine ⟨H', hH'K, hH'inf, ?_⟩
+  have hvals : ∀ q : GamePlay, (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals [] : Set ℕ) ∪ H' ↔ (GamePlay.vals q : Set ℕ) ⊆ H' := by
+    intro q
+    simp [GamePlay.vals_nil]
+  rcases hdet with ⟨τ, hτ⟩ | hB
+  · left
+    refine ⟨τ, fun q hG hqH' hfol => ?_⟩
+    exact hτ q hG List.nil_prefix ((hvals q).mpr hqH') hfol
+  · right
+    intro q hG hqH'
+    exact hB q hG List.nil_prefix ((hvals q).mpr hqH')
+
+end PairDichotomy
+
+section Replay
+
+/-- One replay step on pair `k`: the three-tree state `G` advances by
+one step (focus or leaf) on a tree `t` through the pair `k`, and `r`
+is the round that step appends to the pair play `k`. This is the
+step-level form of the pair-game-to-tree production function (the
+replay): a round of a pair play is the record of a step on one of the
+pair's two trees, and the replay reconstructs the step from the round.
+The step's data (focus data / leaf value) is carried in the witness —
+a single round does not determine it (a focus step's data has two
+moves, one per game through the stepped tree, and the round records
+only one); the round-to-step assignment for a whole play is the
+remaining design point (see the design record below), but the
+step-level bookkeeping — the play grows by exactly the recorded
+round, the other play through the tree grows by its own round, the
+third play is untouched, and the total Φ strictly decreases — is
+proved here. -/
+def PairStep (k : Fin 3) (G G' : ThreeIterState) (r : GameRound) : Prop :=
+  (∃ t, k = treeGamePair t 0 ∧
+    ∃ p F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+      IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+      G' = G.stepFocus t p F Tp nq Xi Xj hG hT ∧ r = Tp.roundI hT) ∨
+  (∃ t, k = treeGamePair t 1 ∧
+    ∃ p F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+      IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+      G' = G.stepFocus t p F Tp nq Xi Xj hG hT ∧ r = Tp.roundJ hT) ∨
+  (∃ t, (k = treeGamePair t 0 ∨ k = treeGamePair t 1) ∧
+    ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+      IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+      G' = G.stepLeaf t p n nq hG hfresh ∧ r = leafRound n)
+
+/-- A replay step appends exactly the recorded round to the pair play:
+the pair play grows by one round per step on one of its trees. -/
+theorem pairStep_plays {k : Fin 3} {G G' : ThreeIterState} {r : GameRound}
+    (h : PairStep k G G' r) : G'.plays k = G.plays k ++ [r] := by
+  rcases h with ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · rw [ThreeIterState.stepFocus_plays, if_pos hk]
+  · rw [ThreeIterState.stepFocus_plays,
+      if_neg (fun hne => treeGamePair_ne t (hne.symm.trans hk)), if_pos hk]
+  · rcases hk with hk | hk
+    · rw [ThreeIterState.stepLeaf_plays, if_pos hk]
+    · rw [ThreeIterState.stepLeaf_plays,
+        if_neg (fun hne => treeGamePair_ne t (hne.symm.trans hk)), if_pos hk]
+
+/-- A replay step strictly decreases the total Φ: the stepped tree's Φ
+drops in the Dershowitz–Manna order and the other two are untouched.
+This is the termination content the position induction's measure
+needs — every step on the way to a completed play strictly decreases
+the measure. -/
+theorem pairStep_totalPhi_decrease {k : Fin 3} {G G' : ThreeIterState}
+    {r : GameRound} (h : PairStep k G G' r) :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  rcases h with ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · exact ThreeIterState.stepFocus_totalPhi_decrease hstep
+  · exact ThreeIterState.stepFocus_totalPhi_decrease hstep
+  · exact ThreeIterState.stepLeaf_totalPhi_decrease hstep
+
+/-- A replay step leaves the third pair play — the one through neither
+game of the stepped tree — untouched. -/
+theorem pairStep_plays_third {k : Fin 3} {G G' : ThreeIterState} {r : GameRound}
+    (h : PairStep k G G' r) :
+    ∃ t : Fin 3, (k = treeGamePair t 0 ∨ k = treeGamePair t 1) ∧
+      ∀ j : Fin 3, j ≠ treeGamePair t 0 → j ≠ treeGamePair t 1 →
+        G'.plays j = G.plays j := by
+  rcases h with ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · refine ⟨t, Or.inl hk, fun j hj0 hj1 => ?_⟩
+    rw [ThreeIterState.stepFocus_plays, if_neg hj0, if_neg hj1]
+  · refine ⟨t, Or.inr hk, fun j hj0 hj1 => ?_⟩
+    rw [ThreeIterState.stepFocus_plays, if_neg hj0, if_neg hj1]
+  · refine ⟨t, hk, fun j hj0 hj1 => ?_⟩
+    rw [ThreeIterState.stepLeaf_plays, if_neg hj0, if_neg hj1]
+
+/-- The other play through the stepped tree gains exactly one round:
+a replay step advances both pair plays of its tree, one round each.
+The recorded round `r` is the round of the stepped tree's game `k`;
+the other game's round `r'` is the step's second round. -/
+theorem pairStep_other_play {k : Fin 3} {G G' : ThreeIterState} {r : GameRound}
+    (h : PairStep k G G' r) :
+    ∃ t : Fin 3, ∃ j : Fin 3, j ≠ k ∧
+      (k = treeGamePair t 0 ∧ j = treeGamePair t 1 ∨
+       k = treeGamePair t 1 ∧ j = treeGamePair t 0) ∧
+      ∃ r' : GameRound, G'.plays j = G.plays j ++ [r'] := by
+  rcases h with ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · refine ⟨t, treeGamePair t 1, ?_, Or.inl ⟨hk, rfl⟩,
+      Tp.roundJ hT, ?_⟩
+    · rw [hk]; exact (treeGamePair_ne t).symm
+    · rw [ThreeIterState.stepFocus_plays,
+        if_neg (treeGamePair_ne t).symm, if_pos rfl]
+  · refine ⟨t, treeGamePair t 0, ?_, Or.inr ⟨hk, rfl⟩, Tp.roundI hT, ?_⟩
+    · exact fun hne => treeGamePair_ne t (hne.trans hk)
+    · rw [ThreeIterState.stepFocus_plays, if_pos rfl]
+  · rcases hk with hk | hk
+    · refine ⟨t, treeGamePair t 1, ?_, Or.inl ⟨hk, rfl⟩,
+        leafRound n, ?_⟩
+      · rw [hk]; exact (treeGamePair_ne t).symm
+      · rw [ThreeIterState.stepLeaf_plays,
+          if_neg (treeGamePair_ne t).symm, if_pos rfl]
+    · refine ⟨t, treeGamePair t 0, ?_, Or.inr ⟨hk, rfl⟩, leafRound n, ?_⟩
+      · exact fun hne => treeGamePair_ne t (hne.trans hk)
+      · rw [ThreeIterState.stepLeaf_plays, if_pos rfl]
+
+/-- The replay measure order on three-tree states: the
+Dershowitz–Manna order on the total Φ. It is well-founded (the
+inverse image of `dm_wellFounded` under `totalPhi`), and every
+replay step strictly decreases it (`pairStep_totalPhi_decrease`).
+This is the measure the position induction consumes once the
+play-to-state replay function is built (see the design record):
+positions are ordered by the Φ of the state their play replays to. -/
+theorem pairStep_phi_wellFounded :
+    WellFounded (fun G' G : ThreeIterState =>
+      Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi) :=
+  InvImage.wf ThreeIterState.totalPhi dm_wellFounded
+
+/-! ### Design record: what the replay still needs
+
+The step-level replay above is the first proved installment of the
+production function, not the function itself. Two points are load
+-bearing for the next round; neither may be shortcut:
+
+* **The play-level measure needs a replay FUNCTION, not a relation.**
+  The position induction takes `lt : GamePlay → GamePlay → Prop`
+  with `WellFounded lt`. It is tempting to define `lt q p` by
+  "there are states `G, G'` with `G.plays k = p`, `G'.plays k = q`
+  and `G'.totalPhi` Dershowitz–Manna below `G.totalPhi`", but that
+  relation is NOT well-founded: the witnesses for `p` and for `q`
+  are chosen independently, so a descending chain of plays can keep
+  switching witnesses and need never decrease one fixed multiset.
+  The measure must be a function of the play — the replay function
+  `replay : GamePlay → ThreeIterState` (or a pair-state analogue)
+  that deterministically reconstructs the state from the play — and
+  `lt` its inverse image under `totalPhi`. Building that function is
+  the next step.
+
+* **The round-to-step assignment.** A single round does not
+  determine its step: a focus step's data has two moves (one per
+  game through the stepped tree) and the round records only one, and
+  the tree the round belongs to is not recorded in the round either.
+  In the balanced discipline the assignment is by parity (each round
+  appends exactly two rounds to every pair play, in tree order), but
+  in general it is determined by the play's switch points — the
+  thesis game switches trees when the just-labelled node has
+  `α = 0` and lies in `G` — which needs the `Δ`-to-`α` recovery,
+  i.e. the oscillation interface (R-osc). The replay function must
+  therefore carry the switch-point logic, or be restricted to the
+  balanced discipline with the parity assignment proved correct.
+  Either way the assignment is proved, not assumed.
+-/
+
+end Replay
 
 end Erdos592
