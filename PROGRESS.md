@@ -9,7 +9,7 @@
   - **④ 精确模拟验证**：脚本 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/c_tree_design_20261207.py` 逐轮逐步模拟（树序 0,1,2；焦点步验 `bound+1 < C`，叶步验 `bound < v`，并验每轮焦点数 ∈ {0,2,3}、链达完备态、叶值互异且每树 DF 序递增）——**全部通过**。参数存 `c_tree_params_20261207.json`。另注：15:xx 文中边界公式 `3, 3+L₁, 3+L₁+L₂, …` 对 `j ≥ 2` 是步序号、比轮数小 `j-1`（焦点步 `[0,j]` 在轮 `3 + D_j + (j-1)`）；`L₀ = 2` 时每树仅一边界，15:xx 障碍 4 的 `m = 2` 结论不受影响。
   - **诚实口径**：本轮成果为**设计＋脚本验证，未入 Lean**——(C) 树族的 Lean 形式化（新计数构造、交错叶表、零界表、`MemW`／`Blk`／`WLT`／`GoodPair`／room／表规约的重证）仍待下一轮；旧 `schedTriple` 定义不动。
 - **下一步**：(1) (C) 形式化：新文件或 `Assembly.lean` 新节，先立定义（计数向量取本轮显式数值、叶值闭式、叶表）＋静态 API（长度、非空、`WLT` 经 `wlt_levelTwo_of_length_lt`、`Blk = 1`、`GoodPair`），再证链构造（指定位 DF 行走、room、新鲜度）接混合链与条件定理；(2) (R-dich) 总装：对局位置归纳（pair-game）接二分法定理本体——`OpenRamsey` 与 `nashWilliams_of_front` 已备好；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留；注：本轮 room 上限论证已说明旧三元组上无混合链的更深理由）。
-- **PC 验证（本轮收尾执行）**：见下。
+- **PC 验证（本轮收尾执行中，部分完成）**：bundle（541,897 字节）scp 至备用机 `E:\leanwork\bundles\e592q.bundle`（首传因 known_hosts 缺失被拒，加 `-o StrictHostKeyChecking=accept-new` 后成功，与任务书 ssh 配方一致；E: 余 55.7 GB，D: 余 4.7 GB）；机上 `git fetch`＋`git merge --ff-only` 自 `86e2cde` 快进至 **`caad1bb`**（输出核实）；tasklist 未见 python／lean 进程（SPCD 本轮未在跑；不碰、不等）。**机上 `lake build`＋`lake env lean Audit.lean` 尚未跑**——本次 `git fetch/merge` 的返回被系统执行风险检查标记（与 11:xx／13:xx／14:xx 轮同类情形），按 2026-12-06 先例，**由主 Muse 复查 diff 后直接在备用机执行 build＋审计，全绿后再推送**；本轮不擅自推送。本地提交 `caad1bb` 已落盘（VM 构建 1122 jobs 全绿、审计 1206 条 0 sorryAx，与 15:xx 轮逐项一致：1048／96／37／1／24，含 9 条跨行打印条目），待机上复验后推送；本条 PROGRESS 记录随下一提交一并处理。
 
 ## 当前状态（2026-12-07 15:xx 轮，(R-dich) 第三步·Open Ramsey 归约已证 ＋ 砖 7 第七块「先算数」裁定：(A) 计数不通过，转 (C)）
 
