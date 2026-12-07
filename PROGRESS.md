@@ -20,6 +20,27 @@
 路线与分砖以 `erdos592_lean_survey.md` 为准。工期口径：γ=3 约 6–18 个月，
 三和族一般化再加 6–12 个月；进度只报已编译＋已审计的事实。
 
+## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，VM 预检绿，待 PC 验证）
+
+- **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。
+  - **① 界守恒谓词与 API（已证）**：`ArchitectStrategy.BoundRespecting` 定义；`refineSilent` 保持界守恒（`boundRespecting_refineSilent`，叶精修只答 `(false, 0)`）；常值策略 `(true, 0)`／`(false, 0)` 界守恒；`BalancedRound` 保持表 σ 的界守恒（`balancedRound_boundRespecting`——首步焦点步保表、叶步经 `refineSilent` 保持，其余两步为焦点步）。
+  - **② σ-匹配组合表（已证）**：`schedTripleTab`（位置 `t :: q` 取树 `t` 自己的调度表在 `q` 处的值，其余 `none`）＋ `schedTripleTab_zero`（`[t, 0]` 处为树 `t` 在 `[0]` 的调度 datum，界 `0`）＋ `genData_schedTripleTab`（表生成 datum 即以该 datum 为模板的 σ-生成 datum）；界守恒 σ 下生成 datum 的 `boundA = boundB = 0`（`sigmaGenData_boundA/B_eq_zero_of_boundRespecting`，经 `sigmaGenData` 的 bound 定义＋模板 `gSucc` 为 false）。
+  - **③ 正向首步（已证，技术核心）**：推广引理 `stepFocusTableAt_of_schedTreeVar`（任意满足“树仍在调度初位、指定 `[0]`、有 room、fund 一致”的不变态皆可取表焦点步，返回实现步及其 commonMax `= t.val + 1`）：取 `p=[]`、`q=[t.val, 0]`、模板为树表在 `[0]` 的 datum、`F = sigmaGenData`（合法，因模板强制集为空；界 `0, 0`）；room 由指定节点处 room 不等式＋界相等转移（`RoomAtDesignated` 口径，表 datum 界和为 `0`）；`exists_succStep_realizing`（节点 `nq = schedTripleNode t` 的 MemW 经 `memW_atPath`＋`label_levelTwo`，`δ = 1`）得实现步 `Tp`（合法、精确、commonMax、Δ-label）；构造 `Tp₂ := { Tp with data := schedTripleDatum t }`，由 `Tp` 的合法性＋界相等（`boundA/B_add_one`）证 `Tp₂.IsLegal/Exact`；单树步等式靠 `IterState.step` 只读 datum 的 label 与 `Tp.data.pos.1`／`Tp.label`（`simp only [IterState.step, StrongPlay.extend, …]`），不证 `F = F₂`（一般不成立——σ 的 moves 与调度 moves 不同）。另有支撑引理：`isDesignated_zero_of_initial`（仅根已创、下一槽 `0`、quota `>0` 时 `[0]` 为指定位）、`stepFocus_build/tab_of_ne`（焦点步不改非步树的 build／tab）、`schedTripleInitial_trees_quota/bound/fund`（初态 quota `1`、bound `0`、fund 一致）。
+  - **④ 首个平衡轮（已证）**：`balancedRound_of_boundRespecting_initial`——三步焦点步按 `t=0,1,2` 递增次序（步后共享 bound 由 `stepFocus_bound` 算出为 `1` 再 `2`；每步的 room：树未动、指定仍为 `[0]`、bound 已知，`1+1<3`、`2+1<4`）；`T' = T`（无叶步）。推广引理直接特化三步，中间态的 build／tab／region／fund 皆由保持性引理接回。
+  - **⑤ 改述的完备定理（已证）**：`exists_balancedChain_to_complete_of_boundRespecting`（＋ `_aux`，照抄现有 `exists_balancedChain_to_complete_aux` 的 DM 良基归纳，oracle 假设换成界守恒形式，归纳步靠 oracle 返回的 `T'` 界守恒接回；`balancedRound_boundRespecting` 供 oracle 的返回表用）。旧的 ∀-σ 版定理保留不动（仍为真蕴含式）。文件头 (R-σ)(a) 段已更新：记裁定 (F)、首轮已证、(a) 的剩余义务（见下）。
+  - **⑥ 伸展（本轮未做）**：一般态步存在性（对满足 SchedInv + room 的不变态证焦点步存在）未在本轮尝试——1–5 项已占满本轮核心预算，留待下一轮；精确的剩余义务见下。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1102 jobs，仅 linter 警告）；`lake env lean Audit.lean` 全绿：**1016 条声明、0 sorryAx**：863 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理；新 24 条中 21 条恰为三条标准公理、3 条（`BoundRespecting` 定义、`boundRespecting_const_true/false`）恰为 [propext, Quot.sound]；与 07:xx 轮逐项一致（992＋24，分项 ＋21／＋3，其余不变；计数用全量解析复核，含 24 条零公理行与跨行打印的公理表，另 9 条带 `'` 的旧声明名单独核对在内）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - 点记号 `(fun _ => (true, 0)).BoundRespecting` 解析失败（lambda 的类型直接是 Pi 类型，点记号去找 `Function.BoundRespecting`）——陈述常值策略时须用全名 `ArchitectStrategy.BoundRespecting (fun _ => ...)`。
+  - `rw [h]` 后若余 `[0] = [] ++ [0]`，rw 自带的 rfl 只用 reducible 透明度、化不开 `List.append`——补 `List.nil_append` 进 `rw` 列表（本轮 `isDesignated_zero_of_initial` 一处）。
+  - `(2 : Ordinal) ≠ 0` 不能 `decide`（Ordinal 的 DecidableEq 是经典的）；用 `two_ne_zero`。`(2 : Ordinal) = 1 + 1` 用 `norm_cast`（`simp` 无进展）。
+  - `schedTripleNode t` 的 `children.length`：`show` 的目标须写完整 `levelTwo ...` 形再 `rw [children_length_levelTwo]`，直接 `show` 成 groups 的长度会对不上宇宙标注（`List.length.{1}` vs `List.length.{0}`）。
+  - 内联 `(by have h : ... := ... \n rw ...)` 在 obtain 参数里会解析失败——多 tactic 的 `by` 块不要塞进单行参数，改单行或提前抽成 `have`。
+  - `omega` 认不出 `rw` 后未化简的 atom（如 `rw [hb2, hG₁def]` 后 quota 仍挂着未展开的 stepFocus 项）——先 `show` 成初态形再 `omega`；`exact` 则无此问题（defeq 直通过）。
+- **(R-σ) (a) 剩余义务（记入，不在本轮硬啃）**：(1) 对界守恒 σ 证每一可达不变未完备态皆有平衡轮——首轮已证（本轮）；一般态需 SchedInv + room 沿轮保持（`schedTriple_roomAtDesignated` 的 SchedInv 口径接本轮推广引理的 `hroom`，并证每步后下一棵树的指定位、bound、fund 假设仍成立）。(2) (R-dich) 须产生界守恒的 winning σ（或证任一 winning σ 可精修为界守恒而不失 winning——留待 dichotomy 阶段）。(R-σ) (a) 由“BLOCKED（已证）”转为“首轮已证、一般态待兑现”。
+- **下一步**：下一轮攻 (R-σ)(a)(1) 的一般态平衡轮（SchedInv＋room 沿轮保持），或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造。
+- **PC 验证（本轮待执行）**：VM 预检绿后按配方打 bundle 送备用机复验，全绿后推送；若备用机验证调用被执行风险检查拦下，按先例停手报回（bundle 位置、机上已并入提交、待跑命令原样报回），不要绕过、不要推送。
+
 ## 当前状态（2026-12-07 07:xx 轮，砖 7 第六块第八步·调度树变体三元组，PC 验证全绿，已推送，远端 HEAD 2a11cd9）
 
 - **砖 7 第六块第八步完成内容（本轮）**：调度树变体三元组（候选 (A)，按主 Muse 06:31 裁定推进），28 条新声明，步骤 ①–③ 已证完；步骤 ④ 未达成——oracle 在调度初态上亦为假（见下），(R-σ) (a) 由 BLOCKED 转为"需设计决策"而非条件式兑现。
