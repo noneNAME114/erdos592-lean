@@ -50,6 +50,30 @@
 - 本地提交本裁定后，下一班按协议第 1 条先送备用机复验推送，再开工。
 - **算力口径（Lewis 2026-12-07 10:03 追加）**：备用机与 GitHub 服务器随便用，不只是拿来上传/复验——写作期的增量编译可直接在备用机上迭代（VM 只写作），互不依赖的线可在备用机上并行跑；无 sorry 的候选变体可推分支让 GitHub Actions 并行编译检查（带 sorry 的草稿仍绝不离开 VM/备用机，验完再推的红线不变）。
 
+## 当前状态（2026-12-07 10:xx 轮，砖 7 第六块第十一步·计数阻塞证伪（已证），VM 全绿，待 PC 验证）
+
+- **砖 7 第六块第十一步完成内容（本轮）**：(R-σ)(a) 的计数阻塞**证伪**——不存在从调度初态出发到达完备态的平衡链（`Erdos592/Assembly.lean` 新 `CountingObstruction` 节，40 条新声明；另补 `Mathlib.Algebra.BigOperators.Fin` 一行 import，供 `Fin.sum_univ_three` 用）。这是 (b) 类上报：真正的数学／设计阻塞（已证，非未证），见下“阻塞（已证）”。
+  - **① 计数（已证）**：`countFocusCreated`／`countLeafCreated`（三树已创焦点／叶位置数之和）＋单步增量（`countFocusCreated_stepFocus/stepLeaf`、`countLeafCreated_stepFocus/stepLeaf`，经新引理 `IterState.step_createdPos`／`leafStep_createdPos`——步数据与关系见证的位置一致性由 build 等式导出，`Finset.filter_insert`＋`card_insert_of_notMem` 计叶），升至轮级（`countFocusCreated_balancedRound`：每轮 ≥ 2 焦点步；`countLeafCreated_balancedRound`：每轮 ≤ 1 叶步）与链级（`countChain`：`n` 轮后焦点数 `+2n`、叶数 `+n`；`ReflTransGen` 对偶变量归纳，wrapper 用 `(T, G).2 = G` 的 `rfl` 等式重写——直接 `exact` 会让 unifier 展开计数定义而在 `whnf` 里超时，见技术备注）。
+  - **② 焦点上界（已证）**：`schedTreeVar_succPositions_card`（变体 `k` 恰有 `k + 3` 个非根后继位：`[0]` 与 `k + 2` 个 `[0, j]`，经 `schedTree_succPositions`＋filter 计算）；`countFocusCreated_le_twelve`（三树合计 ≤ 12）。
+  - **③ 完备态下界（已证）**：`complete_leafCreated_ge_eight`——完备态下树 2 至少已创 8 片叶：`TracksBuild`＋完备 ⇒ pending 空 ⇒ 已创节点 quota 全 `0`；`TreeLinked`＋`nextSlot` 逐槽逼出 `[] → [0] → [0, 0]`（子节点数 `1, 4, 8`）→ 8 片叶 `[0, 0, k]` 皆已创；叶位由 `atPath_snoc_some_of_lt`＋`children_levelOne` 认出（`schedTreeVar_two_atPath_pair`）。初态两数皆 `0`（`countFocusCreated_schedTripleInitial`／`countLeafCreated_schedTripleInitial`，根 label `3 ≠ 0` 经 `label_levelThree`＋`three_ne_zero`）。
+  - **④ 主定理（已证）**：`no_balancedChain_to_complete_schedTriple`——链给 `2n ≤ 12`（故 `n ≤ 6`），叶数 `≤ n`，与完备态叶数 `≥ 8` 矛盾；与任意起始表无关。推论 `schedTriple_boundRespecting_oracle_false_of_counting`——界守恒 oracle 在调度三元组上为假（常值静默 σ 界守恒，条件定理 `exists_balancedChain_to_complete_of_boundRespecting` 会给出一条到完备态的平衡链，与主定理矛盾）。文件头 (R-σ)(a) 段已更新。
+  **本轮验证（VM 预检）**：`lake build` 全绿；`lake env lean Audit.lean` 全绿：**1068 条声明、0 sorryAx**：915 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核，含跨行打印的公理表）；新 40 条皆恰为三条标准公理；与 09:xx 轮逐项一致（1028＋40，分项 ＋40／其余不变）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `Fin.sum_univ_three` 不在当前 import 闭包内（`Mathlib.Algebra.BigOperators.Fin` 未被传递引入）——在 `Assembly.lean` 补一行 `import Mathlib.Algebra.BigOperators.Fin`（`Finset.sum_ite_eq` 等核心引理则在）。
+  - `Finset.card_insert_of_not_mem` 已改名 `Finset.card_insert_of_notMem`；`Finset.not_mem_empty` 已改名 `Finset.notMem_empty`（本 Mathlib 钉死版）。
+  - `rw [...]` 末尾的自动 rfl 只用 reducible 透明度：`[g].length = 1` 化不开——改 `simp [children_length_levelThree]`。
+  - `open Classical in` 后不能跟带 doc comment 的 def（doc comment 后须直接是声明）——`createdLeafCount` 改 tactic-block 形式（`by classical exact ...`）。
+  - 两个 doc comment 不能连续出现——节头大段说明改普通块注释 `/- ... -/`。
+  - `schedTreeVar ↑2`（`(2 : Fin 3).val`）与字面 `2` 在 `rw` 的 kabstract 匹配里对不上——在 `complete_leafCreated_ge_eight` 内先立 `htree2 : ... = schedTreeVar 2 := htree 2`（defeq 直通过）再用。
+  - `rintro T T' G' ⟨hchain, hcomp⟩` 会把 `∃` 整体吞成 `T'`——否定后的存在量词须用单个解构模式 `rintro T ⟨T', G', hchain, hcomp⟩`。
+  - 对偶变量 wrapper（`countChain_aux` → `countChain`）直接 `exact` 会在 `isDefEq`／`whnf` 里超时：unifier 展开 `countFocusCreated`／`countLeafCreated` 的定义（`∑` → `createdSuccCount` → `succPositions` → `positions`…）而不是先约化对偶投影 `(T, G).2`——先用 `have e1 : (T, G).2 = G := rfl`／`e2` 再 `rw [e1, e2] at hF hL`，使类型逐字对齐（probe `/tmp/probe5.lean` 复现并验证此修复）。同理，`induction h` 要求 ReflTransGen 的指标是变量——直接对 `BalancedChain`（指标为对偶 `(T', G')`）归纳会报 "Index in target's type is not a variable"，须走对偶变量 aux。
+  - `Finset.card_image_of_injective` 的签名是 `(s) (hf)`、像写 `Finset.image f s`；`Finset.filter_subset_filter` 的签名是 `(p) : s ⊆ t → filter p s ⊆ filter p t`，不是逐点蕴含——`createdSuccCount_le_schedTreeVar` 的 filter 包含改手写 `intro`＋`mem_filter`。
+- **阻塞（已证，精确陈述）**：(R-σ)(a) 的界守恒平衡轮 oracle 对调度三元组**为假**，且原因不是 room／新鲜度的数值巧合，而是**计数**：每轮至多创 1 片叶（第二、三步恒为焦点步），而完备态至少需 8 片叶（树 2 的 `[0, 0]` 有 8 个叶孩子）；焦点步每轮至少 2 步，而全三元组仅 12 个焦点位（`3＋4＋5`），故任何平衡链至多 6 轮、至多创 6 片叶——与 8 片矛盾。**此阻塞与 σ、bound、room、新鲜度、叶值偏移、宽度再基全部无关**：链的计数只用轮结构（每轮三步、后两步焦点）与树族的焦点／叶位个数，不用表的任何内容。
+  **10:00 裁定 (A) 扩充版因此被取代（作为 (a) 的修复）**：叶值偏移＋宽度再基只治 room／新鲜度两个症状；计数阻塞证明：只要轮纪律是“每轮三步、后两步焦点”，任何非退化树族（叶数恒多于焦点步供给）都走不完。强制配套的 WLT／Blk／GoodPair 重审在 (a) 修复层面已无意义（偏移本身仍是合法的树族数值操作，但不再是出路）。
+  **脱困方向（设计决策，未尝试，需裁定）**：(A′) 叶轮（每轮三树同叶步，轮界前缀处一次组合 σ-精修，保持每对局 +2 的长度会计）＋三元组同步化（等 level-two 后继数——WLT 靠叶表字典序，等总叶数——三树同轮走完）；(B) 放松轮纪律（允许一轮内多叶步或叶步不占轮位，改 `BalancedRound`——10:00 裁定禁用，非万不得已不动）；(C) 换树族（仅作后备）。(R-dich) 的界守恒 winning σ 构造仍与本阻塞独立，可并行。
+- **下一步**：等主 Muse／Lewis 对脱困方向 (A′)/(B)/(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
+- **PC 验证（本轮待执行）**：本地已 commit（见下）；按配方打 bundle 送备用机复验（`lake build`＋`lake env lean Audit.lean`），全绿后推送。上一班的 PROGRESS-only 提交 443d2f6 已在备用机合并（10:xx 轮初），但其 build／审计／推送被执行风险检查拦下，待主 Muse 按先例直接复验——本轮 bundle 含该提交，备用机复验时一并覆盖。
+
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
 - **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。
