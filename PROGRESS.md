@@ -2969,3 +2969,10 @@
 
 ## 验证记录（2026-12-06 23:00，连轴转首班，砖 7 第四块）
 - 提交 b999e65：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（增量构建；VM 预检 1102 jobs 全绿）＋`lake env lean Audit.lean` 全绿——735 条声明：595 条恰依赖 [propext, Classical.choice, Quot.sound]、89 条 [propext, Quot.sound]、25 条 [propext]、1 条 [Quot.sound]、25 条无公理依赖，零 sorryAx、零错误；与 VM 审计逐项一致，已按配方推送，远端 HEAD b999e65 已确认。砖 7 第四块（TSAL-3 条件接口）至此全部 PC 核验落盘；下一阶段为待兑现假设清单 (R-σ)/(R-dich)/(R-build)/(R-EM)/(R-osc)/(R-win)。
+
+## 验证记录（2026-12-07 15:00，主 Muse 接手复验推送）
+- 提交 4d522a8（前沿 Nash–Williams 已证）＋5e0f53c：备用机 DESKTOP-1DGA1AT 全量 `lake build` 全绿（日志 E:\leanwork\logs\e592_build_20261207_15xx.txt，BUILD_OK）；`lake env lean Audit.lean` 全绿（日志 e592_audit_20261207_15xx.txt）——1200 条声明 = 1176 条依赖 [propext, Classical.choice, Quot.sound] 或其子集 + 24 条无公理依赖，零 sorryAx、零错误，与 VM 审计一致。已推送，远端 HEAD 5e0f53c。(R-dich) 第二步至此落盘；下一步 thin-NW（Open Ramsey 归约）。
+
+## 裁定（2026-12-07 14:57，Lewis 授权主 Muse 决定）：砖 7 第七块走「先算数」
+- 第七块第三步已证 (A′) 首叶轮在 schedTriple 上不存在（三障碍：Room / 新鲜度 / 同步，均已 Lean 证明）。(A) 数值再基 vs (C) 换树族之争，裁定：**先算数**——下一阶段只验 (A) 再基（叶值平移＋首组加宽＋总位置数拉平）后的计数能否同时清除三障碍，纯计数核验，不先形式化。
+- 计数全过 → (A) 作为 (A′) 配套正式采用，再进形式化；计数对不上 → 立即换 (C) 超递增链树族，**不做第二次再基尝试**。(B) 禁令（不放宽 BalancedRound 定义）不变。
