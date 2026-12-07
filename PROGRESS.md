@@ -1,5 +1,37 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 07:xx 轮，(R-dich) 第十五步：平衡轮到链的交换已证——步回拉＋σ 匹配接口＋平衡轮即重演链，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 平衡轮到链的交换——新节 `RoundToChain`（`Erdos592/Dichotomy.lean`，`end Reachability` 之后），1 个定义＋26 条定理，共 27 条新声明：
+  - **① `FocusStep.isLegal_mono`**：焦点步合法性随界反单调——合法条件中仅 `B < commonMax` 与新鲜性提及界，界越小越易。
+  - **② `FocusStep.exact_mono`**：焦点步精确性随界反单调（同理，仅新鲜性条件提及界）。
+  - **③ `IterState.step_transfer`**：单树焦点步跨态转移——两态在 build／tab／region／fund 上一致、目标界不更大时，一态的步即另一态的步（条件逐条搬运；合法性／精确性用 ①② 降界；无需对步存在量词求逆）。
+  - **④ `IterState.step_eq_recover`**：步值所记录的数据——两步值相等 ⇒ 同父位置、同步标签、同焦点位置、同 X 集、同子节点数（build 记新节点＋新鲜性定父位；region 的更新在新节点取值定标签与 X 集；强对局的节点记焦点位置与标签；新节点的配额记子节点数；走法与 φ 映射**不**被记录——轮的走法须由假设匹配，见 ⑰）。
+  - **⑤–⑩ 焦点步他树引理（6 条）**：`stepFocus_trees_build_of_ne`／`tab_of_ne`／`region_of_ne`（`t` 树的焦点步不动他树的 build／tab／region；`syncTwoRounds` 只动 play／strong）／`stepFocus_trees_bound_of_ne`（他树界变为 `max G.bound commonMax`）／`stepFocus_other_bound_le`（他树界只升）／`stepFocus_bound_le`（全局界只升）。
+  - **⑪–⑯ 叶步他树引理（6 条）**：`stepLeaf_trees_build_of_ne`／`tab_of_ne`／`region_of_ne`／`stepLeaf_trees_bound_of_ne`（他树界变为 `max G.bound n`）／`stepLeaf_other_bound_le`／`stepLeaf_bound_le`（与焦点情形平行；fund 已有 `stepFocus_fund`／`stepLeaf_fund`）。
+  - **⑰ `SigmaGenTable.MatchedAt`（`def`）**：σ 匹配接口——树表在指定位置的数据与每个 σ 生成数据在两走法、两需求、两 `G` 后继标志上一致。这是 (R-dich) 与 (R-σ) 的接口：树表是重演的步数据预言，轮却是 σ 的，故回拉须此条件；它不能由裸 `BalancedRound` 证出，(R-σ) 须由 BoundRespecting σ 与 σ 匹配表兑现。
+  - **⑱ `pairStep_pullback`**：步回拉——`t₃` 树在 `S` 的焦点步（数据 `F`、合法性、轮 `r`），在树 `t₃` 上与 `S` 的 build／tab／region／fund 一致、界不更大的早态 `S₀` 中亦有同轮焦点步，以**树表数据**重建（其 σ 一致由 `MatchedAt` 在指定位置取）；返回步的标签与原步一致，供二次回拉以同一 `commonMax` 控界；并返回回拉态的 `ThreeInv`。
+  - **⑲–㉕ 表步他树引理（7 条）**：`tableStepAt_trees_build_of_ne`／`tab_of_ne`／`region_of_ne`／`fund_of_ne`／`tableStepAt_other_bound_le`／`tableStepAt_bound_le`／`tableStepAt_source_threeInv`（表步无论焦点或叶步，他树四分量不动、界只升；源态满足三树不变量）——把焦点／叶步的分情形藏进引理，主定理不再分情形。
+  - **㉖ `stepFocusTableAt_pullback`**：表焦点步的回拉包装——按触及的两个对局取 `roundI`／`roundJ` 为轮，一次分情形交给调用方一个存在轮；返回回拉 `PairStep`、回拉态与原态的对局读数、标签一致与 `ThreeInv`。
+  - **㉗ `ThreeIterState.balancedRound_replayChain`**（主定理）：在 `MatchedAt` 假设下，每对局的平衡轮即一条重演链——两轮为平衡轮所贴之轮，链终态的对局读数即 `G'` 的读数。情形分析与 `balancedRound_plays_pair` 同（触及计数 `= 2` 排除五种组合）；(1,2) 触及已是链序直接拼；(1,3) 触及把第三步自 `G₂` 回拉到 `G₁`；(2,3) 触及把第二步自 `G₁` 回拉到 `G`（跨 `t₁` 表步，焦点或叶步皆可），再把第三步自 `G₂` 回拉到回拉后的 `G₁'`（两段他树等式链＋标签一致控界）。
+  - 附带：`Audit.lean` 补 27 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；仅三处既存 linter 警告：`Dichotomy.lean:1003` 的 `haveI`、`1177` 的 `hK` 未引用、`2900` 的 `List.map_nil` 未用 simp 参数——皆既存，本轮未动；单文件重验确认新节无新警告）；`lake env lean Audit.lean` 全绿：**1455 条声明、0 sorryAx**：1238 条恰为 [propext, Classical.choice, Quot.sound]（1229 单行＋9 跨行打印）、134 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核：与 06:xx 轮逐项一致：1428＋27，分项 ＋27 全三公理、其余不变；新 27 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_07xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **回拉为何以树表数据重建，而非 σ 生成数据**：步值只记录 `(pos.1, label)`（强对局节点）、标签（region／台账）与子节点数（配额）——走法与 φ 映射皆不记录，故无表数据不能从步值恢复 σ 生成数据；把步搬到早态须表一致（`F = F'`），一般不可导。正确接口是：以树表数据（早态指定位置唯一，`IsDesignated` 唯一性）重建步，六字段一致由 `MatchedAt` 供——这是 (R-dich) 与 (R-σ) 的分工线，不是临时拼凑。
+  - **回拉为何不需叶步情形**：(1,3)／(2,3) 两种失序情形中被回拉的皆为焦点步（第二、三步恒为焦点步）；叶步只可能是第一步，而第一步从不被回拉（它要么已在链序首位，要么其对局不动）。`leafStep_transfer` 不在范围。
+  - **二次回拉的界为何可用同一 `commonMax`**：回拉保持标签（`step_eq_recover` 的标签分量），故回拉后的 `t₂` 步与原 `t₂` 步的 `commonMax` 相同；`G.bound ≤ G₁.bound`（表步界只升）使 `max G.bound c ≤ max G₁.bound c`。没有标签一致，二次回拉的界无从控。
+  - **主定理为何不用 `balancedRound_plays_pair` 的三分情形**：其存在量词把中间态 `Ga` 藏起来，回拉所需的步数据（`hstep₂`／`hstep₃` 的显式数据与 `G₂ = G₁.stepFocus …` 的等式）无法与 `Ga` 认同——`PairStep` 不定终态（同轮可由不同数据产生）。故主定理复刻其情形分析，从 `BalancedRound` 的解构直接取数据；`balancedRound_plays_pair` 仍作奇偶指派的独立记录。
+- **技术备注（本轮新坑）**：
+  - `obtain ⟨rfl, hstep₂⟩` 的 `rfl` 会用 `subst` 消去等式右端变量：`T₂ = T₁` 消 `T₁`（`T₁` 之后不可用），`T' = T₂` 消 `T'`。本轮改用具名等式 `⟨hT₂eq, hstep₂⟩`／`⟨hT'eq, hstep₃⟩`，`T₁`、`T₂`、`T'` 三者皆保留；`t₃` 步的表是 `T₂`（`StepFocusTableAt T₂ G₂ G' t₃`），`t₂` 步的表是 `T₁`——`MatchedAt` 与回拉包装的 `Tb` 参数须按步取表，不可一律用 `T₁`。
+  - 标识符不能含 `*`：`G₁*`／`G₂*` 解析失败（`unexpected token '*'`），改用 `G₁'`／`G₂'`。另：`set` 引入的缩写名与 `with` 子句名亦须合法。
+  - `IterState.Step` 的合取是 **14** 个分量（13 条件＋末尾的态等式），不是 13 个——`refine ⟨p, F, Tp, nq, Xi, Xj, ?_×13, rfl⟩`；少一个 `?_` 会使末 `?_` 吞下最后两分量的合取。
+  - `rw [htab]` 只改写 tab，不改写位置里的 `G₁.build.nextSlot`——转移引理中 `htabF`／`hat` 的目标须先 `rw [hbuild]` 再 `rw [htab]`／`rw [hregion]`。
+  - `congrArg (fun S : IterState => S.region.Xi q) h` 的结果可直接断言为更新方程的类型（`step` 与 region 更新的定义展开是定义相等），再 `rw [hqq]`＋`simp only [Function.update_self]` 取值；`Function.update_same`／`update_noteq` 不存在，`simp` 对未展开的更新无进展。
+  - `Nat.max_le_max` 不存在；`max a c ≤ max b c` 由 `a ≤ b` 用 `omega`（`omega` 理解 `max`）或 `Nat.max_le.mpr ⟨…⟩` 证。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（先定树的选取规则：规范平衡轮步序或三重重演——本轮的 `balancedRound_replayChain` 已把"平衡轮即链"兑现，重演函数的诚实性可归于沿链走；树的选取仍是函数层面的选择）＋受限位置归纳（`PlayReachable` 穿进位置归纳）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。**新开放项 (R-σ)**：`MatchedAt` 的兑现——由 BoundRespecting σ 与 σ 匹配表证树表数据与 σ 生成数据六字段一致（本轮只立接口，未证）。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：受限位置归纳（`PlayReachable` 穿进 `determinedAt_of_position_induction`）或重演函数本体（树的选取规则裁定）；(3) (R-σ) `MatchedAt` 的兑现；(4) (C) 等裁定。
+- **PC 验证（待填）**：
+
 ## 当前状态（2026-12-08 06:xx 轮，(R-dich) 第十四步：可达性层已证——SilentInsert＋PlayReachable＋链抽出 API，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 可达性层——新节 `Reachability`（`Erdos592/Dichotomy.lean`，`end ReplayChain` 之后），2 个归纳定义＋10 条定理，共 12 条新声明：

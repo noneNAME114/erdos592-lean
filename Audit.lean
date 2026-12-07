@@ -1744,3 +1744,39 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.playReachable_plays
 #print axioms Erdos592.playReachable_totalPhi_le
 #print axioms Erdos592.playReachable_nil_initial
+-- RoundToChain (2026-12-08 07:xx round, step 15): the balanced-round-to-chain
+-- exchange — bound monotonicity of focus-step legality/exactness, the
+-- single-tree step transfer across synchronised states, recovery of the
+-- step data a step value records, the non-stepping tree's field/bound
+-- lemmas (focus and leaf), the σ-matching interface `MatchedAt`, the
+-- step pullback across another tree's step, the table-step field/bound
+-- lemmas, the pullback wrapper, and the main theorem that every balanced
+-- round is a replay chain under `MatchedAt`. Expected: exactly
+-- [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.FocusStep.isLegal_mono
+#print axioms Erdos592.FocusStep.exact_mono
+#print axioms Erdos592.IterState.step_transfer
+#print axioms Erdos592.IterState.step_eq_recover
+#print axioms Erdos592.ThreeIterState.stepFocus_trees_build_of_ne
+#print axioms Erdos592.ThreeIterState.stepFocus_trees_tab_of_ne
+#print axioms Erdos592.ThreeIterState.stepFocus_trees_region_of_ne
+#print axioms Erdos592.ThreeIterState.stepFocus_trees_bound_of_ne
+#print axioms Erdos592.ThreeIterState.stepFocus_other_bound_le
+#print axioms Erdos592.ThreeIterState.stepFocus_bound_le
+#print axioms Erdos592.ThreeIterState.stepLeaf_trees_build_of_ne
+#print axioms Erdos592.ThreeIterState.stepLeaf_trees_tab_of_ne
+#print axioms Erdos592.ThreeIterState.stepLeaf_trees_region_of_ne
+#print axioms Erdos592.ThreeIterState.stepLeaf_trees_bound_of_ne
+#print axioms Erdos592.ThreeIterState.stepLeaf_other_bound_le
+#print axioms Erdos592.ThreeIterState.stepLeaf_bound_le
+#print axioms Erdos592.SigmaGenTable.MatchedAt
+#print axioms Erdos592.pairStep_pullback
+#print axioms Erdos592.ThreeIterState.tableStepAt_trees_build_of_ne
+#print axioms Erdos592.ThreeIterState.tableStepAt_trees_tab_of_ne
+#print axioms Erdos592.ThreeIterState.tableStepAt_trees_region_of_ne
+#print axioms Erdos592.ThreeIterState.tableStepAt_trees_fund_of_ne
+#print axioms Erdos592.ThreeIterState.tableStepAt_other_bound_le
+#print axioms Erdos592.ThreeIterState.tableStepAt_bound_le
+#print axioms Erdos592.ThreeIterState.tableStepAt_source_threeInv
+#print axioms Erdos592.stepFocusTableAt_pullback
+#print axioms Erdos592.ThreeIterState.balancedRound_replayChain

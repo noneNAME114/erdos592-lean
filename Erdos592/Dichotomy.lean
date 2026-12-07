@@ -4446,4 +4446,687 @@ buys, and what it does not yet buy:
 
 end Reachability
 
+section RoundToChain
+
+/-! ### The balanced-round-to-chain exchange
+
+A balanced round appends two rounds to every pair play
+(`balancedRound_plays_pair`), but its three steps do not come in
+chain order for every pair: for the pair touched by the first and
+third steps, the second step's round sits between them in the wrong
+state, and for the pair touched by the second and third steps, both
+steps sit one state too late. Extracting a `ReplayChain` from a
+balanced round therefore needs to *pull a step back* across another
+tree's step: a focus step legal at the later state is legal at the
+earlier state, with the same round.
+
+The pullback rests on three facts, proved below:
+
+* **Bound monotonicity** (`FocusStep.isLegal_mono` /
+  `FocusStep.exact_mono`): legality and exactness only ever demand
+  strict lower bounds on the bound, so they survive moving to an
+  earlier (smaller-bound) state.
+* **Step transfer** (`IterState.step_transfer`): a single-tree step's
+  conditions mention only the build, the tab, the region, the
+  fundamental sequence and the bound — a synchronisation changes
+  none of the first four and only raises the bound — so a step at a
+  synchronised tree is a step at the original tree.
+* **Step-value recovery** (`IterState.step_eq_recover`): the step
+  function records its data in the state it produces (the new node
+  in the build, the label in the region and in the strong play's
+  nodes), so two step values that agree determine the same parent,
+  label, position and `X`-sets.
+
+One genuine hypothesis remains, and it is isolated as
+`SigmaGenTable.MatchedAt`: the tree tab is the replay's oracle for
+the step data, while the round to be reproduced is σ's, so the pullback
+needs the tree tab's datum at the designated position to agree with
+every σ-generated datum in the two moves, the two demands and the two
+`G`-successor flags. That is the σ-matched-table condition, discharged
+by (R-σ) from BoundRespecting σ and σ-matched tables — it is not
+provable from a bare `BalancedRound`, and it is stated here rather
+than smuggled in. -/
+
+/-- Legality of a focus step is antitone in the bound: a step legal
+above `B` is legal above any smaller bound — the only
+bound-mentioning conditions are strict lower bounds (`B < commonMax`,
+freshness), which only get easier. -/
+theorem FocusStep.isLegal_mono {S : FocusStep} {B B' : ℕ}
+    (h : S.IsLegal B) (hle : B' ≤ B) : S.IsLegal B' := by
+  obtain ⟨hcI, hcJ, hmax, hfI, hfJ, hsep, hφi, hφim, hφj, hφjm⟩ := h
+  exact ⟨hcI, hcJ, lt_of_le_of_lt hle hmax,
+    fun x hx hxm => lt_of_le_of_lt hle (hfI x hx hxm),
+    fun x hx hxm => lt_of_le_of_lt hle (hfJ x hx hxm),
+    hsep, hφi, hφim, hφj, hφjm⟩
+
+/-- Exactness of a focus step is antitone in the bound, for the same
+reason: only the freshness conditions mention the bound. -/
+theorem FocusStep.exact_mono {S : FocusStep} {B B' : ℕ}
+    (h : S.Exact B) (hle : B' ≤ B) : S.Exact B' := by
+  obtain ⟨hφi, hφj, hfI, hfJ⟩ := h
+  exact ⟨hφi, hφj,
+    fun x hx hxm => lt_of_le_of_lt hle (hfI x hx hxm),
+    fun x hx hxm => lt_of_le_of_lt hle (hfJ x hx hxm)⟩
+
+/-- A single-tree focus step transfers across states that agree on
+the build, the tab, the region and the fundamental sequence, when
+the target's bound is no larger: every condition of `IterState.Step`
+is about one of those components, and legality/exactness are
+antitone in the bound. The step's data is taken as given, so no
+inversion of the step existential is needed here. -/
+theorem IterState.step_transfer {G₁ G₂ : IterState}
+    (hbuild : G₁.build = G₂.build) (htab : G₁.tab = G₂.tab)
+    (hregion : G₁.region = G₂.region) (hfund : G₁.fund = G₂.fund)
+    (hbound : G₁.strong.bound ≤ G₂.strong.bound)
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    (hp : p ∈ G₂.build.created) (hqpos : 0 < G₂.build.quota p)
+    (hdes : G₂.build.IsDesignated (p ++ [G₂.build.nextSlot p]))
+    (htabF : G₂.tab (p ++ [G₂.build.nextSlot p]) = some F) (hlegal : F.Legal)
+    (hat : G₂.region.tree.atPath (p ++ [G₂.build.nextSlot p]) = some nq)
+    (hne : nq.label ≠ 0) (hpos : F.pos.1 = nq) (hdata : Tp.data = F)
+    (hlegalB : Tp.IsLegal G₂.strong.bound) (hexactB : Tp.Exact G₂.strong.bound)
+    (hΔi : (↑Tp.label.Δi : Set ℕ) = deltaLabel G₂.fund Xi nq)
+    (hΔj : (↑Tp.label.Δj : Set ℕ) = deltaLabel G₂.fund Xj nq) :
+    IterState.Step G₁ (G₁.step p F Tp nq Xi Xj) := by
+  refine ⟨p, F, Tp, nq, Xi, Xj, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, rfl⟩
+  · rw [hbuild]; exact hp
+  · rw [hbuild]; exact hqpos
+  · rw [hbuild]; exact hdes
+  · rw [hbuild, htab]; exact htabF
+  · exact hlegal
+  · rw [hbuild, hregion]; exact hat
+  · exact hne
+  · exact hpos
+  · exact hdata
+  · exact FocusStep.isLegal_mono hlegalB hbound
+  · exact FocusStep.exact_mono hexactB hbound
+  · rw [hfund]; exact hΔi
+  · rw [hfund]; exact hΔj
+
+/-- What a step value records of its data: two step values that agree
+determine the same parent position, the same step label, the same
+focus position, the same `X`-sets, and the same number of children
+of the stepped node. The build records the new node (its freshness
+forces the parent positions to agree); the region records the label
+and the `X`-sets (evaluating the updates at the new node); the strong
+play's nodes record the focus position and the label; the build's
+quota at the new node records the child count. The moves, the
+`φ`-maps and the node itself are *not* recorded — the round's moves
+have to be matched by hypothesis (`MatchedAt`), not recovered here. -/
+theorem IterState.step_eq_recover {X : IterState} {p p' : List ℕ}
+    {F F' : FocusData} {Tp Tp' : FocusStep} {nq nq' : WTree.{0}}
+    {Xi Xj Xi' Xj' : Finset ℕ}
+    (h : X.step p F Tp nq Xi Xj = X.step p' F' Tp' nq' Xi' Xj') :
+    p = p' ∧ Tp.label = Tp'.label ∧ Tp.data.pos.1 = Tp'.data.pos.1 ∧
+      Xi = Xi' ∧ Xj = Xj' ∧ nq.children.length = nq'.children.length := by
+  have hcreated : insert (p ++ [X.build.nextSlot p]) X.build.created =
+      insert (p' ++ [X.build.nextSlot p']) X.build.created :=
+    congrArg (fun S : IterState => S.build.created) h
+  have hqq : p ++ [X.build.nextSlot p] = p' ++ [X.build.nextSlot p'] := by
+    have hmem : p ++ [X.build.nextSlot p] ∈
+        insert (p' ++ [X.build.nextSlot p']) X.build.created := by
+      rw [← hcreated]
+      exact Finset.mem_insert_self _ _
+    rcases Finset.mem_insert.mp hmem with h | h
+    · exact h
+    · exact absurd h (X.build.nextSlot_not_mem p)
+  have hpp : p = p' := List.append_singleton_inj_left hqq
+  have hpos : Tp.data.pos.1 = Tp'.data.pos.1 ∧ Tp.label = Tp'.label := by
+    have e : X.strong.play.nodes ++ [(Tp.data.pos.1, Tp.label)] =
+        X.strong.play.nodes ++ [(Tp'.data.pos.1, Tp'.label)] :=
+      congrArg (fun S : IterState => S.strong.play.nodes) h
+    have e2 := (List.append_inj e rfl).2
+    have e3 := List.singleton_inj.mp e2
+    exact ⟨(Prod.mk.inj e3).1, (Prod.mk.inj e3).2⟩
+  have hXi : Xi = Xi' := by
+    have e : Function.update X.region.Xi (p ++ [X.build.nextSlot p]) Xi
+        (p ++ [X.build.nextSlot p]) =
+        Function.update X.region.Xi (p' ++ [X.build.nextSlot p']) Xi'
+        (p ++ [X.build.nextSlot p]) :=
+      congrArg (fun S : IterState => S.region.Xi (p ++ [X.build.nextSlot p])) h
+    rw [hqq] at e
+    simp only [Function.update_self] at e
+    exact e
+  have hXj : Xj = Xj' := by
+    have e : Function.update X.region.Xj (p ++ [X.build.nextSlot p]) Xj
+        (p ++ [X.build.nextSlot p]) =
+        Function.update X.region.Xj (p' ++ [X.build.nextSlot p']) Xj'
+        (p ++ [X.build.nextSlot p]) :=
+      congrArg (fun S : IterState => S.region.Xj (p ++ [X.build.nextSlot p])) h
+    rw [hqq] at e
+    simp only [Function.update_self] at e
+    exact e
+  have hchild : nq.children.length = nq'.children.length := by
+    have hquotafun : (X.build.create p (p ++ [X.build.nextSlot p])
+        nq.children.length).quota =
+        (X.build.create p' (p' ++ [X.build.nextSlot p'])
+          nq'.children.length).quota :=
+      congrArg (fun S : IterState => S.build.quota) h
+    have e1 := congrFun hquotafun (p ++ [X.build.nextSlot p])
+    rw [BuildState.create_quota_new] at e1
+    rw [hqq] at e1
+    rw [BuildState.create_quota_new] at e1
+    exact e1
+  exact ⟨hpp, hpos.2, hpos.1, hXi, hXj, hchild⟩
+
+/-- A focus step at tree `t` leaves the other trees' builds untouched:
+only the stepping tree's `build` changes (`syncTwoRounds` touches
+`play`/`strong` only). -/
+theorem ThreeIterState.stepFocus_trees_build_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).build = (G.trees i).build := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- A focus step at tree `t` leaves the other trees' tabs untouched. -/
+theorem ThreeIterState.stepFocus_trees_tab_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).tab = (G.trees i).tab := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- A focus step at tree `t` leaves the other trees' regions untouched. -/
+theorem ThreeIterState.stepFocus_trees_region_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).region = (G.trees i).region := by
+  simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- The other trees' bounds after a focus step: the synchronisation
+raises the bound to `max G.bound commonMax`. -/
+theorem ThreeIterState.stepFocus_trees_bound_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).strong.bound =
+      max G.bound Tp.label.commonMax := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.bound = _
+  simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+  rw [IterState.syncTwoRounds_bound, FocusStep.roundI_max', FocusStep.roundJ_max',
+    max_self]
+
+/-- A focus step at tree `t` can only raise the other trees' bounds. -/
+theorem ThreeIterState.stepFocus_other_bound_le {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).strong.bound ≤
+      ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).strong.bound := by
+  rw [ThreeIterState.stepFocus_trees_bound_of_ne hi, ThreeIterState.bound_eq]
+  exact Nat.le_max_left _ _
+
+/-- A focus step can only raise the global bound. -/
+theorem ThreeIterState.stepFocus_bound_le {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} :
+    G.bound ≤ (G.stepFocus t p F Tp nq Xi Xj hG hT).bound := by
+  rw [ThreeIterState.stepFocus_bound]
+  exact Nat.le_max_left _ _
+
+/-- A leaf step at tree `t` leaves the other trees' builds untouched. -/
+theorem ThreeIterState.stepLeaf_trees_build_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).build = (G.trees i).build := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- A leaf step at tree `t` leaves the other trees' tabs untouched. -/
+theorem ThreeIterState.stepLeaf_trees_tab_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).tab = (G.trees i).tab := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- A leaf step at tree `t` leaves the other trees' regions untouched. -/
+theorem ThreeIterState.stepLeaf_trees_region_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).region = (G.trees i).region := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
+/-- The other trees' bounds after a leaf step: the synchronisation
+raises the bound to `max G.bound n`. -/
+theorem ThreeIterState.stepLeaf_trees_bound_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).strong.bound = max G.bound n := by
+  show (G.stepLeafTrees t p n nq hG hfresh i).strong.bound = _
+  simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+  rw [IterState.syncTwoRounds_bound, leafRound_max', max_self]
+
+/-- A leaf step at tree `t` can only raise the other trees' bounds. -/
+theorem ThreeIterState.stepLeaf_other_bound_le {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).strong.bound ≤
+      ((G.stepLeaf t p n nq hG hfresh).trees i).strong.bound := by
+  rw [ThreeIterState.stepLeaf_trees_bound_of_ne hi, ThreeIterState.bound_eq]
+  exact Nat.le_max_left _ _
+
+/-- A leaf step can only raise the global bound. -/
+theorem ThreeIterState.stepLeaf_bound_le {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} :
+    G.bound ≤ (G.stepLeaf t p n nq hG hfresh).bound := by
+  rw [ThreeIterState.stepLeaf_bound]
+  exact Nat.le_max_left _ _
+
+/-- The σ-matching condition at one tree of one state: the tree tab's
+datum at the designated position agrees with every σ-generated datum
+in the two moves, the two demands and the two `G`-successor flags.
+The replay's pullback needs exactly this: the tree tab is the replay's
+oracle for the step data, while the round to be reproduced is σ's.
+(R-σ) discharges this from BoundRespecting σ and σ-matched tables;
+it is not provable from a bare `BalancedRound`, so it is stated here
+as the interface between (R-dich) and (R-σ). -/
+def SigmaGenTable.MatchedAt (T : SigmaGenTable) (S : ThreeIterState) (t : Fin 3) :
+    Prop :=
+  ∀ (q : List ℕ) (F' : FocusData),
+    (S.trees t).build.IsDesignated q → (S.trees t).tab q = some F' →
+    ∀ (q₂ : List ℕ) (F : FocusData), T.genData S t q₂ = some F →
+      F'.moves₁ = F.moves₁ ∧ F'.d₁ = F.d₁ ∧ F'.gSucc₁ = F.gSucc₁ ∧
+      F'.moves₂ = F.moves₂ ∧ F'.d₂ = F.d₂ ∧ F'.gSucc₂ = F.gSucc₂
+
+/-- Pull a focus step back across another tree's step. Given a focus
+step at tree `t₃` in state `S` (with its data `F`, its legality and
+its round `r`), and an earlier state `S₀` whose tree `t₃` agrees with
+`S`'s on the build, the tab, the region and the fundamental sequence
+and has no larger bound, there is a focus step at `t₃` in `S₀` with
+the same round `r` — built with the *tree tab's* datum, whose
+σ-agreement is supplied by `MatchedAt`. The returned step's label
+agrees with the original's, so a second pullback across the same
+tree can bound its synchronisation by the same `commonMax`. -/
+theorem pairStep_pullback {k : Fin 3} {S₀ S : ThreeIterState} {t₃ : Fin 3}
+    {Tb : SigmaGenTable}
+    (hG₀ : S₀.ThreeInv)
+    (hbuild : (S₀.trees t₃).build = (S.trees t₃).build)
+    (htab : (S₀.trees t₃).tab = (S.trees t₃).tab)
+    (hregion : (S₀.trees t₃).region = (S.trees t₃).region)
+    (hfund : (S₀.trees t₃).fund = (S.trees t₃).fund)
+    (hbound : (S₀.trees t₃).strong.bound ≤ (S.trees t₃).strong.bound)
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hT₃ : Tp.IsLegal S.bound}
+    (hdata : Tp.data = F)
+    (hstep : IterState.Step (S.trees t₃) ((S.trees t₃).step p F Tp nq Xi Xj))
+    {r : GameRound}
+    (hk : (k = treeGamePair t₃ 0 ∧ r = Tp.roundI hT₃) ∨
+      (k = treeGamePair t₃ 1 ∧ r = Tp.roundJ hT₃))
+    {q₃ : List ℕ} (hgen : Tb.genData S t₃ q₃ = some F)
+    (hmatch : SigmaGenTable.MatchedAt Tb S t₃) :
+    ∃ (p' : List ℕ) (F' : FocusData) (Tp' : FocusStep) (nq' : WTree.{0})
+      (Xi' Xj' : Finset ℕ) (hT₃' : Tp'.IsLegal S₀.bound),
+      PairStep k S₀ (S₀.stepFocus t₃ p' F' Tp' nq' Xi' Xj' hG₀ hT₃') r ∧
+        Tp'.label = Tp.label ∧
+        (S₀.stepFocus t₃ p' F' Tp' nq' Xi' Xj' hG₀ hT₃').ThreeInv := by
+  obtain ⟨p', F', Tp', nq', Xi', Xj', hp', hq', hdes', htab', hlegal', hat', hnq',
+    hpos', hdata', hlegalB', hexactB', hΔi', hΔj', heq⟩ := hstep
+  obtain ⟨-, hlab', -, -, -, -⟩ := IterState.step_eq_recover heq
+  obtain ⟨hm1', hd1', hg1', hm2', hd2', hg2'⟩ :=
+    hmatch (p' ++ [(S.trees t₃).build.nextSlot p']) F' hdes' htab' q₃ F hgen
+  have hT₃'' : Tp'.IsLegal S₀.bound := by
+    have h1 := FocusStep.isLegal_mono hlegalB' hbound
+    rwa [ThreeIterState.bound_eq S₀ t₃] at h1
+  have hstep₀ : IterState.Step (S₀.trees t₃)
+      ((S₀.trees t₃).step p' F' Tp' nq' Xi' Xj') :=
+    IterState.step_transfer hbuild htab hregion hfund hbound
+      hp' hq' hdes' htab' hlegal' hat' hnq' hpos' hdata' hlegalB' hexactB' hΔi' hΔj'
+  refine ⟨p', F', Tp', nq', Xi', Xj', hT₃'', ?_, hlab'.symm,
+    ThreeIterState.stepFocus_threeInv hstep₀⟩
+  rcases hk with ⟨hkk, hr⟩ | ⟨hkk, hr⟩
+  · refine Or.inl ⟨t₃, hkk, p', F', Tp', nq', Xi', Xj', hG₀, hT₃'', hstep₀, rfl, ?_⟩
+    rw [hr]
+    apply GameRound.eq_of_fields
+    · show Tp.data.moves₁ = Tp'.data.moves₁
+      rw [hdata, hdata']
+      exact hm1'.symm
+    · show Tp.data.d₁ = Tp'.data.d₁
+      rw [hdata, hdata']
+      exact hd1'.symm
+    · show Tp.data.gSucc₁ = Tp'.data.gSucc₁
+      rw [hdata, hdata']
+      exact hg1'.symm
+    · show Tp.label.Δi = Tp'.label.Δi
+      rw [hlab']
+  · refine Or.inr (Or.inl ⟨t₃, hkk, p', F', Tp', nq', Xi', Xj', hG₀, hT₃'', hstep₀, rfl, ?_⟩)
+    rw [hr]
+    apply GameRound.eq_of_fields
+    · show Tp.data.moves₂ = Tp'.data.moves₂
+      rw [hdata, hdata']
+      exact hm2'.symm
+    · show Tp.data.d₂ = Tp'.data.d₂
+      rw [hdata, hdata']
+      exact hd2'.symm
+    · show Tp.data.gSucc₂ = Tp'.data.gSucc₂
+      rw [hdata, hdata']
+      exact hg2'.symm
+    · show Tp.label.Δj = Tp'.label.Δj
+      rw [hlab']
+
+/-- A table step at tree `t` leaves the other trees' builds untouched,
+whether it is a focus step or a leaf step. -/
+theorem ThreeIterState.tableStepAt_trees_build_of_ne {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).build = (G'.trees i).build := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact (ThreeIterState.stepFocus_trees_build_of_ne hi).symm
+  · exact (ThreeIterState.stepLeaf_trees_build_of_ne hi).symm
+
+/-- A table step at tree `t` leaves the other trees' tabs untouched. -/
+theorem ThreeIterState.tableStepAt_trees_tab_of_ne {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).tab = (G'.trees i).tab := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact (ThreeIterState.stepFocus_trees_tab_of_ne hi).symm
+  · exact (ThreeIterState.stepLeaf_trees_tab_of_ne hi).symm
+
+/-- A table step at tree `t` leaves the other trees' regions untouched. -/
+theorem ThreeIterState.tableStepAt_trees_region_of_ne {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).region = (G'.trees i).region := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact (ThreeIterState.stepFocus_trees_region_of_ne hi).symm
+  · exact (ThreeIterState.stepLeaf_trees_region_of_ne hi).symm
+
+/-- A table step at tree `t` leaves the other trees' fundamental
+sequences untouched. -/
+theorem ThreeIterState.tableStepAt_trees_fund_of_ne {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).fund = (G'.trees i).fund := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact (ThreeIterState.stepFocus_fund G t p F Tp nq Xi Xj hG hT i).symm
+  · exact (ThreeIterState.stepLeaf_fund G t p n nq hG hfresh i).symm
+
+/-- A table step at tree `t` can only raise the other trees' bounds. -/
+theorem ThreeIterState.tableStepAt_other_bound_le {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {i : Fin 3} (hi : i ≠ t) :
+    (G.trees i).strong.bound ≤ (G'.trees i).strong.bound := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact ThreeIterState.stepFocus_other_bound_le hi
+  · exact ThreeIterState.stepLeaf_other_bound_le hi
+
+/-- A table step can only raise the global bound. -/
+theorem ThreeIterState.tableStepAt_bound_le {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) : G.bound ≤ G'.bound := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact ThreeIterState.stepFocus_bound_le
+  · exact ThreeIterState.stepLeaf_bound_le
+
+/-- A table step's source state satisfies the three-tree invariants
+(both kinds of step carry the source invariant as a hypothesis). -/
+theorem ThreeIterState.tableStepAt_source_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) : G.ThreeInv := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := hfocus
+    exact hG
+  · exact hG
+
+/-- Pull a table focus step back across another tree's step, returning
+the round it appends as well: the round is the focus step's `roundI`
+or `roundJ` according to which of the tree's two games the pair is,
+so the wrapper cases on the touch disjunction once and hands the
+caller a single existential round. The returned state also carries
+its `ThreeInv` and the label agreement, so a second pullback can use
+it as its source state. -/
+theorem stepFocusTableAt_pullback {k : Fin 3} {S₀ S S' : ThreeIterState} {t : Fin 3}
+    {Tb : SigmaGenTable}
+    {p q : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}}
+    {Xi Xj : Finset ℕ} {hG : S.ThreeInv} {hT : Tp.IsLegal S.bound}
+    (hG₀ : S₀.ThreeInv)
+    (hbuild : (S₀.trees t).build = (S.trees t).build)
+    (htab : (S₀.trees t).tab = (S.trees t).tab)
+    (hregion : (S₀.trees t).region = (S.trees t).region)
+    (hfund : (S₀.trees t).fund = (S.trees t).fund)
+    (hbound : (S₀.trees t).strong.bound ≤ (S.trees t).strong.bound)
+    (hgen : Tb.genData S t q = some F) (hdata : Tp.data = F)
+    (hstep : IterState.Step (S.trees t) ((S.trees t).step p F Tp nq Xi Xj))
+    (hS'eq : S' = S.stepFocus t p F Tp nq Xi Xj hG hT)
+    (hk : k = treeGamePair t 0 ∨ k = treeGamePair t 1)
+    (hmatch : SigmaGenTable.MatchedAt Tb S t) :
+    ∃ (r : GameRound) (p' : List ℕ) (F' : FocusData) (Tp' : FocusStep)
+      (nq' : WTree.{0}) (Xi' Xj' : Finset ℕ) (hT' : Tp'.IsLegal S₀.bound),
+      PairStep k S₀ (S₀.stepFocus t p' F' Tp' nq' Xi' Xj' hG₀ hT') r ∧
+      (S₀.stepFocus t p' F' Tp' nq' Xi' Xj' hG₀ hT').plays k = S₀.plays k ++ [r] ∧
+      S'.plays k = S.plays k ++ [r] ∧
+      Tp'.label = Tp.label ∧
+      (S₀.stepFocus t p' F' Tp' nq' Xi' Xj' hG₀ hT').ThreeInv := by
+  rcases hk with hk | hk
+  · obtain ⟨p', F', Tp', nq', Xi', Xj', hT'', hps', hlab', hinv⟩ :=
+      pairStep_pullback (hT₃ := hT) (r := Tp.roundI hT) hG₀ hbuild htab hregion
+        hfund hbound hdata hstep (Or.inl ⟨hk, rfl⟩) hgen hmatch
+    refine ⟨Tp.roundI hT, p', F', Tp', nq', Xi', Xj', hT'', hps', ?_, ?_, hlab',
+      hinv⟩
+    · exact pairStep_plays hps'
+    · rw [hS'eq, ThreeIterState.stepFocus_plays, if_pos hk]
+  · have hne : k ≠ treeGamePair t 0 :=
+      fun h => treeGamePair_ne t (h.symm.trans hk)
+    obtain ⟨p', F', Tp', nq', Xi', Xj', hT'', hps', hlab', hinv⟩ :=
+      pairStep_pullback (hT₃ := hT) (r := Tp.roundJ hT) hG₀ hbuild htab hregion
+        hfund hbound hdata hstep (Or.inr ⟨hk, rfl⟩) hgen hmatch
+    refine ⟨Tp.roundJ hT, p', F', Tp', nq', Xi', Xj', hT'', hps', ?_, ?_, hlab',
+      hinv⟩
+    · exact pairStep_plays hps'
+    · rw [hS'eq, ThreeIterState.stepFocus_plays, if_neg hne, if_pos hk]
+
+/-- A balanced round is a replay chain, under the σ-matching
+hypothesis: for every pair, the two rounds the balanced round appends
+form a `ReplayChain` from `G` to a state whose pair play is `G'`'s.
+The case analysis is the same as `balancedRound_plays_pair`'s — the
+pair is touched by exactly two of the round's three steps — but the
+two out-of-order cases need the steps pulled back: when the first and
+third steps touch the pair, the third step is pulled back across the
+second (a focus step, whose tree's build/tab/region/fund the second
+step leaves alone); when the second and third steps touch it, the
+second step is pulled back across the first (a focus step or a leaf
+step), and then the third across the pulled-back second. -/
+theorem ThreeIterState.balancedRound_replayChain {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.BalancedRound T T' G G')
+    (hmatch : ∀ (Tb : SigmaGenTable) (t : Fin 3) (S S' : ThreeIterState),
+      ThreeIterState.StepFocusTableAt Tb S S' t → SigmaGenTable.MatchedAt Tb S t)
+    (k : Fin 3) :
+    ∃ (ra rb : GameRound) (Gm : ThreeIterState),
+      G'.plays k = G.plays k ++ [ra, rb] ∧
+      ReplayChain k G Gm [ra, rb] ∧ Gm.plays k = G'.plays k := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨hT₂eq, hstep₂⟩,
+    ⟨hT'eq, hstep₃⟩⟩ := h
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  have hne₂₁ : t₂ ≠ t₁ := h₁₂.symm
+  have hne₃₁ : t₃ ≠ t₁ := h₁₃.symm
+  have hne₃₂ : t₃ ≠ t₂ := h₂₃.symm
+  by_cases htouch₁ : k = treeGamePair t₁ 0 ∨ k = treeGamePair t₁ 1 <;>
+  by_cases htouch₂ : k = treeGamePair t₂ 0 ∨ k = treeGamePair t₂ 1 <;>
+  by_cases htouch₃ : k = treeGamePair t₃ 0 ∨ k = treeGamePair t₃ 1
+  · -- All three touch: impossible (count would be 3).
+    exfalso
+    rw [if_pos htouch₁, if_pos htouch₂, if_pos htouch₃] at hcount
+    omega
+  · -- Steps 1 and 2 touch; step 3 does not. Already in chain order.
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStep hstep₁ htouch₁
+    obtain ⟨rb, hps₂, hpl₂⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStep hstep₂ htouch₂
+    obtain ⟨hn3, hn3'⟩ := not_or.mp htouch₃
+    have hpl₃ : G'.plays k = G₂.plays k :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₃ hn3 hn3'
+    refine ⟨ra, rb, G₂, ?_, ?_, hpl₃.symm⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · exact ReplayChain.snoc (replayChain_single hps₁) hps₂
+  · -- Steps 1 and 3 touch; step 2 does not. Pull the third step back
+    -- across the second, from G₂ to G₁.
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStep hstep₁ htouch₁
+    obtain ⟨hn2, hn2'⟩ := not_or.mp htouch₂
+    have hpl₂ : G₂.plays k = G₁.plays k :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₂ hn2 hn2'
+    have hmatch₃ : SigmaGenTable.MatchedAt T₂ G₂ t₃ :=
+      hmatch T₂ t₃ G₂ G' hstep₃
+    obtain ⟨p₂, q₂, F₂, Tp₂, nq₂, Xi₂, Xj₂, hG₂, hT₂, hgen₂, hdata₂, hstep₂',
+      hG₂eq⟩ := hstep₂
+    obtain ⟨p₃, q₃, F₃, Tp₃, nq₃, Xi₃, Xj₃, hG₃, hT₃, hgen₃, hdata₃, hstep₃',
+      hG'eq⟩ := hstep₃
+    have fb : (G₁.trees t₃).build = (G₂.trees t₃).build := by
+      rw [hG₂eq]
+      exact (ThreeIterState.stepFocus_trees_build_of_ne hne₃₂).symm
+    have ft : (G₁.trees t₃).tab = (G₂.trees t₃).tab := by
+      rw [hG₂eq]
+      exact (ThreeIterState.stepFocus_trees_tab_of_ne hne₃₂).symm
+    have fr : (G₁.trees t₃).region = (G₂.trees t₃).region := by
+      rw [hG₂eq]
+      exact (ThreeIterState.stepFocus_trees_region_of_ne hne₃₂).symm
+    have ff : (G₁.trees t₃).fund = (G₂.trees t₃).fund := by
+      rw [hG₂eq]
+      exact (ThreeIterState.stepFocus_fund G₁ t₂ p₂ F₂ Tp₂ nq₂ Xi₂ Xj₂ hG₂ hT₂
+        t₃).symm
+    have fbnd : (G₁.trees t₃).strong.bound ≤ (G₂.trees t₃).strong.bound := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_other_bound_le hne₃₂
+    obtain ⟨rb, p₃', F₃', Tp₃', nq₃', Xi₃', Xj₃', hT₃'', hps₃', hpl₃', hpl₃,
+      hlab₃', hinv₃⟩ :=
+      stepFocusTableAt_pullback (S₀ := G₁) (S := G₂) (S' := G') (t := t₃)
+        (Tb := T₂) hG₂ fb ft fr ff fbnd hgen₃ hdata₃ hstep₃' hG'eq htouch₃
+        hmatch₃
+    set G₁' := G₁.stepFocus t₃ p₃' F₃' Tp₃' nq₃' Xi₃' Xj₃' hG₂ hT₃'' with hG₁'def
+    refine ⟨ra, rb, G₁', ?_, ?_, ?_⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · exact ReplayChain.snoc (replayChain_single hps₁) hps₃'
+    · have h1 : G₁'.plays k = G.plays k ++ [ra, rb] := by
+        rw [hpl₃', hpl₁]
+        simp [List.append_assoc]
+      rw [h1, hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+  · -- Only step 1 touches: impossible (count would be 1).
+    exfalso
+    rw [if_pos htouch₁, if_neg htouch₂, if_neg htouch₃] at hcount
+    omega
+  · -- Steps 2 and 3 touch; step 1 does not. Pull the second step back
+    -- across the first, then the third across the pulled-back second.
+    obtain ⟨hn1, hn1'⟩ := not_or.mp htouch₁
+    have hpl₁ : G₁.plays k = G.plays k :=
+      ThreeIterState.tableStepAt_plays_of_notMem hstep₁ hn1 hn1'
+    have hmatch₂ : SigmaGenTable.MatchedAt T₁ G₁ t₂ :=
+      hmatch T₁ t₂ G₁ G₂ hstep₂
+    have hmatch₃ : SigmaGenTable.MatchedAt T₂ G₂ t₃ :=
+      hmatch T₂ t₃ G₂ G' hstep₃
+    obtain ⟨p₂, q₂, F₂, Tp₂, nq₂, Xi₂, Xj₂, hG₂, hT₂, hgen₂, hdata₂, hstep₂',
+      hG₂eq⟩ := hstep₂
+    obtain ⟨p₃, q₃, F₃, Tp₃, nq₃, Xi₃, Xj₃, hG₃, hT₃, hgen₃, hdata₃, hstep₃',
+      hG'eq⟩ := hstep₃
+    have hGinv : G.ThreeInv := ThreeIterState.tableStepAt_source_threeInv hstep₁
+    have fb₁ : (G.trees t₂).build = (G₁.trees t₂).build :=
+      ThreeIterState.tableStepAt_trees_build_of_ne hstep₁ hne₂₁
+    have ft₁ : (G.trees t₂).tab = (G₁.trees t₂).tab :=
+      ThreeIterState.tableStepAt_trees_tab_of_ne hstep₁ hne₂₁
+    have fr₁ : (G.trees t₂).region = (G₁.trees t₂).region :=
+      ThreeIterState.tableStepAt_trees_region_of_ne hstep₁ hne₂₁
+    have ff₁ : (G.trees t₂).fund = (G₁.trees t₂).fund :=
+      ThreeIterState.tableStepAt_trees_fund_of_ne hstep₁ hne₂₁
+    have fbnd₁ : (G.trees t₂).strong.bound ≤ (G₁.trees t₂).strong.bound :=
+      ThreeIterState.tableStepAt_other_bound_le hstep₁ hne₂₁
+    obtain ⟨ra, p₂', F₂', Tp₂', nq₂', Xi₂', Xj₂', hT₂'', hps₂', hpl₂', hpl₂,
+      hlab₂', hinv₂⟩ :=
+      stepFocusTableAt_pullback (S₀ := G) (S := G₁) (S' := G₂) (t := t₂)
+        (Tb := T₁) hGinv fb₁ ft₁ fr₁ ff₁ fbnd₁ hgen₂ hdata₂ hstep₂' hG₂eq
+        htouch₂ hmatch₂
+    set G₁' := G.stepFocus t₂ p₂' F₂' Tp₂' nq₂' Xi₂' Xj₂' hGinv hT₂'' with hG₁'def
+    have fb₂a : (G₁'.trees t₃).build = (G.trees t₃).build := by
+      rw [hG₁'def]
+      exact ThreeIterState.stepFocus_trees_build_of_ne hne₃₂
+    have fb₂b : (G₂.trees t₃).build = (G₁.trees t₃).build := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_trees_build_of_ne hne₃₂
+    have fb₂c : (G₁.trees t₃).build = (G.trees t₃).build :=
+      (ThreeIterState.tableStepAt_trees_build_of_ne hstep₁ hne₃₁).symm
+    have fb₂ : (G₁'.trees t₃).build = (G₂.trees t₃).build :=
+      fb₂a.trans (fb₂c.symm.trans fb₂b.symm)
+    have ft₂a : (G₁'.trees t₃).tab = (G.trees t₃).tab := by
+      rw [hG₁'def]
+      exact ThreeIterState.stepFocus_trees_tab_of_ne hne₃₂
+    have ft₂b : (G₂.trees t₃).tab = (G₁.trees t₃).tab := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_trees_tab_of_ne hne₃₂
+    have ft₂c : (G₁.trees t₃).tab = (G.trees t₃).tab :=
+      (ThreeIterState.tableStepAt_trees_tab_of_ne hstep₁ hne₃₁).symm
+    have ft₂ : (G₁'.trees t₃).tab = (G₂.trees t₃).tab :=
+      ft₂a.trans (ft₂c.symm.trans ft₂b.symm)
+    have fr₂a : (G₁'.trees t₃).region = (G.trees t₃).region := by
+      rw [hG₁'def]
+      exact ThreeIterState.stepFocus_trees_region_of_ne hne₃₂
+    have fr₂b : (G₂.trees t₃).region = (G₁.trees t₃).region := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_trees_region_of_ne hne₃₂
+    have fr₂c : (G₁.trees t₃).region = (G.trees t₃).region :=
+      (ThreeIterState.tableStepAt_trees_region_of_ne hstep₁ hne₃₁).symm
+    have fr₂ : (G₁'.trees t₃).region = (G₂.trees t₃).region :=
+      fr₂a.trans (fr₂c.symm.trans fr₂b.symm)
+    have ff₂a : (G₁'.trees t₃).fund = (G.trees t₃).fund := by
+      rw [hG₁'def]
+      exact ThreeIterState.stepFocus_fund G t₂ p₂' F₂' Tp₂' nq₂' Xi₂' Xj₂' hGinv
+        hT₂'' t₃
+    have ff₂b : (G₂.trees t₃).fund = (G₁.trees t₃).fund := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_fund G₁ t₂ p₂ F₂ Tp₂ nq₂ Xi₂ Xj₂ hG₂ hT₂ t₃
+    have ff₂c : (G₁.trees t₃).fund = (G.trees t₃).fund :=
+      (ThreeIterState.tableStepAt_trees_fund_of_ne hstep₁ hne₃₁).symm
+    have ff₂ : (G₁'.trees t₃).fund = (G₂.trees t₃).fund :=
+      ff₂a.trans (ff₂c.symm.trans ff₂b.symm)
+    have e₁ : (G₁'.trees t₃).strong.bound = max G.bound Tp₂'.label.commonMax := by
+      rw [hG₁'def]
+      exact ThreeIterState.stepFocus_trees_bound_of_ne hne₃₂
+    have e₂ : (G₂.trees t₃).strong.bound = max G₁.bound Tp₂.label.commonMax := by
+      rw [hG₂eq]
+      exact ThreeIterState.stepFocus_trees_bound_of_ne hne₃₂
+    have hGb : G.bound ≤ G₁.bound := ThreeIterState.tableStepAt_bound_le hstep₁
+    have fbnd₂ : (G₁'.trees t₃).strong.bound ≤ (G₂.trees t₃).strong.bound := by
+      rw [e₁, e₂, hlab₂']
+      omega
+    obtain ⟨rb, p₃', F₃', Tp₃', nq₃', Xi₃', Xj₃', hT₃'', hps₃', hpl₃', hpl₃,
+      hlab₃', hinv₃⟩ :=
+      stepFocusTableAt_pullback (S₀ := G₁') (S := G₂) (S' := G') (t := t₃)
+        (Tb := T₂) hinv₂ fb₂ ft₂ fr₂ ff₂ fbnd₂ hgen₃ hdata₃ hstep₃' hG'eq
+        htouch₃ hmatch₃
+    set G₂' := G₁'.stepFocus t₃ p₃' F₃' Tp₃' nq₃' Xi₃' Xj₃' hinv₂ hT₃'' with hG₂'def
+    refine ⟨ra, rb, G₂', ?_, ?_, ?_⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · exact ReplayChain.snoc (replayChain_single hps₂') hps₃'
+    · have h1 : G₂'.plays k = G.plays k ++ [ra, rb] := by
+        rw [hpl₃', hpl₂']
+        simp [List.append_assoc]
+      rw [h1, hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+  · -- Only step 2 touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_pos htouch₂, if_neg htouch₃] at hcount
+    omega
+  · -- Only step 3 touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_neg htouch₂, if_pos htouch₃] at hcount
+    omega
+  · -- No step touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_neg htouch₂, if_neg htouch₃] at hcount
+    omega
+
+end RoundToChain
+
 end Erdos592
