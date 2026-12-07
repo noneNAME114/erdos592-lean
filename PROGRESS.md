@@ -14,6 +14,7 @@
 - **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅一处既存 linter 警告：`Dichotomy.lean:1120` 的 `hK` 未引用——23:xx 轮已注明的既存警告，行号因文件头编辑后移）；`lake env lean Audit.lean` 全绿：**1369 条声明、0 sorryAx**：1166 条恰为 [propext, Classical.choice, Quot.sound]、120 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含带 `'` 后缀名与跨行打印条目；与 23:xx 轮逐项一致：1365＋4，分项 ＋4 全三公理、其余不变；新 4 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_00xx_vm.txt`。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：位置归纳本体（以良基度量供 `hshrink`，处理空决策集）、生产函数（对局→树）、`χ'` 从 `χ` 的定义、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：位置归纳本体（度量设计：对局→树的生产函数或三树层 `totalPhi` 的对局层对应物）为下一攻方向；(3) (C) 等裁定。
+- **PC 验证（备用机复验通过，已推送）**：bundle（632,827 字节）scp 至备用机 `E:\leanwork\bundles\e592v.bundle`；机上 `git fetch`＋`merge --ff-only` 自 `dd16821` 快进至 **`d9fcc5b`**；`lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_00xx_pc.txt`）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_00xx_pc.txt` 与 VM 日志 `/tmp/e592_audit_00xx_vm.txt` **`cmp` 逐字节相同**（125,277 B）：**1369 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实为 **`d9fcc5b`**。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。(R-dich) 第八步至此落盘；下一步位置归纳本体。
 
 ## 当前状态（2026-12-07 23:xx 轮，(R-dich) 逐走组装后半段＋对角线对齐引理已证：一致赢家引理＋`OpenRamsey` 相对化＋`diagonal_alignment`，VM 全绿，待备用机复验推送）
 
