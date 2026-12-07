@@ -1,5 +1,19 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 03:xx 轮，(R-dich) 第十一步：对局层二分法（条件形式）＋重演单步 API 已证，VM 全绿，备用机复验通过已推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的下一环——对局层二分法与生产函数的第一段。新节 `PairDichotomy`＋`Replay`（`Erdos592/Dichotomy.lean`，`end PositionInductionAssembly` 之后），共 7 条新声明：
+  - **① 对局层二分法 `pair_dichotomy_of_position_induction`**（已证，条件形式）：位置归纳在空位置 `[]` 的结论，库约束清理后（`vals [] = ∅`，`[] <+: q` 恒真）：任一无限库 `K` 皆有无限 `H' ⊆ K`，使值在 `H'` 内的好对局要么 Architect 有赢策略（每好对局跟随它皆得色 `1`），要么每好对局皆得色 `0`。假设即位置归纳的全部生产函数输入（`outcome`／`Good`／`lt`／`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch`／`hsucc`），决策块输入由 `pairGameBlock` 供给。
+  - **② 重演单步 `PairStep`**（新 `def`）：三树态 `G` 在经过对局 `k` 的某树 `t` 上走一步（焦点步或叶步），`r` 为该步追加到对局 `k` 的轮。附 API（皆已证）：`pairStep_plays`（对局 `k` 恰增一轮 `r`）、`pairStep_totalPhi_decrease`（总 `Φ` 在 Dershowitz–Manna 序下严格下降）、`pairStep_plays_third`（第三对局不动）、`pairStep_other_play`（经过该树的另一对局恰增一轮）、`pairStep_phi_wellFounded`（`totalPhi` 的 DM 序在三树态上的逆像是良基的——重演度量的序核心）。
+  **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1394 条声明、0 sorryAx**：1184 条恰为 [propext, Classical.choice, Quot.sound]、127 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（行式解析复核：跨行打印条目与 `'` 后缀名逐条归位，35 条“does not depend on any axioms”为零公理定义；与 02:xx 轮逐项一致：1387＋7，分项 ＋7 全三公理；新 7 条皆恰为三条标准公理或其子集）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_03xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **度量须为重演函数，不是关系**：位置归纳取 `lt : GamePlay → GamePlay → Prop` 须良基。把 `lt q p` 定义为“存在三树态 `G, G'` 使 `G.plays k = p`、`G'.plays k = q` 且 `G'.totalPhi` DM 小于 `G.totalPhi`”**不合良基**：`p` 与 `q` 的见证态各自独立选取，下降链可以不断换见证、永不下降同一个多重集。故度量必须是关于对局的函数——重演函数 `replay : GamePlay → ThreeIterState`（或对局态类比），`lt` 为其 `totalPhi` 的逆像。造该函数是下一步，存在量词式捷径已堵死。
+  - **轮→步指派**：单轮定不了它的步——焦点步数据含两走法（一树经两对局各一），轮只记其一；轮也不记它属于哪棵树。平衡律下指派按奇偶（每轮每对局恰增两轮，按树序），一般情形由对局的换树点决定（thesis：刚标号的节点 `α = 0` 且在 `G` 中时换树），而换树点须 `Δ`→`α` 恢复，即振荡接口 (R-osc)。重演函数须自带换树点逻辑，或限于平衡律并证奇偶指派正确；两种路线皆须证出，不可假定。
+  - **技术备注（本轮新坑）**：`treeGamePair_ne t : treeGamePair t 0 ≠ treeGamePair t 1` 的方向要对——证 `treeGamePair t 1 ≠ treeGamePair t 0` 须用 `(treeGamePair_ne t).symm`，直接给原式会因 `if` 条件方向不合而 `rw [if_neg]` 对不上；`if` 条件含被 `hk : k = …` 改写的变量时，先 `rw [hk]` 再给不等式最稳。`#print axioms` 的输出里零公理条目打印为 “does not depend on any axioms” 而非 “depends on axioms: []”，计数时须把这两类加起来（本轮：1359＋35＝1394）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数（对局→三树态）——轮→步指派、`hsucc`（后继对局的重演态 `Φ` 严格下降）、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数的构造为下一攻方向——先定轮→步指派（平衡律奇偶指派的正确性，或换树点逻辑），再把 `pair_dichotomy_of_position_induction` 的假设逐个兑现；(3) (C) 等裁定。
+- **PC 验证（备用机复验通过，已推送）**：bundle（655,711 字节）scp 至备用机 `E:\leanwork\bundles\e592y.bundle`（修补版 helper，13 s）；机上 `git fetch`＋`merge --ff-only` 自 `e539782` 快进至 **`0341cdb`**（含上轮 PROGRESS 提交 `732f42f`），输出核实，本轮 `fetch`／`merge` 未被执行风险检查标记。机上 `lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_03xx_pc.txt`；注：本次 ssh 串联命令里的 `timeout /t 5 >nul` 报 “Input redirection is not supported”，为该命令自身的重定向问题，不影响前后两条命令的执行）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_03xx_pc.txt` 与 VM 日志 `/tmp/e592_audit_03xx_vm.txt` **`cmp` 逐字节相同**（127,473 B）：**1394 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实为 **`0341cdb`**。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。SPCD 本轮未在跑（tasklist 未见 python 进程；不碰、不等）。
+
 ## 当前状态（2026-12-08 02:xx 轮，(R-dich) 第十步：移动步＋位置归纳组装（抽象版）已证，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的最后两块逻辑——移动步与组装本体。新节 `MoveStep`（`Erdos592/Dichotomy.lean`，`end ReservoirDetermination` 之后）＋新节 `PositionInductionAssembly`，共 15 条新声明：
