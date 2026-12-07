@@ -186,11 +186,19 @@ decrease needs no label legality or exactness
 (`step_parent_unique`); and the round-to-step assignment in the
 balanced discipline is proved (`balancedRound_plays_pair`: each pair
 play grows by two rounds, one per tree through it, in step order, as
-PairSteps). What remains is the replay function itself (skeleton replay
-or choice-based replay on reachable plays), the reachability
-restriction for fake successors, and the switch-point logic (R-osc)
-for the general discipline — see the design record at the end of that
-section.
+PairSteps). The reachability restriction for fake successors is now
+defined too (section `Reachability`, 2026-12-08 06:xx round):
+`PlayReachable` — a state-indexed inductive (`[]` at an empty-play
+state; silent extensions keep the state; a step advances it by a
+`PairStep`) — with the `SilentInsert` relation (the state's pair play
+is the step-round subsequence of the position) and the
+chain-extraction API (`playReachable_chain` /
+`playReachable_plays` / `playReachable_totalPhi_le`, plus the
+initial-state base case `playReachable_nil_initial`). What remains is
+the replay function itself (skeleton replay or choice-based replay on
+reachable plays, with the tree-selection rule still to be settled)
+and the switch-point logic (R-osc) for the general discipline — see
+the design record at the end of that section.
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -4220,5 +4228,222 @@ for the replay FUNCTION (the production function's measure), in order:
 -/
 
 end ReplayChain
+
+section Reachability
+
+/-- A play with silent rounds inserted: `SilentInsert q p` says `p` is
+obtained from `q` by inserting silent rounds (in any positions, any
+number). Every round of `q` is treated as a step round — in particular
+a silent-shaped round of `q` is a leaf round, not an inserted silent
+round; only the construction history tells them apart (a silent round
+is definitionally a leaf round: `silentRound n` and `leafRound n`
+agree in all four fields, so no shape predicate can separate them).
+This is the relation the reachability layer uses to say "the state's
+pair play is the step-round subsequence of the game play". -/
+inductive SilentInsert : GamePlay → GamePlay → Prop where
+  | nil : SilentInsert [] []
+  | cons {r : GameRound} {q p : GamePlay} :
+      SilentInsert q p → SilentInsert (r :: q) (r :: p)
+  | silent {n : ℕ} {q p : GamePlay} :
+      SilentInsert q p → SilentInsert q (silentRound n :: p)
+
+/-- Inserting nothing: a play is itself with no silent rounds inserted. -/
+theorem silentInsert_refl (q : GamePlay) : SilentInsert q q := by
+  induction q with
+  | nil => exact SilentInsert.nil
+  | cons r q ih => exact SilentInsert.cons ih
+
+/-- Appending one silent round at the end preserves the insertion
+relation: silent rounds may be appended after the last step round —
+this is how `extendSilent` grows a play. -/
+theorem silentInsert_append_silentRound {q p : GamePlay} {n : ℕ}
+    (h : SilentInsert q p) : SilentInsert q (p ++ [silentRound n]) := by
+  induction h with
+  | nil => exact SilentInsert.silent SilentInsert.nil
+  | cons h ih => exact SilentInsert.cons ih
+  | silent h ih => exact SilentInsert.silent ih
+
+/-- A list of silent rounds alone is an insertion into the empty play. -/
+theorem silentInsert_nil_of_all_silent {L : GamePlay}
+    (hL : ∀ r ∈ L, ∃ n, r = silentRound n) : SilentInsert [] L := by
+  induction L with
+  | nil => exact SilentInsert.nil
+  | cons r L ih =>
+    obtain ⟨n, rfl⟩ := hL r List.mem_cons_self
+    exact SilentInsert.silent
+      (ih (fun r' hr' => hL r' (List.mem_cons_of_mem _ hr')))
+
+/-- Appending a whole list of silent rounds at the end preserves the
+insertion relation. -/
+theorem silentInsert_append_silentList {q p : GamePlay} {L : GamePlay}
+    (hL : ∀ r ∈ L, ∃ n, r = silentRound n) (h : SilentInsert q p) :
+    SilentInsert q (p ++ L) := by
+  induction h with
+  | nil => exact silentInsert_nil_of_all_silent hL
+  | cons h ih => exact SilentInsert.cons ih
+  | silent h ih => exact SilentInsert.silent ih
+
+/-- A silent extension preserves the insertion relation: the rounds
+`extendSilent` appends are exactly silent rounds. -/
+theorem silentInsert_extendSilent {q p : GamePlay} {s : Finset ℕ}
+    (h : SilentInsert q p) : SilentInsert q (extendSilent p s) := by
+  show SilentInsert q (p ++ (s.sort (· ≤ ·)).map silentRound)
+  refine silentInsert_append_silentList ?_ h
+  intro r hr
+  obtain ⟨n, -, hfn⟩ := List.mem_map.mp hr
+  exact ⟨n, hfn.symm⟩
+
+/-- Insertion is preserved by appending on both sides: two insertions
+concatenate to an insertion of the concatenated plays. -/
+theorem silentInsert_append {q₁ p₁ q₂ p₂ : GamePlay}
+    (h₁ : SilentInsert q₁ p₁) (h₂ : SilentInsert q₂ p₂) :
+    SilentInsert (q₁ ++ q₂) (p₁ ++ p₂) := by
+  induction h₁ with
+  | nil => simpa using h₂
+  | cons h ih => exact SilentInsert.cons ih
+  | silent h ih => exact SilentInsert.silent ih
+
+/-- A reachable position on pair `k` at state `G`: the position `p`
+actually occurs in the three-tree game — it is built from the empty
+play by silent extensions (which do not change the state) and by real
+steps (`PairStep`s, which advance the state). The state is carried
+along because a silent extension breaks the identity "the state's
+pair play is the position": after `extendSilent p s` the state's play
+is still the step rounds of `p`, not the extended play. So
+reachability is a relation between a state and a play, not a predicate
+on plays alone: `[]` is reachable at any state with an empty pair
+play; a silent extension keeps the state; a step advances the state
+by the `PairStep` that produces the appended round. A fake successor
+— a reply round whose `Δ` no step produces — has no `PairStep`
+witness and is therefore unreachable by construction, never by
+assumption. This is the restriction the position induction needs (see
+the design record below): the induction's `hsucc` is only required at
+reachable successors. -/
+inductive PlayReachable (k : Fin 3) : ThreeIterState → GamePlay → Prop where
+  | nil (G : ThreeIterState) : G.plays k = [] → PlayReachable k G []
+  | silent {G : ThreeIterState} {p : GamePlay} (s : Finset ℕ) :
+      PlayReachable k G p → PlayReachable k G (extendSilent p s)
+  | step {G G' : ThreeIterState} {p : GamePlay} (r : GameRound) :
+      PlayReachable k G p → PairStep k G G' r → PlayReachable k G' (p ++ [r])
+
+/-- Chain extraction: a reachable position's step rounds form a replay
+chain from a state with an empty pair play to the position's state,
+and the position is that chain's rounds with silent rounds inserted.
+This is the bridge from reachability to the chain API: everything a
+chain gives (the play identity, the Φ measure) is available at every
+reachable position. -/
+theorem playReachable_chain {k : Fin 3} {G : ThreeIterState} {p : GamePlay}
+    (h : PlayReachable k G p) :
+    ∃ G₀ q, G₀.plays k = [] ∧ ReplayChain k G₀ G q ∧ SilentInsert q p := by
+  induction h with
+  | nil G hG => exact ⟨G, [], hG, ReplayChain.nil G, SilentInsert.nil⟩
+  | silent s h ih =>
+    obtain ⟨G₀, q, hG₀, hchain, hins⟩ := ih
+    exact ⟨G₀, q, hG₀, hchain, silentInsert_extendSilent hins⟩
+  | step r h hs ih =>
+    obtain ⟨G₀, q, hG₀, hchain, hins⟩ := ih
+    exact ⟨G₀, q ++ [r], hG₀, ReplayChain.snoc hchain hs,
+      silentInsert_append hins (silentInsert_refl [r])⟩
+
+/-- The state's pair play is exactly the step-round subsequence of a
+reachable position: the position is the state's play with silent
+rounds inserted. -/
+theorem playReachable_plays {k : Fin 3} {G : ThreeIterState} {p : GamePlay}
+    (h : PlayReachable k G p) : SilentInsert (G.plays k) p := by
+  obtain ⟨G₀, q, hG₀, hchain, hins⟩ := playReachable_chain h
+  have hplays : G.plays k = q := by
+    have hch := replayChain_plays hchain
+    rw [hG₀] at hch
+    simpa using hch
+  rw [hplays]
+  exact hins
+
+/-- The Φ measure at a reachable position: from an empty-play start
+the total Φ never increases — it is unchanged on the empty chain and
+strictly decreases once the position contains a step round (see
+`replayChain_totalPhi_le` / `replayChain_totalPhi_lt`). This is the
+relation-level measure content the restricted position induction
+consumes; anchoring it at the initial state (rather than an arbitrary
+empty-play state) is the replay function's job. -/
+theorem playReachable_totalPhi_le {k : Fin 3} {G : ThreeIterState} {p : GamePlay}
+    (h : PlayReachable k G p) :
+    ∃ G₀ : ThreeIterState, G₀.plays k = [] ∧
+      (G.totalPhi = G₀.totalPhi ∨
+        Multiset.IsDershowitzMannaLT G.totalPhi G₀.totalPhi) := by
+  obtain ⟨G₀, q, hG₀, hchain, _⟩ := playReachable_chain h
+  exact ⟨G₀, hG₀, replayChain_totalPhi_le hchain⟩
+
+/-- The induction's start: the empty position is reachable at the
+initial three-tree state (whose pair plays are empty). -/
+theorem playReachable_nil_initial (T₁ T₂ T₃ : WTree.{0})
+    (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund)
+    (hT₁ : MemW fund 3 T₁) (hT₂ : MemW fund 3 T₂) (hT₃ : MemW fund 3 T₃)
+    (tab₁ tab₂ tab₃ : DataTable)
+    (hdata₁ : ∀ q n, T₁.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, T₂.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, T₃.atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (k : Fin 3) :
+    PlayReachable k
+      (ThreeIterState.initial T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃ tab₁ tab₂ tab₃
+        hdata₁ hdata₂ hdata₃) [] :=
+  PlayReachable.nil _
+    (ThreeIterState.initial_plays_empty T₁ T₂ T₃ fund hfund hT₁ hT₂ hT₃
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃ k)
+
+/-! ### Design record: reachability is defined; the replay function and
+the restricted induction are next
+
+This round (2026-12-08 06:xx) defined the reachability restriction
+the 05:xx round settled: `PlayReachable` (inductive, state-indexed)
+plus the `SilentInsert` relation and the chain-extraction API
+(`playReachable_chain`, `playReachable_plays`,
+`playReachable_totalPhi_le`, `playReachable_nil_initial`). What this
+buys, and what it does not yet buy:
+
+* **Why state-indexed.** A play-only predicate cannot compose a step
+  after a silent extension: the step constructor needs the state's
+  pair play to be the position, but after `extendSilent p s` the
+  state's play is `p`'s step rounds, not the extended play. Carrying
+  the state in the predicate keeps the invariant "the state's play is
+  the position's step rounds" (proved as `playReachable_plays`) by
+  construction at every step.
+* **Why no filter.** Silent rounds enter reachability only through
+  `extendSilent`, never through a shape test on the play: a
+  silent-shaped round in a play is a leaf round (a real step), and
+  only the construction history says which inserted rounds are
+  silent. `SilentInsert` is that history, stated as a relation.
+* **What the extraction gives the restricted induction.** Every
+  reachable position carries a chain from an empty-play state, so its
+  Φ is comparable to an empty-play start and strictly drops across
+  any nonempty step-round block. The restricted induction still has
+  to be built: thread `PlayReachable` through
+  `determinedAt_of_position_induction` so that `hsucc` is required
+  only at reachable successors and the induction hypothesis is
+  consumed only at reachable positions. That assembly step comes
+  after the replay function, which must supply the canonical state
+  for each reachable position.
+* **The tree-selection rule is still the open design point** (05:xx
+  record, unchanged): chains over one play can end at different
+  states, so the replay FUNCTION needs a deterministic tree-choice
+  rule — canonical balanced-round stepping order (trees `0, 1, 2`,
+  a `CanonicalBalancedRound` refinement of `BalancedRound` plus a
+  no-loss proof) or the triple replay (all three pair plays at once,
+  the tree read off the synchronized triple). The parity lemma
+  (`balancedRound_plays_pair`) pins the tree only once the stepping
+  order is fixed.
+* **The balanced-round-to-chain gap is still open** (05:xx record,
+  unchanged): extracting a chain from a balanced round needs the
+  middle step to commute past the non-touching step, i.e.
+  bound-monotonicity of `FocusStep.IsLegal` and `Exact`.
+-/
+
+end Reachability
 
 end Erdos592

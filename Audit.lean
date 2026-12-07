@@ -1724,3 +1724,23 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.replayChain_append
 #print axioms Erdos592.replayChain_snoc_inv
 #print axioms Erdos592.replayChain_of_append
+-- Reachability (2026-12-08 06:xx round): the reachability restriction
+-- for fake successors — `PlayReachable` (state-indexed inductive) with
+-- the `SilentInsert` relation (the state's pair play is the
+-- step-round subsequence of the position) and the chain-extraction
+-- API (a reachable position's step rounds form a replay chain from an
+-- empty-play state; the total Φ never increases from that start),
+-- plus the initial-state base case. Expected: exactly
+-- [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.SilentInsert
+#print axioms Erdos592.silentInsert_refl
+#print axioms Erdos592.silentInsert_append_silentRound
+#print axioms Erdos592.silentInsert_nil_of_all_silent
+#print axioms Erdos592.silentInsert_append_silentList
+#print axioms Erdos592.silentInsert_extendSilent
+#print axioms Erdos592.silentInsert_append
+#print axioms Erdos592.PlayReachable
+#print axioms Erdos592.playReachable_chain
+#print axioms Erdos592.playReachable_plays
+#print axioms Erdos592.playReachable_totalPhi_le
+#print axioms Erdos592.playReachable_nil_initial
