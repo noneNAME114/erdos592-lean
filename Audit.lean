@@ -1369,3 +1369,59 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.exists_infinite_initSegOf_extension
 #print axioms Erdos592.initSegOf_total
 #print axioms Erdos592.nashWilliams_of_openRamsey
+
+-- Axiom audit for brick 7 part 7 step 4: the (C) superincreasing-chain
+-- tree family — static API. The S1 count vectors `[7, 671]`,
+-- `[39, 127, 511]`, `[7, 31, 127, 511]` (common step total `T = 681`),
+-- the closed-form interleaved leaf values
+-- `7 + 3 * D_j + 3 * j + 3 * i + k`, lengths, non-emptiness, the
+-- strictly increasing flattened terminal lists (`MemW`), block type
+-- `1`, `WLT` order `2 < 3 < 4`, and pairwise `GoodPair`.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.cVec
+#print axioms Erdos592.cLeafListsGo
+#print axioms Erdos592.cLeafLists
+#print axioms Erdos592.cTree
+#print axioms Erdos592.cVec_length
+#print axioms Erdos592.cVec_pos
+#print axioms Erdos592.cLeafListsGo_length
+#print axioms Erdos592.cLeafLists_length
+#print axioms Erdos592.cLeafListsGo_lengths
+#print axioms Erdos592.cLeafLists_length_getElem
+#print axioms Erdos592.cLeafListsGo_flatten_length
+#print axioms Erdos592.cLeafLists_flatten_length
+#print axioms Erdos592.cVec_sum
+#print axioms Erdos592.cLeafListsGo_mem_nonempty
+#print axioms Erdos592.cLeafLists_mem_nonempty
+#print axioms Erdos592.cLeafListsGo_flatten_ge
+#print axioms Erdos592.cLeafListsGo_flatten_pairwise
+#print axioms Erdos592.cLeafLists_flatten_pairwise
+#print axioms Erdos592.cTree_memW
+#print axioms Erdos592.cTree_blk
+#print axioms Erdos592.cTree_wlt
+#print axioms Erdos592.cTree_goodPair
+
+-- Axiom audit for brick 7 part 7 step 4 (continued): the (C) zero-bound
+-- table and triple — the (C) table (all bounds `0`), the atPath API,
+-- successor positions, the table spec, the combined triple table,
+-- the initial state over the (C) triple (equal Φ's), and the reading
+-- discharge for the (C) triple.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.cTab
+#print axioms Erdos592.cTab_root
+#print axioms Erdos592.cTab_zero
+#print axioms Erdos592.cTab_pair
+#print axioms Erdos592.cTree_atPath_zero
+#print axioms Erdos592.cTree_atPath_pair
+#print axioms Erdos592.cTree_atPath_triple
+#print axioms Erdos592.cTree_atPath_none_of_long
+#print axioms Erdos592.cTree_succPositions
+#print axioms Erdos592.cTab_spec
+#print axioms Erdos592.cTripleTab
+#print axioms Erdos592.cTripleTab_cons
+#print axioms Erdos592.cTripleNode
+#print axioms Erdos592.cTripleDatum
+#print axioms Erdos592.cTripleTab_zero
+#print axioms Erdos592.cTripleInitial
+#print axioms Erdos592.cTriple_initial_phi
+#print axioms Erdos592.threeTreeReading_cTriple

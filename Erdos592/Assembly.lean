@@ -6083,4 +6083,563 @@ theorem tsal3_of_threeTreeReading {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
 
 end ThreeTreeTSAL
 
+section CTree
+
+/- Brick 7 part 7 step 4 (2026-12-07 17:xx): the (C) superincreasing-chain
+tree family — the static API. Design (see PROGRESS.md, 16:xx round, and
+`c_tree_design_20261207.py`): route (A) is dead by the count-first ruling
+(leaf values collide, no usable gap), so the line turns to (C).
+
+The (C) design decouples the room ceiling from the leaf counts:
+- Table bounds are all `0` (as in the old triple, whose `ss` was already
+  all zeros), so a focus step raises the shared bound by exactly `1`
+  (`inducedLabel_commonMax = B + boundA + boundB + 1` with `s = 0`).
+- Leaf counts grow superincreasingly per group (`L_{j+1} > 3 * D_j + O + …`,
+  `D_j` the sum of earlier groups), so room `bound + 1 < C` holds at every
+  focus step even though the shared bound grows ~3x faster than any
+  single tree's running sum.
+- Leaf values use the closed form `v = O + (global step index)`
+  `= 7 + 3 * D_j + 3 * j + 3 * i + k` (O = 1, forced by round-1 room:
+  `O + k < L₀⁽ᵏ⁾ = k + 2`): values are disjoint across trees
+  (`v ≡ 1 + k (mod 3)`), spaced `3` within a group and `6` across a group
+  boundary, so freshness is automatic and arbitrarily many leaf rounds
+  are possible — killing obstructions 1–3 of the (A) ruling.
+- The S1 pairing (margin 0, minimal `T = 681`): leaf-count vectors
+  tree 0 `[7, 671]`, tree 1 `[39, 127, 511]`, tree 2 `[7, 31, 127, 511]`;
+  boundary rounds `{10, 42, 170}`, each with exactly two focus steps
+  (3 balanced rounds, 676 leaf rounds, rounds 1–2 all-focus); 2031 leaf
+  steps, values `7 … 2043`. Exactly simulated in Python; the Lean chain
+  construction (designated-position DF walk, room, freshness, mixed chain)
+  is the next step — this section is the static part only: definitions,
+  lengths, `MemW`, `Blk`, `WLT`, `GoodPair`, and the zero-bound table.
+  The old `schedTriple` definitions are untouched. -/
+
+/-- The (C) leaf-count vectors (S1 pairing, margin 0): tree `k`'s
+level-one groups have these leaf counts, in DF order. -/
+def cVec : ℕ → List ℕ
+  | 0 => [7, 671]
+  | 1 => [39, 127, 511]
+  | 2 => [7, 31, 127, 511]
+  | _ => []
+
+/-- The (C) leaf lists, group by group: group `j`'s values are
+`7 + 3 * D + 3 * j + 3 * i + k` for `i` in `range L`, where `D` is the
+sum of earlier groups' counts. `D` and `j` are threaded through the
+recursion so the closed form is definitional at every group. -/
+def cLeafListsGo (k : ℕ) (D : ℕ) (j : ℕ) : List ℕ → List (List ℕ)
+  | [] => []
+  | L :: Ls =>
+    ((List.range L).map (fun i => 7 + 3 * D + 3 * j + 3 * i + k)) ::
+      cLeafListsGo k (D + L) (j + 1) Ls
+
+/-- The (C) leaf lists of tree `k`: `cLeafListsGo` from offset `0`,
+group `0`, over the tree's count vector. -/
+def cLeafLists (k : ℕ) : List (List ℕ) := cLeafListsGo k 0 0 (cVec k)
+
+/-- The (C) tree of rank `k`: the `W₃` tree with one top-level group
+whose level-one nodes are the (C) leaf lists. -/
+def cTree (k : ℕ) : WTree.{0} := levelThree [cLeafLists k]
+
+/-- The (C) count vectors have length `k + 2` — the level-two
+successor counts `2, 3, 4`. -/
+theorem cVec_length {k : ℕ} (hk : k < 3) : (cVec k).length = k + 2 := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> rfl
+
+/-- Every entry of a (C) count vector is positive (all are `≥ 7`). -/
+theorem cVec_pos {k : ℕ} (hk : k < 3) {L : ℕ} (hL : L ∈ cVec k) : 0 < L := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;>
+    simp only [cVec, List.mem_cons, List.not_mem_nil,
+      or_false] at hL <;>
+    rcases hL with rfl | rfl | rfl | rfl <;> omega
+
+/-- The (C) leaf-list recursion preserves the count list's length. -/
+theorem cLeafListsGo_length (k D j : ℕ) (Ls : List ℕ) :
+    (cLeafListsGo k D j Ls).length = Ls.length := by
+  induction Ls generalizing D j with
+  | nil => rfl
+  | cons L Ls ih => simp only [cLeafListsGo, List.length_cons, ih]
+
+/-- The (C) leaf lists are as many as the count vector is long. -/
+theorem cLeafLists_length (k : ℕ) : (cLeafLists k).length = (cVec k).length :=
+  cLeafListsGo_length k 0 0 (cVec k)
+
+/-- The (C) leaf-list recursion preserves the count list, as lengths. -/
+theorem cLeafListsGo_lengths (k D j : ℕ) (Ls : List ℕ) :
+    (cLeafListsGo k D j Ls).map List.length = Ls := by
+  induction Ls generalizing D j with
+  | nil => rfl
+  | cons L Ls ih =>
+    simp only [cLeafListsGo, List.map_cons, List.length_map, List.length_range, ih]
+
+/-- Group `j` of the (C) leaf lists has exactly the `j`-th count's
+many leaves. -/
+theorem cLeafLists_length_getElem (k : ℕ) {j : ℕ}
+    (hj : j < (cLeafLists k).length) :
+    ((cLeafLists k)[j]'hj).length =
+      (cVec k)[j]'(by rw [← cLeafLists_length]; exact hj) := by
+  have hmap : (cLeafLists k).map List.length = cVec k :=
+    cLeafListsGo_lengths k 0 0 (cVec k)
+  have h1 : ((cLeafLists k).map List.length)[j]? = (cVec k)[j]? := by rw [hmap]
+  rw [List.getElem?_eq_getElem (by simpa using hj),
+    List.getElem?_eq_getElem (by rw [← cLeafLists_length]; exact hj)] at h1
+  have h2 := Option.some.inj h1
+  rw [List.getElem_map] at h2
+  exact h2
+
+/-- The flattened (C) leaf lists have as many entries as the count
+vector sums to. -/
+theorem cLeafListsGo_flatten_length (k D j : ℕ) (Ls : List ℕ) :
+    (cLeafListsGo k D j Ls).flatten.length = Ls.sum := by
+  rw [List.length_flatten, cLeafListsGo_lengths]
+
+/-- The (C) trees have `678 / 677 / 676` leaves respectively. -/
+theorem cLeafLists_flatten_length (k : ℕ) :
+    (cLeafLists k).flatten.length = (cVec k).sum :=
+  cLeafListsGo_flatten_length k 0 0 (cVec k)
+
+/-- The three leaf totals (and hence, with `3 / 4 / 5` focus steps,
+the common step total `T = 681`). -/
+theorem cVec_sum :
+    (cVec 0).sum = 678 ∧ (cVec 1).sum = 677 ∧ (cVec 2).sum = 676 :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Every (C) leaf list is nonempty, when every count is positive. -/
+theorem cLeafListsGo_mem_nonempty (k D j : ℕ) (Ls : List ℕ)
+    (hpos : ∀ L ∈ Ls, 0 < L) {h : List ℕ}
+    (hh : h ∈ cLeafListsGo k D j Ls) : h ≠ [] := by
+  induction Ls generalizing D j with
+  | nil => simp only [cLeafListsGo, List.not_mem_nil] at hh
+  | cons L Ls ih =>
+    simp only [cLeafListsGo, List.mem_cons] at hh
+    rcases hh with rfl | hh
+    · intro hnil
+      have hlen : ((List.range L).map
+          (fun i => 7 + 3 * D + 3 * j + 3 * i + k)).length = 0 := by
+        rw [hnil]; rfl
+      rw [List.length_map, List.length_range] at hlen
+      have hL : 0 < L := hpos L List.mem_cons_self
+      omega
+    · exact ih (D + L) (j + 1) (fun M hM => hpos M (List.mem_cons_of_mem _ hM)) hh
+
+/-- Every (C) leaf list is nonempty. -/
+theorem cLeafLists_mem_nonempty {k : ℕ} (hk : k < 3) {h : List ℕ}
+    (hh : h ∈ cLeafLists k) : h ≠ [] :=
+  cLeafListsGo_mem_nonempty k 0 0 (cVec k) (fun _L hL => cVec_pos hk hL) hh
+
+/-- Every value in the flattened (C) leaf lists is at least the
+closed-form minimum `7 + 3 * D + 3 * j + k` of its group range. -/
+theorem cLeafListsGo_flatten_ge (k D j : ℕ) (Ls : List ℕ) {b : ℕ}
+    (hb : b ∈ (cLeafListsGo k D j Ls).flatten) :
+    7 + 3 * D + 3 * j + k ≤ b := by
+  induction Ls generalizing D j with
+  | nil => simp only [cLeafListsGo, List.flatten_nil, List.not_mem_nil] at hb
+  | cons L Ls ih =>
+    simp only [cLeafListsGo, List.flatten_cons, List.mem_append] at hb
+    rcases hb with hb | hb
+    · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hb
+      omega
+    · have htail := ih (D := D + L) (j := j + 1) hb
+      omega
+
+/-- The flattened (C) leaf lists are strictly increasing: within a
+group by the `3 * i` spacing, across groups by the gap of `6`
+(the head's largest value is `6` below the tail's smallest). -/
+theorem cLeafListsGo_flatten_pairwise (k D j : ℕ) (Ls : List ℕ)
+    (hpos : ∀ L ∈ Ls, 0 < L) :
+    (cLeafListsGo k D j Ls).flatten.Pairwise (· < ·) := by
+  induction Ls generalizing D j with
+  | nil => exact List.Pairwise.nil
+  | cons L Ls ih =>
+    have hL : 0 < L := hpos L List.mem_cons_self
+    have hpos' : ∀ M ∈ Ls, 0 < M := fun M hM => hpos M (List.mem_cons_of_mem _ hM)
+    have hhead : ((List.range L).map
+        (fun i => 7 + 3 * D + 3 * j + 3 * i + k)).Pairwise (· < ·) := by
+      refine List.Pairwise.map (fun i => 7 + 3 * D + 3 * j + 3 * i + k) ?_
+        (pairwise_range L)
+      intro a b hab
+      have hab' : a < b := hab
+      show 7 + 3 * D + 3 * j + 3 * a + k < 7 + 3 * D + 3 * j + 3 * b + k
+      omega
+    have htail : (cLeafListsGo k (D + L) (j + 1) Ls).flatten.Pairwise (· < ·) :=
+      ih (D + L) (j + 1) hpos'
+    have hcross : ∀ a ∈ (List.range L).map
+        (fun i => 7 + 3 * D + 3 * j + 3 * i + k),
+        ∀ b ∈ (cLeafListsGo k (D + L) (j + 1) Ls).flatten, a < b := by
+      intro a ha b hb
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
+      rw [List.mem_range] at hi
+      have hbge := cLeafListsGo_flatten_ge k (D + L) (j + 1) Ls hb
+      omega
+    show ((List.range L).map (fun i => 7 + 3 * D + 3 * j + 3 * i + k) ++
+      (cLeafListsGo k (D + L) (j + 1) Ls).flatten).Pairwise (· < ·)
+    exact List.pairwise_append.mpr ⟨hhead, htail, hcross⟩
+
+/-- The flattened (C) leaf lists are strictly increasing. -/
+theorem cLeafLists_flatten_pairwise {k : ℕ} (hk : k < 3) :
+    (cLeafLists k).flatten.Pairwise (· < ·) :=
+  cLeafListsGo_flatten_pairwise k 0 0 (cVec k) (fun _L hL => cVec_pos hk hL)
+
+/-- A (C) tree is a genuine `W₃` tree. -/
+theorem cTree_memW {fund : Ordinal.{0} → ℕ → Ordinal.{0}} {k : ℕ} (hk : k < 3) :
+    MemW fund 3 (cTree k) := by
+  apply memW_levelThree
+  · intro g hg
+    rw [List.mem_singleton] at hg
+    subst hg
+    refine ⟨?_, ?_⟩
+    · have hlen : (cLeafLists k).length = k + 2 := by
+        rw [cLeafLists_length, cVec_length hk]
+      intro hnil
+      rw [hnil, List.length_nil] at hlen
+      omega
+    · intro h hh
+      exact cLeafLists_mem_nonempty hk hh
+  · simp
+  · simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
+    exact cLeafLists_flatten_pairwise hk
+
+/-- Every (C) tree has block type `1`: its root has the single
+top-level group as its only child. -/
+theorem cTree_blk (k : ℕ) : Blk (cTree k) = 1 := by
+  show (levelThree [cLeafLists k]).children.length = 1
+  simp
+
+/-- (C) trees are `WLT`-ordered by rank, via the distinct level-two
+successor counts `2 < 3 < 4`. -/
+theorem cTree_wlt {a b : ℕ} (ha : a < 3) (hb : b < 3) (h : a < b) :
+    WLT (cTree a) (cTree b) := by
+  show WLT (levelThree [cLeafLists a] : WTree.{0})
+    (levelThree [cLeafLists b] : WTree.{0})
+  apply wlt_levelThree_singleton
+  apply wlt_levelTwo_of_length_lt
+  rw [cLeafLists_length, cLeafLists_length, cVec_length ha, cVec_length hb]
+  omega
+
+/-- Any two (C) trees form a good pair, by equal block type. -/
+theorem cTree_goodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0}) {a b : ℕ} :
+    GoodPair fund (cTree a) (cTree b) :=
+  goodPair_of_blk_eq (by rw [cTree_blk, cTree_blk])
+
+/-- The (C) table for tree `k`: all bounds `0` — the room decoupling,
+the table carries no positive bound anywhere. The root carries the
+zero sum (never stepped, but the invariant's table component asks for
+a datum at every non-leaf position, root included); `[0]` and
+`[0, j]` carry the zero bound at their ranks. -/
+def cTab (k : ℕ) : DataTable
+  | [] => some (schedDatum (cTree k) 3 ⟨by decide, by decide⟩ 0)
+  | [0] => some (schedDatum (levelTwo (cLeafLists k)) 2 ⟨by decide, by decide⟩ 0)
+  | [0, j] => ((cLeafLists k)[j]?).map
+      (fun ns => schedDatum (levelOne ns) 1 ⟨by decide, by decide⟩ 0)
+  | _ => none
+
+theorem cTab_root (k : ℕ) :
+    cTab k [] = some (schedDatum (cTree k) 3 ⟨by decide, by decide⟩ 0) := rfl
+
+theorem cTab_zero (k : ℕ) :
+    cTab k [0] = some (schedDatum (levelTwo (cLeafLists k)) 2
+      ⟨by decide, by decide⟩ 0) := rfl
+
+theorem cTab_pair (k : ℕ) {j : ℕ} (hj : j < (cLeafLists k).length) :
+    cTab k [0, j] = some (schedDatum (levelOne ((cLeafLists k)[j]'hj)) 1
+      ⟨by decide, by decide⟩ 0) := by
+  simp [cTab, List.getElem?_eq_getElem hj]
+
+/-- The level-two node at `[0]` is the (C) leaf-list group. -/
+theorem cTree_atPath_zero (k : ℕ) :
+    (cTree k).atPath [0] = some (levelTwo (cLeafLists k)) := by
+  show (levelThree [cLeafLists k]).atPath [0] = _
+  exact atPath_levelThree_of_getElem? (by simp)
+
+/-- The level-one node at `[0, j]` is the `j`-th (C) leaf list. -/
+theorem cTree_atPath_pair (k : ℕ) {j : ℕ}
+    (hj : j < (cLeafLists k).length) :
+    (cTree k).atPath [0, j] = some (levelOne ((cLeafLists k)[j]'hj)) := by
+  show (levelThree [cLeafLists k]).atPath [0, j] = _
+  exact atPath_levelThree_pair_of_getElem?
+    (g := cLeafLists k) (by simp) (List.getElem?_eq_getElem hj)
+
+/-- The leaf at `[0, j, i]` carries the `i`-th terminal value of the
+`j`-th (C) leaf list. -/
+theorem cTree_atPath_triple (k : ℕ) {j i : ℕ}
+    (hj : j < (cLeafLists k).length)
+    (hi : i < ((cLeafLists k)[j]'hj).length) :
+    (cTree k).atPath [0, j, i] =
+      some (WTree.node 0
+        (some (((cLeafLists k)[j]'hj)[i]'hi)) []) := by
+  show (levelThree [cLeafLists k]).atPath [0, j, i] = _
+  exact atPath_levelThree_triple_of_getElem?
+    (g := cLeafLists k) (h' := (cLeafLists k)[j]'hj)
+    (by simp) (List.getElem?_eq_getElem hj) (List.getElem?_eq_getElem hi)
+
+/-- No position of length `≥ 4` exists in a (C) tree. -/
+theorem cTree_atPath_none_of_long {k : ℕ} {r : List ℕ}
+    (h : 4 ≤ r.length) : (cTree k).atPath r = none := by
+  obtain ⟨a, b, c, d, rest, rfl⟩ : ∃ a b c d rest, r = a :: b :: c :: d :: rest := by
+    cases r with
+    | nil => simp at h
+    | cons a r1 =>
+      cases r1 with
+      | nil => simp at h
+      | cons b r2 =>
+        cases r2 with
+        | nil => simp at h
+        | cons c r3 =>
+          cases r3 with
+          | nil => simp at h
+          | cons d rest => exact ⟨a, b, c, d, rest, rfl⟩
+  show (levelThree [cLeafLists k]).atPath
+      (a :: b :: c :: d :: rest) = none
+  rw [WTree.atPath_cons, children_levelThree]
+  cases a with
+  | succ a' => rfl
+  | zero =>
+    show (levelTwo (cLeafLists k)).atPath
+        (b :: c :: d :: rest) = none
+    rw [WTree.atPath_cons, children_levelTwo, List.getElem?_map]
+    cases hb : (cLeafLists k)[b]? with
+    | none => simp
+    | some h' =>
+      show (levelOne h').atPath (c :: d :: rest) = none
+      rw [WTree.atPath_cons, children_levelOne, List.getElem?_map]
+      cases hc : h'[c]? with
+      | none => simp
+      | some m =>
+        show (WTree.node 0 (some m) []).atPath (d :: rest) = none
+        rw [WTree.atPath_cons]
+        rfl
+
+/-- The successor positions of a (C) tree are exactly the root,
+the level-two node, and the level-one nodes. -/
+theorem cTree_succPositions (k : ℕ) :
+    (cTree k).succPositions =
+      insert [] (insert [0] ((Finset.range
+        (cLeafLists k).length).image (fun j => [0, j]))) := by
+  ext r
+  rw [WTree.mem_succPositions]
+  constructor
+  · rintro ⟨n, hat, β, hlabel⟩
+    simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range]
+    cases r with
+    | nil => exact Or.inl rfl
+    | cons a r' =>
+      cases r' with
+      | nil =>
+        have h1 : (levelThree [cLeafLists k]).atPath [a] =
+            some n := hat
+        rw [atPath_levelThree] at h1
+        cases a with
+        | zero => exact Or.inr (Or.inl rfl)
+        | succ a' => simp at h1
+      | cons b r'' =>
+        cases r'' with
+        | nil =>
+          have h1 : (levelThree [cLeafLists k]).atPath
+              [a, b] = some n := hat
+          rw [atPath_levelThree_pair] at h1
+          cases a with
+          | succ a' => simp at h1
+          | zero =>
+            simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+            cases hb : (cLeafLists k)[b]? with
+            | none => simp [hb] at h1
+            | some h' =>
+              have hbnd : b < (cLeafLists k).length := by
+                by_contra hcon
+                have hle : (cLeafLists k).length ≤ b :=
+                  Nat.le_of_not_lt hcon
+                rw [List.getElem?_eq_none_iff.mpr hle] at hb
+                simp at hb
+              exact Or.inr (Or.inr ⟨b, hbnd, rfl⟩)
+        | cons c r''' =>
+          cases r''' with
+          | nil =>
+            have h1 : (levelThree [cLeafLists k]).atPath
+                [a, b, c] = some n := hat
+            rw [atPath_levelThree_triple] at h1
+            cases a with
+            | succ a' => simp at h1
+            | zero =>
+              simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+              obtain ⟨h', -, hh2⟩ := Option.bind_eq_some_iff.mp h1
+              obtain ⟨m, -, hm2⟩ := Option.map_eq_some_iff.mp hh2
+              rw [← hm2] at hlabel
+              change (0 : Ordinal.{0}) = β + 1 at hlabel
+              exact absurd hlabel ordinal_zero_ne_add_one
+          | cons d rest =>
+            have hlong : (cTree k).atPath (a :: b :: c :: d :: rest) =
+                none :=
+              cTree_atPath_none_of_long (by
+                simp only [List.length_cons]; omega)
+            rw [hlong] at hat
+            exact (Option.some_ne_none _ hat.symm).elim
+  · intro hr
+    simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hr
+    rcases hr with rfl | rfl | ⟨j', hj'N, rfl⟩
+    · exact ⟨cTree k, WTree.atPath_nil _, 2, by
+        show (levelThree [cLeafLists k]).label =
+          (2 : Ordinal.{0}) + 1
+        rw [label_levelThree]
+        norm_cast⟩
+    · exact ⟨levelTwo (cLeafLists k),
+        cTree_atPath_zero k, 1, by
+        rw [label_levelTwo]
+        norm_cast⟩
+    · exact ⟨levelOne ((cLeafLists k)[j']'hj'N),
+        cTree_atPath_pair k hj'N, 0, by
+        rw [label_levelOne]
+        simp⟩
+
+/-- The (C) table meets the invariant's table component at every
+non-leaf position of the (C) tree: the datum is legal, its focus
+position is the node itself, and its label is the node's label. -/
+theorem cTab_spec {k : ℕ} (hk : k < 3)
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {q : List ℕ} {nq : WTree.{0}}
+    (hat : (cTree k).atPath q = some nq) (h0 : nq.label ≠ 0) :
+    ∃ F, cTab k q = some F ∧ F.Legal ∧ F.pos.1 = nq ∧
+      (F.label : Ordinal) = nq.label := by
+  have hmemW : MemW fund 3 (cTree k) := cTree_memW hk
+  have hsucc : ∃ β, nq.label = β + 1 :=
+    WTree.label_ne_zero_isSucc_of_memW_three hfund hmemW hat h0
+  have hqmem : q ∈ (cTree k).succPositions :=
+    WTree.mem_succPositions.mpr ⟨nq, hat, hsucc⟩
+  rw [cTree_succPositions] at hqmem
+  simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hqmem
+  rcases hqmem with rfl | rfl | ⟨j, hj, rfl⟩
+  · refine ⟨schedDatum (cTree k) 3 ⟨by decide, by decide⟩ 0,
+      cTab_root k, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq = cTree k := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq = cTree k := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      show ((3 : ℕ) : Ordinal.{0}) =
+        (levelThree [cLeafLists k]).label
+      rw [label_levelThree]
+      norm_cast
+  · rw [cTab_zero]
+    refine ⟨schedDatum (levelTwo (cLeafLists k)) 2
+        ⟨by decide, by decide⟩ 0,
+      rfl, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq = levelTwo (cLeafLists k) := by
+        rw [cTree_atPath_zero] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq = levelTwo (cLeafLists k) := by
+        rw [cTree_atPath_zero] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      exact_mod_cast (label_levelTwo _).symm
+  · rw [cTab_pair k hj]
+    refine ⟨schedDatum
+        (levelOne ((cLeafLists k)[j]'hj)) 1
+        ⟨by decide, by decide⟩ 0,
+      rfl, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq =
+        levelOne ((cLeafLists k)[j]'hj) := by
+        rw [cTree_atPath_pair k hj] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq =
+        levelOne ((cLeafLists k)[j]'hj) := by
+        rw [cTree_atPath_pair k hj] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq]
+      exact_mod_cast (label_levelOne _).symm
+
+/-- The σ-matched combined table for the (C) triple: at position
+`t :: q` it reads tree `t`'s own (C) table at `q`, and `none`
+elsewhere. -/
+def cTripleTab : DataTable
+  | t :: q => cTab t q
+  | _ => none
+
+theorem cTripleTab_cons (t : ℕ) (q : List ℕ) :
+    cTripleTab (t :: q) = cTab t q := rfl
+
+/-- The designated node of tree `t` of the (C) triple: the
+level-two node at position `[0]`. -/
+abbrev cTripleNode (t : Fin 3) : WTree.{0} :=
+  levelTwo (cLeafLists t.val)
+
+/-- The (C) table datum at the designated node of tree `t`:
+label `2`, bound `0`. -/
+abbrev cTripleDatum (t : Fin 3) : FocusData :=
+  schedDatum (cTripleNode t) 2 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's designated position `[t, 0]` is
+that tree's (C) datum there (bound `0`). -/
+theorem cTripleTab_zero (t : Fin 3) :
+    cTripleTab [t.val, 0] = some (cTripleDatum t) := by
+  show cTab t.val [0] = some (cTripleDatum t)
+  rw [cTab_zero]
+
+/-- The initial three-tree state over the (C) triple. -/
+noncomputable abbrev cTripleInitial (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) : ThreeIterState :=
+  ThreeIterState.initial (cTree 0) (cTree 1) (cTree 2) fund hfund
+    (cTree_memW (by decide)) (cTree_memW (by decide)) (cTree_memW (by decide))
+    (cTab 0) (cTab 1) (cTab 2)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+
+/-- The three (C) trees start with equal Φ — the simultaneous-completion
+starting point, as for the scheduled triple: every (C) tree has one
+root child, so each initial Φ is the single obligation `(3, 1)`. -/
+theorem cTriple_initial_phi {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    {tab₁ tab₂ tab₃ : DataTable}
+    (hdata₁ : ∀ q n, (cTree 0).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₁ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₂ : ∀ q n, (cTree 1).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₂ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (hdata₃ : ∀ q n, (cTree 2).atPath q = some n → n.label ≠ 0 →
+      ∃ F : FocusData, tab₃ q = some F ∧ F.Legal ∧ F.pos.1 = n ∧
+        (F.label : Ordinal) = n.label)
+    (i j : Fin 3) :
+    ((ThreeIterState.initial (cTree 0) (cTree 1) (cTree 2) fund hfund
+      (cTree_memW (by decide)) (cTree_memW (by decide)) (cTree_memW (by decide))
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees i).play.phi =
+    ((ThreeIterState.initial (cTree 0) (cTree 1) (cTree 2) fund hfund
+      (cTree_memW (by decide)) (cTree_memW (by decide)) (cTree_memW (by decide))
+      tab₁ tab₂ tab₃ hdata₁ hdata₂ hdata₃).trees j).play.phi := by
+  rw [ThreeIterState.initial_phi, ThreeIterState.initial_phi]
+  rcases fin_three_eq i with rfl | rfl | rfl <;>
+    rcases fin_three_eq j with rfl | rfl | rfl <;> rfl
+
+/-- The (C) triple discharges the tree content of the extraction, as
+the scheduled triple did: `WLT`-ordered with equal `Blk`, hence
+pairwise good. -/
+theorem threeTreeReading_cTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {G : ThreeIterState} {σ : ArchitectStrategy}
+    (hfund : ∀ i, (G.trees i).fund = fund)
+    (hcomplete : G.Complete) (hinv : G.ThreeInv)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (htree0 : (G.trees 0).region.tree = cTree 0)
+    (htree1 : (G.trees 1).region.tree = cTree 1)
+    (htree2 : (G.trees 2).region.tree = cTree 2) :
+    ThreeTreeReading fund G σ (G.treeW3 fund hfund 0) (G.treeW3 fund hfund 1)
+      (G.treeW3 fund hfund 2) := by
+  apply threeTreeReading_of_complete hfund hcomplete hinv hfol
+  · rw [htree0, htree1]
+    exact cTree_wlt (by omega) (by omega) (by omega)
+  · rw [htree1, htree2]
+    exact cTree_wlt (by omega) (by omega) (by omega)
+  · rw [htree0, htree1]
+    exact cTree_goodPair fund
+  · rw [htree0, htree2]
+    exact cTree_goodPair fund
+  · rw [htree1, htree2]
+    exact cTree_goodPair fund
+
+end CTree
+
 end Erdos592
