@@ -39,6 +39,16 @@
 - **下一步**：等主 Muse／Lewis 对脱困方向 (A)／(B)／(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
 - **PC 验证（已完成，2026-12-07 09:xx）**：bundle（427,776 字节）scp 至备用机 `D:\leanwork\e592.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 4c62ede（自 9fbd3e9 快进）；`lake build` 全绿（1102 jobs，无 error 行）；`lake env lean Audit.lean` 全绿：1028 条声明、0 sorryAx（1004 条带公理＋24 条零公理，与 VM 计数一致；公理分项在 VM 侧全量解析复核——875 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]）；日志 `E:\leanwork\logs\e592_build_09xx.txt` 与 `E:\leanwork\logs\e592_audit_09xx.txt`。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.4 GB，E: 余 51.9 GB。随后按配方推送，远端 HEAD 现为 **4c62ede**（`git ls-remote` 核实）。
 
+## 裁定（2026-12-07 10:00，主 Muse 经 Lewis 授权下达："全线进攻，按我们证出来的方向走"）
+
+第十步证伪后 (A)/(B)/(C) 三方向待裁，现裁定如下，后续各班按此执行，不再等裁：
+
+- **已证事实指明的方向**：两个已证障碍（第二轮焦点步 room 差 1、第三轮叶新鲜度）都是**同时博弈接口引入的耦合**，不是引理火力不足——共享 bound 随各树焦点步的 commonMax 赛跑过单树 room；叶值与 bound 共用同一条数轴，任一焦点步后 bound ≥ 1 而首叶值 = 0，第一片叶永远走不了。对照组：单树 `schedOracle`（Realize.lean）两个耦合都没有，不受影响。故方向 = **解耦**：改树族的数值基数，不改接口定义。
+- **主攻 (A) 扩充版（叶值偏移＋宽度再基）**：(1) 叶值基数整体上移到可达 bound 上界之上（改 `schedLeafListsGo`/`roomCounts` 的叶值基数），杀第三轮的新鲜度死局；(2) 同一遍里把指定路径上的宽度再基，使焦点步 room 在已证的 bound 增长（首轮后 bound = 3）下仍有余量（现 [0,0] 处宽度 4、恰差 1），杀第二轮的 room 死局。两项都是树族数值参数的再基，`BalancedRound`、`BoundRespecting`、表机器、条件定理的陈述一律不动。**强制配套**：偏移后必须重审 WLT / Blk / GoodPair 三个读数（平移保序、保互异、计数不变——逐条在 Lean 里复核，不许口头断言）；room 计数随再基的变化同步复核。
+- **(B) 禁用**：改 `BalancedRound` 定义会作废已证条件定理的陈述口径，非万不得已不动；**(C) 仅作后备**：(A) 的读数重审若有读数不可修复地破裂，才换树族（叶值与 bound 按构造成解耦），并回主聊天报告。
+- **并行线（全线进攻，不串行等 (a)）**：(R-dich) 的界守恒 winning σ 构造与本阻塞独立，即刻并行推进；(R-build)/(R-EM) 骨架在当班预算有余时同样先行。每班收尾仍按验完再推的纪律落盘，报告纪律不变。
+- 本地提交本裁定后，下一班按协议第 1 条先送备用机复验推送，再开工。
+
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
 - **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。
