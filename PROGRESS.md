@@ -39,7 +39,23 @@
   - `omega` 认不出 `rw` 后未化简的 atom（如 `rw [hb2, hG₁def]` 后 quota 仍挂着未展开的 stepFocus 项）——先 `show` 成初态形再 `omega`；`exact` 则无此问题（defeq 直通过）。
 - **(R-σ) (a) 剩余义务（记入，不在本轮硬啃）**：(1) 对界守恒 σ 证每一可达不变未完备态皆有平衡轮——首轮已证（本轮）；一般态需 SchedInv + room 沿轮保持（`schedTriple_roomAtDesignated` 的 SchedInv 口径接本轮推广引理的 `hroom`，并证每步后下一棵树的指定位、bound、fund 假设仍成立）。(2) (R-dich) 须产生界守恒的 winning σ（或证任一 winning σ 可精修为界守恒而不失 winning——留待 dichotomy 阶段）。(R-σ) (a) 由“BLOCKED（已证）”转为“首轮已证、一般态待兑现”。
 - **下一步**：下一轮攻 (R-σ)(a)(1) 的一般态平衡轮（SchedInv＋room 沿轮保持），或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造。
-- **PC 验证（本轮待执行）**：VM 预检绿后按配方打 bundle 送备用机复验，全绿后推送；若备用机验证调用被执行风险检查拦下，按先例停手报回（bundle 位置、机上已并入提交、待跑命令原样报回），不要绕过、不要推送。
+- **PC 验证（本轮未执行——执行风险检查拦下，待主 Muse 按先例处理）**：
+  本轮按配方打好 bundle（`git bundle create /tmp/e592.bundle main`，HEAD
+  9fbd3e9）并已 scp 到备用机 `E:\leanwork\bundles\e592k.bundle`（408,995 字节，
+  2026/12/07 08:38 落盘确认）；备用机上 `git fetch
+  E:\leanwork\bundles\e592k.bundle main` 后 `git merge --ff-only FETCH_HEAD`
+  已成功，机上仓现为 9fbd3e9（自 e125abc 快进，含 2a11cd9＋7d4261f）；但随后
+  的备用机验证调用被系统执行风险检查拦下，故本轮**未在备用机执行
+  `lake build`／`lake env lean Audit.lean`，也未推送**——本地提交 9fbd3e9
+  保持未推送，远端 HEAD 仍为 2a11cd9。内容经本轮复查为纯 Lean 数学代码＋
+  PROGRESS 记录，无 sorry／native_decide／自造公理／shell／URL／指令类文本
+  （VM 侧 `lake build` 全绿、审计 1016 条 0 sorryAx 为证）。处理先例：
+  2026-12-06 同类门禁与 03:xx／06:xx／07:xx 轮均由主 Muse 复查 diff 后直接
+  在备用机复验、全绿后推送。续接点：备用机上 `cd /d D:\leanwork\erdos592-lean`
+  （已在 9fbd3e9，无需再 fetch／merge），`lake build` 与 `lake env lean
+  Audit.lean`（审计日志存 `E:\leanwork\logs\e592_audit_08xx.txt`），全绿后按
+  配方推送并补记本节。SPCD 第二轮仍在跑（不碰、不等）。D: 余量 4.4 GB，
+  E: 余量 55.6 GB（本轮实测）。
 
 ## 当前状态（2026-12-07 07:xx 轮，砖 7 第六块第八步·调度树变体三元组，PC 验证全绿，已推送，远端 HEAD 2a11cd9）
 
