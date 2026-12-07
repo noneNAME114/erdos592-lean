@@ -16,6 +16,7 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.Dichotomy
 
 /-!
 # Erdos592 — Lean formalisation of Erdős Problem 592

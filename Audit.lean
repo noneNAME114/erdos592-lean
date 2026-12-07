@@ -16,6 +16,7 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
 -- formulations of the partition relation, the trivial positive cases
@@ -1211,3 +1212,36 @@ import Erdos592.Assembly
 #print axioms Erdos592.ThreeIterState.complete_leafCreated_ge_eight
 #print axioms Erdos592.no_balancedChain_to_complete_schedTriple
 #print axioms Erdos592.schedTriple_boundRespecting_oracle_false_of_counting
+#print axioms Erdos592.IsInitSeg
+#print axioms Erdos592.isInitSeg_empty
+#print axioms Erdos592.isInitSeg_refl
+#print axioms Erdos592.isInitSeg_trans
+#print axioms Erdos592.isInitSeg_antisymm
+#print axioms Erdos592.isInitSeg_subset
+#print axioms Erdos592.isInitSeg_card_le
+#print axioms Erdos592.isInitSeg_eq_of_card_eq
+#print axioms Erdos592.isInitSeg_ssubset_of_ne
+#print axioms Erdos592.isInitSeg_card_lt_of_ne
+#print axioms Erdos592.isInitSeg_total
+#print axioms Erdos592.isInitSeg_insert_right
+#print axioms Erdos592.Block
+#print axioms Erdos592.block_empty
+#print axioms Erdos592.block_singleton
+#print axioms Erdos592.Block.mono
+#print axioms Erdos592.Block.restrict
+#print axioms Erdos592.block_of_uniform_card
+#print axioms Erdos592.Block.section
+#print axioms Erdos592.NashWilliams
+#print axioms Erdos592.nashWilliams_empty
+#print axioms Erdos592.nashWilliams_mono
+#print axioms Erdos592.diagSeq
+#print axioms Erdos592.diagSeq_zero
+#print axioms Erdos592.diagSeq_succ
+#print axioms Erdos592.diagSeq_mem
+#print axioms Erdos592.diagSeq_lt_succ
+#print axioms Erdos592.diagSeq_strictMono
+#print axioms Erdos592.diagSet
+#print axioms Erdos592.diagSet_infinite
+#print axioms Erdos592.diagSeq_mem_of_le
+#print axioms Erdos592.diagSet_tail_subset
+#print axioms Erdos592.exists_diagonal

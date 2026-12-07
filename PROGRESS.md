@@ -1,5 +1,87 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 11:xx 轮，砖 7 第七块第一步·二分法组合核，VM 预检绿，待 PC 验证）
+
+- **砖 7 第七块第一步完成内容（本轮）**：(R-dich) 的组合核——新文件
+  `Erdos592/Dichotomy.lean`（33 条新声明），二分法证明所消费的
+  Nash–Williams 接口、对角化与 block 演算。按 2026-12-07 10:00 裁定
+  （全线进攻，(R-dich) 与 (R-σ)(a) 的阻塞并行推进）开工。
+  - **① 初始段演算（已证，`InitSeg` 节）**：`IsInitSeg`（有限集的
+    初始段：`s ⊆ t` 且 `t ∖ s` 的元皆大于 `s` 的元）＋ 11 条 API：
+    空集／自反／传递／反对称／子集／基数不等／等基数则相等／真初
+    始段为真子集／真初始段基数严格小／同宿的两初始段可比
+    （`isInitSeg_total`）／向宿主添更大元保持初始段
+    （`isInitSeg_insert_right`）。
+  - **② Block（已证，`Block` 节）**：`Block` 定义（无元是另一元的真
+    初始段）＋ 6 条 API：空集／单点集是 block、子集保持
+    （`Block.mono`）、限制到 `[H]^<ω` 保持（`Block.restrict`）、等
+    基数族是 block（`block_of_uniform_card`，经真初始段基数严格
+    小）、截面 `B⁽ⁿ⁾` 是 block（`Block.section`，`{n} ∪ s ∈ B` 且
+    `s` 的元皆大于 `n`；经 `insert` 保初始段＋`erase_insert`）。
+  - **③ Nash–Williams 陈述（`NashWilliams` 节）**：`NashWilliams`
+    以 `def` 形式钉死（block `B`、染色 `χ` ⟹ 存在无限 `H` 使 `χ`
+    在 `B ∩ [H]^<ω` 上为常数）——其证明是 (R-dich) 剩余的硬核，
+    本轮不冒充已证；已证的配套引理：空 block 上空洞成立
+    （`nashWilliams_empty`）、子 block 继承（`nashWilliams_mono`）。
+  - **④ 对角化（已证，`Diagonal` 节）**：`diagSeq`（对角列：`H n`
+    中大于此前诸元的选取，经 `Set.Infinite.exists_gt`）＋
+    `diagSet`（对角集）＋ 8 条引理：逐项归属
+    （`diagSeq_mem`）、严格单调（`diagSeq_strictMono`，经
+    `strictMono_nat_of_lt_succ`）、对角集无限
+    （`diagSet_infinite`）、递减列上对角元最终落入每项
+    （`diagSeq_mem_of_le`／`diagSet_tail_subset`）与打包存在定理
+    （`exists_diagonal`：无限对角集，其 `n`-尾含于 `H n`）——即二
+    分法证明的对角步骤（`H = {h₀, h₁, …}`，`hₘ` 为 `Hₘ` 的第
+    `m` 个元）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1119 jobs，仅旧 linter
+  警告，均在 `Assembly.lean`）；`lake env lean Audit.lean` 全绿：
+  **1101 条声明、0 sorryAx**：948 条恰为 [propext, Classical.choice,
+  Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条
+  [Quot.sound]、24 条零公理（全量解析复核）；新 33 条皆恰为三条标准
+  公理（与 10:xx 轮逐项一致：1068＋33，分项 ＋33／其余不变；`def`
+  亦然，如 `schedTreeVar` 的先例——`Finset`/`Set` 的传递依赖）。
+  `Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - 本 Mathlib 钉死版里 `Mathlib.Data.Set.Finite` 是目录不是文件——
+    `import Mathlib.Data.Set.Finite` 报错缺 olean，改
+    `import Mathlib.Data.Set.Finite.Basic`；`Set.Infinite.exists_gt`
+    需 `LocallyFiniteOrderBot ℕ` 实例，须另引
+    `Mathlib.Order.Interval.Finset.Nat`（`WGame.lean` 的先例）。
+  - `Finset.not_mem_empty`／`Set.not_mem_empty` 已改名
+    `Finset.notMem_empty`／`Set.notMem_empty`；`Finset.insert_subset_insert`
+    的首参是显式的元 `(a : α)`——须写 `Finset.insert_subset_insert n h`。
+  - `rcases … with rfl` 在等式 `x = n` 处会 `subst` 消掉右端变量 `n`
+    （定理参数），随后引用 `n` 报 Unknown identifier——改显式
+    `rw [hxn_eq] at hxn` 再用 `Finset.mem_insert_self` 矛盾。
+  - 审计输出格式是 `depends on axioms: [...]`（不是 `depends on [...]`），
+    计数正则须含 `axioms:`；声明名带引号打印。
+- **设计记录（本轮，已写入 `Dichotomy.lean` 文件头）**：
+  (1) 等基数捷径**不成立**： thesis 博弈的双方并不交替落子（"the Builder
+  continues to chose elements untill he comes to a point where a decision
+  must be made"，countable.tex 博弈节约 1003 行），两 Architect 着法之间
+  Builder 可连走多步，故二分法证明中的 `Yₙ` 集未必等基数——完整的
+  Nash–Williams 确实需要，`block_of_uniform_card` 仅作他用工具。
+  (2) 博弈的 block 引理（固定 Architect 轮局面 `P` 与着法 `M`，使
+  `P⌢M⌢s` 为局面且下步轮 Architect 的 `s` 之集是 block）是博弈与
+  Nash–Williams 的接口，但目前无法陈述：对局（局面、轮次、`⌢`）尚不
+  存在于 Lean——三树迭代（`ThreeIterState`）是同时博弈机器，不是
+  对局。待建对局的那轮再陈述并证明它。
+- **裁定（2026-12-07 11:14，主 Muse，Lewis 同刻批「开始吧」，本轮进行中落盘）**：
+  (R-σ)(a) 脱困方向采 **(A′)** 叶轮＋三元组同步化（每轮三树同叶步、轮界
+  前缀处一次组合 σ-精修、保持每对局 +2 的长度会计；三元组同步化两条——
+  等 level-two 后继数、等总叶数——逐条落实或逐条证伪）；(B) 禁令维持
+  （不改 `BalancedRound` 定义，非万不得已不动）；(C) 换树族仅作后备。
+  下一班起步序：先立 (A′) 的轮结构陈述（新步关系／链定义），再以计数
+  引理确认新纪律下叶供给 ≥ 完备态需求（先算账、再建链——本轮计数阻塞
+  的教训），然后在 schedTriple 上证首轮与链的相容性。(R-dich) 并行继续，
+  不等 (A′)。
+- **下一步**：(R-dich) 第二步：证 `NashWilliams` 本体（截面 `B⁽ⁿ⁾`
+  上的秩归纳，或按文献路线——thesis 只引 Nash–Williams [4] 未给
+  证明）；其后：对局上的局面归纳（二分法定理本体）、有限分类推论
+  （把必胜 σ 细化到单类）、与 (R-build) 合流兑现总装的 `hDich`。
+  (A′) 轮结构由下一班按上述起步序接手。
+- **PC 验证（待执行）**：本轮按配方打 bundle、送备用机复验，全绿后推送。
+
 ## 裁定（2026-12-06 14:00，Lewis）：砖 7 第三块 (b) 叶终值阻塞走出路 (i′)
 
 13:08 轮上报的叶终值计数阻塞，Lewis 裁定走 **(i′) 超递增调度＋放宽 bound
