@@ -1,5 +1,27 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 15:xx 轮，(R-dich) 第三步·Open Ramsey 归约已证 ＋ 砖 7 第七块「先算数」裁定：(A) 计数不通过，转 (C)）
+
+- **(R-dich) 第三步完成内容（本轮）**：薄 Nash–Williams 经 Open Ramsey 归约——新节 `OpenRamsey`（`Dichotomy.lean`，6 条新声明），`OpenRamsey`（Galvin–Prikry 定理，`def` 形式）蕴涵每个 block 的 `NashWilliams`。Open Ramsey 成为薄 NW 唯一剩余硬核（与 front refinement 等价的另一硬核）。
+  - **① Ellentuck 开集与开 Ramsey 陈述（已证为 `def`）**：`IsInitSegOf`（有限集作为无限集的初始段）、`EllentuckOpen`（每元含一基本邻域 `[s]`）、`OpenRamsey`（每 Ellentuck 开集有无限齐性集 `H`：`[H]^ω ⊆ U` 或交为空）。
+  - **② 延拓引理（已证）**：`exists_infinite_initSegOf_extension`——`H` 的任一有限子集 `s` 可扩成无限 `X ⊆ H` 使 `s` 为其初始段（取 `s` 并 `H` 中大于 `sup s` 的元；`H \ Iic (sup s)` 无限）。
+  - **③ 可比性（已证）**：`initSegOf_total`——同一无限集的两有限初始段作为有限初始段可比（无限宿主版 `isInitSeg_total`）。
+  - **④ 主定理（已证）**：`nashWilliams_of_openRamsey`——对 `U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}`（以同一见证 `s` 为 Ellentuck 开）用 Open Ramsey 得齐性 `H`：含于侧由延拓＋薄性（`initSegOf_total`＋`Block` 迫 `s = t`）得颜色 0；不交侧由同一延拓得 `χ s ≠ 0`，故 `χ s = 1`。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅旧 linter 警告）；`lake env lean Audit.lean` 全绿：**1206 条声明、0 sorryAx**：1048 条恰为 [propext, Classical.choice, Quot.sound]、96 条 [propext, Quot.sound]、37 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核）；新 6 条皆恰为三条标准公理（与 15:00 轮逐项一致：1200＋6，分项 ＋6／其余不变）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。文件头已更新，记 Open Ramsey 归约与剩余硬核。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `Fin.eq_one_of_neq_zero` 在此 Mathlib 钉死版不存在——`Fin 2` 的 `= 0 ∨ = 1` 改 `omega`（探针验证通过）。
+  - `Finset.le_sup` 的 `f` 须显式给 `(f := id)`，否则合一留 metavariable。
+  - `Set.Infinite.diff` 已弃用，改 `Set.Infinite.sdiff`；`Set.Infinite.mono` 签名为 `(h : s ⊆ t) (hs : s.Infinite)`。
+- **「先算数」裁定兑现（本轮，分析＋脚本核验，未形式化）**：按 2026-12-07 14:57 裁定验 (A) 再基（叶值平移＋首组加宽＋总位置数拉平）后的计数能否同时清除三障碍。**结论：(A) 不通过**——三障碍各自可修，但两条结构性障碍与参数选择无关，(A) 无法清除。脚本（`~/workspace/goals/erdos592-three-summand-campaign/hidden_files/count_first_check_20261207.py`）复核全部算术；原三元组数（2,3,4／12,42,120／15,46,125）与 roomSums（最大 62 → commonMax 上界 63）逐项复现。
+  - **① 值碰撞（决定性）**：共享 bound 迫使叶步终值沿链严格递增（`stepLeaf_bound`：叶步后 bound = 其终值；`stepFocus_bound`＋合法性：焦点步亦严格抬升 bound；`StepLeafAt` 的 `hfresh`）。故每个不同叶值至多用一次；(A) 只平移共享偏移，三树叶值仍落在同一区间 `[O, O+max N_k)` 内（`schedLeafListsGo` 的连续块结构），不同值至多 `max N_k` 个，而完备态需 `N₀+N₁+N₂` 次叶步——等化后即 `N < 3N`。与 `m`、向量、偏移无关。
+  - **② 无间隙（决定性）**：指定序是深度优先（`PosLt = List.Lex`）：`[0],[0,0]`，组 0 的叶，`[0,1]`，组 1 的叶，……；相邻叶块之间恰一个焦点步。界守恒 σ 下该焦点步 commonMax = bound+1，bound 从块末叶值 `v` 升至 `v+1`，而下一叶值恰为 `v+1`（纯平移保持连续），新鲜度 `bound < v+1` 恰好失败。修它需要在块之间加间隙——不是平移，是改赋值结构，不在 (A) 之内。
+  - **③ 分树偏移亦不通**：三树叶值区间互不相交时，一轮叶轮内三步的终值须递增，步序被迫按区间排；第二轮叶轮的首值落在最小区间、首轮的末值落在最大区间，首值 < 末值，与全局递增矛盾——至多一轮叶轮。但轮算账需 `l ≥ N - (m+1)/2 ≥ 2`（`m ≥ 2` 时 `N ≥ L₁ ≥ 2m`；`m = 1` 不可实现，`L₀ = B+s₀+2 ≥ 2`）。
+  - **④ 模式对位（补充）**：每轮恰 2 次叶步既非平衡轮亦非叶轮，故焦点步的累积边界（`3, 3+L₁, 3+L₁+L₂, …`）不得恰由一棵树达到；`m = 2` 时三向量 `(a, N-a)` 的边界 `3+a` 互不相同，各恰由一树达到——不通；全同向量可对位但树全同，WLT 失效。
+  - **裁定执行**：按 14:57 裁定「计数对不上 → 立即换 (C)，不做第二次再基尝试」，**本线即起转 (C) 超递增链树族**。原三障碍（room／新鲜度／同步计数）各自的修复仍成立，但不再是出路。(C) 的必要条件（供下一轮设计）：叶值赋值本身须改——三树值集互不相交且交错排列（使多轮叶轮可能），块间带间隙（使焦点步不杀新鲜度），焦点／叶模式对位（累积边界成组重合）。`Assembly.lean` 的 `FirstLeafRound` 节头已记本裁定。
+- **阻塞（已裁定）**：(A) vs (C) 之争已由本轮计数裁定——转 (C)；(C) 的具体树族设计仍待下一轮。(R-dich) 与该裁定独立，继续推进。
+- **下一步**：(1) (C) 树族设计：交错叶值＋块间间隙＋模式对位的参数方案（先算数、再形式化）；(2) (R-dich) 总装：对局位置归纳（pair-game）接二分法定理本体——`OpenRamsey` 与 `nashWilliams_of_front` 已为其备好两种 NW 来源；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留；注：本轮的值碰撞论证已给出无混合链的更强理由，可作该定理的骨架）。
+- **PC 验证（本轮收尾执行中）**：待填。
+
 ## 当前状态（2026-12-07 14:xx–15:xx 轮，(R-dich) 第二步·前沿 Nash–Williams 已证，VM 验证全绿，待备用机复验推送）
 
 - **(R-dich) 第二步完成内容（本轮）**：前沿版 Nash–Williams 定理 `nashWilliams_of_front` **已证**（`Dichotomy.lean` 新节 `Front`，25 条新声明）。即：任何 block `B` 若为前沿（每无限集皆有初始段在 `B` 中），则对任何二染色 `χ`，存在无限 `H` 使 `χ` 在 `B ∩ [H]^<ω` 上为常数。这是 (R-dich) 第二步的前沿一半；薄 block 版仍待 Open Ramsey 归约（见下一步）。

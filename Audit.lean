@@ -1357,3 +1357,15 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.no_chain_of_front
 #print axioms Erdos592.tree_wellFoundedOn
 #print axioms Erdos592.nashWilliams_of_front
+
+-- Axiom audit for (R-dich) step 2 (continued): the Open Ramsey
+-- reduction — Ellentuck-open sets, the Galvin–Prikry statement as a
+-- `def`, and `nashWilliams_of_openRamsey` (thin Nash–Williams from
+-- open Ramsey). Expected: exactly [propext, Classical.choice,
+-- Quot.sound] or a subset.
+#print axioms Erdos592.IsInitSegOf
+#print axioms Erdos592.EllentuckOpen
+#print axioms Erdos592.OpenRamsey
+#print axioms Erdos592.exists_infinite_initSegOf_extension
+#print axioms Erdos592.initSegOf_total
+#print axioms Erdos592.nashWilliams_of_openRamsey

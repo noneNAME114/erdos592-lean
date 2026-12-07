@@ -5589,7 +5589,31 @@ directions are the (A) numerical re-basing revived as a companion to
 first groups so room survives bound `3`, AND equalise the trees'
 total position counts — or a new tree family (C). None of these is
 self-authorised here: each changes the tree family, so the decision
-goes to main Muse / Lewis. -/
+goes to main Muse / Lewis.
+
+Counting verdict on (A) (2026-12-07 15:xx round, "先算数" under the
+14:57 ruling — analysis, not yet in Lean): (A) FAILS, on structural
+grounds independent of the re-based parameters, so per the ruling the
+line switches to (C) with no second re-basing attempt. Two decisive
+obstructions, both grounded in proved lemmas
+(`ThreeIterState.stepLeaf_bound`, `ThreeIterState.stepFocus_bound`,
+`StepLeafAt`'s `hfresh`, `PosLt = List.Lex`):
+(1) VALUE COLLISION — the shared bound forces leaf-step values to
+strictly increase along any chain (a leaf step sets the bound to its
+own value, a focus step raises it further), so each distinct leaf
+value is usable at most once; but (A) keeps one shared leaf-value
+offset, so the three trees' leaf values form a single interval of
+`N` values while completeness needs `3N` leaf steps. (2) NO GAP —
+the designated order is depth-first, so exactly one focus step sits
+between consecutive leaf blocks; under a bound-respecting `σ` it
+raises the shared bound by exactly `1`, from the last leaf value `v`
+to `v + 1`, while the next leaf's value is `v + 1` (a pure shift
+preserves consecutive blocks), so its freshness fails exactly. A
+per-tree disjoint-offset variant fails too: disjoint intervals allow
+at most one leaf round, while the round accounting needs at least
+two. What (C) must therefore change: the leaf-value assignment itself
+(disjoint, interleaved value sets plus gaps between blocks) and the
+focus/leaf pattern alignment — see `PROGRESS.md`. -/
 
 /-- A fixed-table leaf step on a tree other than `0` carries tree `0`'s
 stuckness forward: the shared bound only grows, tree `0`'s build and

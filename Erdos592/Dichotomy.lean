@@ -49,13 +49,15 @@ Two design records (so no later round takes a wrong shortcut):
   machinery, not the pair game. Stating and proving the block lemma
   belongs to the round that builds the pair game.
 
-Next steps for (R-dich): prove `NashWilliams` (rank induction over
-the tree of finite sets with no initial segment in the block, or a
-literature-backed route — the thesis cites it as Nash–Williams [4]
-without proof); then the position induction (the dichotomy theorem
-itself, on the pair game); then the finite-cover corollary (refine a
-winning `σ` to a single class); then discharge the assembly's `hDich`
-together with the Builder branch (R-build).
+Next steps for (R-dich): prove `NashWilliams` — the front route is
+done (`nashWilliams_of_front`) and the open route now reduces thin
+`NashWilliams` to the Galvin–Prikry theorem (`nashWilliams_of_openRamsey`,
+section `OpenRamsey`), so the remaining hard core is `OpenRamsey`
+itself (or, equivalently, front refinement); then the position
+induction (the dichotomy theorem itself, on the pair game); then the
+finite-cover corollary (refine a winning `σ` to a single class); then
+discharge the assembly's `hDich` together with the Builder branch
+(R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -85,8 +87,14 @@ Galvin–Prikry fusion for open sets. This file builds the front route:
 `IsFront` with its section lemma, the fusion step
 (`nashWilliamsOn_of_sections`: Nash–Williams for all sections implies
 Nash–Williams for the whole family), and the well-founded induction
-wrapping them into `nashWilliams_of_front`. The remaining step for
-thin `NashWilliams` is front refinement, recorded in PROGRESS.md.
+wrapping them into `nashWilliams_of_front`. The 15:xx round adds the
+equivalent open route (section `OpenRamsey`): `OpenRamsey` — the
+Galvin–Prikry theorem for Ellentuck-open sets, as a `def` — implies
+`NashWilliams` for every block (`nashWilliams_of_openRamsey`, via the
+open set `U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` and the extension
+lemma `exists_infinite_initSegOf_extension`). The remaining step for
+thin `NashWilliams` is therefore `OpenRamsey` itself (or, equivalently,
+front refinement), recorded in PROGRESS.md.
 -/
 
 import Mathlib.Data.Finset.Basic
@@ -924,5 +932,124 @@ theorem nashWilliams_of_front {B : Set (Finset ℕ)} (hB : Block B) (hF : IsFron
   exact h
 
 end Front
+
+section OpenRamsey
+
+/-- A finite set `s` is an initial segment of an infinite set `X`:
+`s ⊆ X` and every element of `X` outside `s` exceeds every element
+of `s`. This is the `IsFrontOn` form of initial segment, with the
+infinite host made explicit. -/
+def IsInitSegOf (s : Finset ℕ) (X : Set ℕ) : Prop :=
+  (s : Set ℕ) ⊆ X ∧ ∀ x ∈ X, x ∉ s → ∀ y ∈ s, y < x
+
+/-- A set `U` of infinite sets of naturals is Ellentuck-open if every
+`X ∈ U` contains a basic neighbourhood `[s] = {Y : s ⊏ Y}` inside `U`:
+some finite initial segment `s` of `X` such that every infinite `Y`
+with `s` as an initial segment is in `U`. -/
+def EllentuckOpen (U : Set (Set ℕ)) : Prop :=
+  ∀ X ∈ U, X.Infinite → ∃ s : Finset ℕ, IsInitSegOf s X ∧
+    ∀ Y : Set ℕ, Y.Infinite → IsInitSegOf s Y → Y ∈ U
+
+/-- The Galvin–Prikry open Ramsey theorem, as a `def` (not an axiom):
+every Ellentuck-open `U ⊆ [ℕ]^ω` has an infinite homogeneous set `H`,
+i.e. either `[H]^ω ⊆ U` or `[H]^ω ∩ U = ∅`. Its proof is the
+remaining hard core of thin Nash–Williams; the reduction below shows
+it implies `NashWilliams` for every block. -/
+def OpenRamsey : Prop :=
+  ∀ U : Set (Set ℕ), EllentuckOpen U →
+    ∃ H : Set ℕ, H.Infinite ∧
+      ((∀ X : Set ℕ, X.Infinite → X ⊆ H → X ∈ U) ∨
+       (∀ X : Set ℕ, X.Infinite → X ⊆ H → X ∉ U))
+
+/-- Every finite subset `s` of an infinite set `H` extends to an
+infinite `X ⊆ H` with `s` as an initial segment: take `s` together
+with the elements of `H` above `s`'s maximum. -/
+theorem exists_infinite_initSegOf_extension {H : Set ℕ} (hH : H.Infinite)
+    {s : Finset ℕ} (hsH : (s : Set ℕ) ⊆ H) :
+    ∃ X : Set ℕ, X.Infinite ∧ X ⊆ H ∧ IsInitSegOf s X := by
+  refine ⟨(s : Set ℕ) ∪ (H ∩ Set.Ioi (s.sup id)), ?_, ?_, ?_⟩
+  · -- `H` minus the finitely many elements `≤ sup s` lies in `X`.
+    have hinf : (H \ Set.Iic (s.sup id)).Infinite :=
+      hH.sdiff (Set.finite_Iic _)
+    have hsub : H \ Set.Iic (s.sup id) ⊆
+        (s : Set ℕ) ∪ (H ∩ Set.Ioi (s.sup id)) := by
+      intro x hx
+      obtain ⟨hxH, hxI⟩ := hx
+      by_cases hxlt : s.sup id < x
+      · exact Or.inr ⟨hxH, hxlt⟩
+      · exact absurd (Set.mem_Iic.mpr (not_lt.mp hxlt)) hxI
+    exact Set.Infinite.mono hsub hinf
+  · intro x hx
+    rcases hx with hx | ⟨hxH, -⟩
+    · exact hsH hx
+    · exact hxH
+  · refine ⟨Set.subset_union_left, fun x hx hxs y hy => ?_⟩
+    rcases hx with hx | ⟨-, hxI⟩
+    · exact absurd (Finset.mem_coe.mp hx) hxs
+    · have hy_le : y ≤ s.sup id := Finset.le_sup (f := id) hy
+      exact lt_of_le_of_lt hy_le hxI
+
+/-- Two finite initial segments of the same infinite set are
+comparable as finite initial segments (the infinite-host form of
+`isInitSeg_total`). -/
+theorem initSegOf_total {s t : Finset ℕ} {X : Set ℕ}
+    (hs : IsInitSegOf s X) (ht : IsInitSegOf t X) : IsInitSeg s t ∨ IsInitSeg t s := by
+  by_cases hsub : s ⊆ t
+  · left
+    refine ⟨hsub, fun x hxt hxs y hy => ?_⟩
+    exact hs.2 x (ht.1 hxt) hxs y hy
+  · right
+    have htsub : t ⊆ s := by
+      intro z hz
+      by_contra hzns
+      obtain ⟨y, hy, hyn⟩ := Finset.not_subset.mp hsub
+      have hyX : y ∈ X := hs.1 hy
+      have hzX : z ∈ X := ht.1 hz
+      have hyz : y < z := hs.2 z hzX hzns y hy
+      have hzy : z < y := ht.2 y hyX hyn z hz
+      exact absurd (lt_trans hyz hzy) (lt_irrefl _)
+    refine ⟨htsub, fun x hxs hxt y hy => ?_⟩
+    exact ht.2 x (hs.1 hxs) hxt y hy
+
+/-- Open Ramsey implies Nash–Williams for every block: apply it to
+`U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` (Ellentuck-open, with the same
+witness `s` for every `Y` above `s`). On the homogeneous side
+`[H]^ω ⊆ U₀`, a member `s ∈ B` below `H` extends to an `X ⊆ H` with
+`s ⊏ X`; `X ∈ U₀` gives `t ∈ B` with `t ⊏ X` and `χ t = 0`, and
+thinness (`initSegOf_total` + `Block`) forces `s = t`, so `χ s = 0`.
+On the disjoint side, the same extension shows `χ s ≠ 0` (else `X`
+would be in `U₀`), hence `χ s = 1`. -/
+theorem nashWilliams_of_openRamsey {B : Set (Finset ℕ)} (hB : Block B)
+    (hOR : OpenRamsey) {χ : Finset ℕ → Fin 2} : NashWilliams B χ := by
+  have hopen : EllentuckOpen {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} := by
+    intro X hX _
+    obtain ⟨s, hsB, hsX, hχ⟩ := hX
+    exact ⟨s, hsX, fun Y _ hsY => ⟨s, hsB, hsY, hχ⟩⟩
+  obtain ⟨H, hHinf, hcase⟩ :=
+    hOR {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} hopen
+  rcases hcase with hsub | hdisj
+  · refine ⟨H, hHinf, 0, fun s hsB hsH => ?_⟩
+    obtain ⟨X, hXinf, hXH, hsX⟩ := exists_infinite_initSegOf_extension hHinf hsH
+    obtain ⟨t, htB, htX, hχt⟩ := hsub X hXinf hXH
+    rcases initSegOf_total hsX htX with hseg | hseg
+    · have heq : s = t := hB s hsB t htB hseg
+      rw [heq]
+      exact hχt
+    · have heq : t = s := hB t htB s hsB hseg
+      rw [← heq]
+      exact hχt
+  · refine ⟨H, hHinf, 1, fun s hsB hsH => ?_⟩
+    obtain ⟨X, hXinf, hXH, hsX⟩ := exists_infinite_initSegOf_extension hHinf hsH
+    have hXU : X ∉ {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} :=
+      hdisj X hXinf hXH
+    have hne : χ s ≠ 0 := by
+      intro hχ
+      exact hXU ⟨s, hsB, hsX, hχ⟩
+    have h01 : χ s = 0 ∨ χ s = 1 := by omega
+    rcases h01 with h | h
+    · exact absurd h hne
+    · exact h
+
+end OpenRamsey
 
 end Erdos592
