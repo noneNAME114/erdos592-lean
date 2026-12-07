@@ -20,7 +20,7 @@
   - **裁定执行**：按 14:57 裁定「计数对不上 → 立即换 (C)，不做第二次再基尝试」，**本线即起转 (C) 超递增链树族**。原三障碍（room／新鲜度／同步计数）各自的修复仍成立，但不再是出路。(C) 的必要条件（供下一轮设计）：叶值赋值本身须改——三树值集互不相交且交错排列（使多轮叶轮可能），块间带间隙（使焦点步不杀新鲜度），焦点／叶模式对位（累积边界成组重合）。`Assembly.lean` 的 `FirstLeafRound` 节头已记本裁定。
 - **阻塞（已裁定）**：(A) vs (C) 之争已由本轮计数裁定——转 (C)；(C) 的具体树族设计仍待下一轮。(R-dich) 与该裁定独立，继续推进。
 - **下一步**：(1) (C) 树族设计：交错叶值＋块间间隙＋模式对位的参数方案（先算数、再形式化）；(2) (R-dich) 总装：对局位置归纳（pair-game）接二分法定理本体——`OpenRamsey` 与 `nashWilliams_of_front` 已为其备好两种 NW 来源；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留；注：本轮的值碰撞论证已给出无混合链的更强理由，可作该定理的骨架）。
-- **PC 验证（本轮收尾执行中）**：待填。
+- **PC 验证（已完成，2026-12-07 15:xx）**：bundle（489,544 字节）scp 至备用机 `E:\leanwork\bundles\e592p.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 `86e2cde`（自 `4d522a8` 快进，含 5e0f53c＋4372a8f＋86e2cde；机上原先未含两条 PROGRESS 提交）；`lake build` 全绿（1122 jobs，仅旧 linter 警告，无 error 行；日志 `E:\leanwork\logs\e592_build_15xx.txt`）；`lake env lean Audit.lean` 全绿：**1206 条声明、0 sorryAx**，与 VM 审计逐字相同（机上审计日志 `E:\leanwork\logs\e592_audit_15xx.txt` 与 VM `/tmp/e592_audit_15xx_vm.txt` 均 111,357 字节，`cmp` 字节相同；分项 1048／96／37／1／24）。随后按配方**从 VM 推送**，远端 HEAD 现为 **86e2cde**（`git ls-remote` 核实）。SPCD 本轮未查 tasklist（不碰、不等）。D: 余 4.4 GB，E: 余 51.9 GB（本轮实测）。
 
 ## 当前状态（2026-12-07 14:xx–15:xx 轮，(R-dich) 第二步·前沿 Nash–Williams 已证，VM 验证全绿，待备用机复验推送）
 
