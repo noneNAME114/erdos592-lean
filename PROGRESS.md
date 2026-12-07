@@ -1,5 +1,20 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 04:xx 轮，(R-dich) 第十二步：重演度量基础已证——Φ 与标签无关＋步位唯一＋平衡轮奇偶指派＋无标签台账步，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 重演函数的度量基础——03:xx 轮设计记录里"度量须为重演函数"与"轮→步指派"两点的前置事实，现已全部兑现为证明。新节内容皆在 `Erdos592/Dichotomy.lean` 的 `Replay` 节（`pairStep_phi_wellFounded` 之后），共 14 条新声明：
+  - **① Φ 与标签无关（6 条）**：`IterState.step_play_phi_indep`（单树焦点步 Φ 与 `Tp`／`Xi`／`Xj` 无关，`rfl`）／`IterState.leafStep_play_phi_indep`（单树叶步 Φ 与 `n`／`nq` 无关，`rfl`）／`ThreeIterState.stepFocus_trees_phi_indep`／`stepFocus_totalPhi_indep`（三树焦点步总 Φ 只依赖步的树侧数据 `(G, t, p, F, nq)`，不依赖 Builder 选的两 `Δ` 标签与 X 集）／`stepLeaf_trees_phi_indep`／`stepLeaf_totalPhi_indep`（三树叶步总 Φ 只依赖 `(G, t, p)`）。核心事实：Φ 只读台账（`phiOf` 读 `entries`），而步的台账项 `ledgerStep entries (labelAt p) (quota p - 1) children (F.label)` 完全不提标签。
+  - **② 步位唯一（1 条）**：`IterState.step_parent_unique`（同一状态的两步在同一父位置：指定位置唯一 `BuildState.designated_unique`＋`List.append_singleton_inj_left`）——重演无需猜下一步的位置。
+  - **③ 平衡轮奇偶指派（5 条）**：`stepFocusTableAt_pairStep`／`tableStepAt_pairStep`（表步在其触及的对局上即 `PairStep`，附轮即所贴之轮；叶步情形为 `leafRound n`）／`stepFocusTableAt_plays_of_notMem`／`tableStepAt_plays_of_notMem`（不触及的对局不动）／**`balancedRound_plays_pair`**（奇偶指派本体：平衡轮中每对局恰增两轮，一轮来自其两棵树各一，按步序排列；两轮是两步的 `PairStep` 轮，中间态为本轮自身的 `G₂`；三分情形为触及步对 (1,2)／(1,3)／(2,3)，其余五种触及组合由 `touched_count_eq_two` 的计数 `= 2` 排除）。
+  - **④ 无标签台账步（2 条）**：`IterState.step_ledgerStep_nolabel`（焦点步的台账步不需要标签的合法性／精确性／`Δ` 恢复：`β < α` 来自树（子标签小于父标签），`(α, r+1) ∈ entries` 来自台账链接与正配额，`β ≤ 3` 来自 `F.label = nq.label`）／`ThreeIterState.stepFocus_totalPhi_decrease_nolabel`（三树焦点步总 Φ 严格下降，无标签假设；`hT` 仅因 `stepFocus` 构造态时需要）。
+  **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；两处 linter 警告皆既存：`Dichotomy.lean:1169` 的 `hK` 未引用——23:xx 轮已注明；`2892` 的 `List.map_nil` 未用 simp 参数——02:xx 轮 `MoveStep` 旧代码，本轮未动）；`lake env lean Audit.lean` 全绿：**1408 条声明、0 sorryAx**：1198 条恰为 [propext, Classical.choice, Quot.sound]、127 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核：含 8 条带 `'` 后缀名——非贪婪匹配复核，行数总数与 `Audit.lean` 的 `#print` 行数一致 1408，无遗漏、无重复；与 03:xx 轮逐项一致：1394＋14，分项 ＋14 全三公理、其余不变；新 14 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_04xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **重演度量的三块基石已齐**：(i) 值无关（①：重演轮贡献的 Φ 不依赖未记录的另一半标签）；(ii) 下降无关（④：下降是台账步，不查标签）；(iii) 步位确定（②：指定位置唯一）。剩下的只是函数本身的构造：骨架重演（只折叠台账相关状态）或基于选择的重演（另一半标签由选择填补，Φ 由 ① 保证良定），加奇偶指派（③）定树。
+  - **假后继不可重演（本轮析出的真阻塞点，须设计裁定，不可绕过）**：后继的 Architect 轮带任意 `Δ`；若另一局的规定基数在界与 `max' Δ` 之间塞不下，则不存在合法步产出该轮，基于选择的重演原地不动，`hsucc` 在该后继上失败。归纳现状要求 `hsucc` 在任意位置的后继上成立，故归纳须限于可达位置（原文归纳本就只对局中位置），或重演取三对局全组。这是下一轮的设计决策，见 `Dichotomy.lean` 末的设计记录。
+  - **技术备注（本轮新坑）**：`rw` 末尾的自动 `rfl` 只用可约透明度——单树 Φ 等式（`Tp` 异名但定义相等）须显式 `exact` 已证的 `rfl` 引理，`rw` 之后补 `rfl` 亦可；`stepFocus_phi_of_ne`／`stepLeaf_phi_of_ne` 的显式参数须数清（前者 12 个、后者 9 个），少一个会把 `hi` 误填进 `i` 槽；审计解析须用非贪婪 `'(.+?)'` 匹配声明名，否则 8 条 `'` 后缀名会被漏计（总数 1400 而非 1408）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（骨架重演或基于选择的重演＋可达性限制，见设计记录）、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数本体为下一攻方向——先定骨架重演的状态型与单步函数，或先把归纳限于可达位置；(3) (C) 等裁定。
+
 ## 当前状态（2026-12-08 03:xx 轮，(R-dich) 第十一步：对局层二分法（条件形式）＋重演单步 API 已证，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的下一环——对局层二分法与生产函数的第一段。新节 `PairDichotomy`＋`Replay`（`Erdos592/Dichotomy.lean`，`end PositionInductionAssembly` 之后），共 7 条新声明：

@@ -176,13 +176,21 @@ pair play grows by exactly the recorded round;
 `pairStep_plays_third` / `pairStep_other_play`: the third play is
 untouched, the other play through the tree gains one round) and the
 well-founded measure order on states
-(`pairStep_phi_wellFounded`). The design record at the end of that
-section states what the replay still needs: the replay must be a
-FUNCTION from plays to states (an existentially-quantified
-state-relation is not well-founded — witness-switching), and the
-round-to-step assignment for a whole play (parity in the balanced
-discipline, or the thesis switch points via the `Δ`-to-`α` recovery,
-i.e. R-osc).
+(`pairStep_phi_wellFounded`). The replay's measure foundation is now
+proved too (2026-12-08 04:xx round): the Φ after a step depends only
+on the step's tree-side data, not on the Builder's labels
+(`stepFocus_totalPhi_indep` / `stepLeaf_totalPhi_indep`); the Φ
+decrease needs no label legality or exactness
+(`step_ledgerStep_nolabel` /
+`stepFocus_totalPhi_decrease_nolabel`); the step position is unique
+(`step_parent_unique`); and the round-to-step assignment in the
+balanced discipline is proved (`balancedRound_plays_pair`: each pair
+play grows by two rounds, one per tree through it, in step order, as
+PairSteps). What remains is the replay function itself (skeleton replay
+or choice-based replay on reachable plays), the reachability
+restriction for fake successors, and the switch-point logic (R-osc)
+for the general discipline — see the design record at the end of that
+section.
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -3618,39 +3626,415 @@ theorem pairStep_phi_wellFounded :
       Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi) :=
   InvImage.wf ThreeIterState.totalPhi dm_wellFounded
 
-/-! ### Design record: what the replay still needs
+/-- A single-tree focus step's Φ is independent of the FocusStep and
+the X-sets: the ledger term mentions neither. -/
+theorem IterState.step_play_phi_indep {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp Tp' : FocusStep} {nq : WTree.{0}} {Xi Xj Xi' Xj' : Finset ℕ} :
+    (G.step p F Tp nq Xi Xj).play.phi =
+      (G.step p F Tp' nq Xi' Xj').play.phi := rfl
+
+/-- A single-tree leaf step's Φ is independent of the leaf value and
+the node: the ledger term mentions neither. -/
+theorem IterState.leafStep_play_phi_indep {G : IterState} {p : List ℕ} {n n' : ℕ}
+    {nq nq' : WTree.{0}} :
+    (G.leafStep p n nq).play.phi = (G.leafStep p n' nq').play.phi := rfl
+
+/-- One tree's Φ after a three-tree focus step is independent of the
+FocusStep and the X-sets. -/
+theorem ThreeIterState.stepFocus_trees_phi_indep {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData}
+    {Tp Tp' : FocusStep} {nq : WTree.{0}} {Xi Xj Xi' Xj' : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {hT' : Tp'.IsLegal G.bound}
+    (i : Fin 3) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).play.phi =
+      ((G.stepFocus t p F Tp' nq Xi' Xj' hG hT').trees i).play.phi := by
+  by_cases hi : i = t
+  · subst hi
+    rw [ThreeIterState.stepFocus_phi_of_eq, ThreeIterState.stepFocus_phi_of_eq]
+    exact IterState.step_play_phi_indep
+  · rw [ThreeIterState.stepFocus_phi_of_ne _ _ _ _ _ _ _ _ _ _ _ hi,
+      ThreeIterState.stepFocus_phi_of_ne _ _ _ _ _ _ _ _ _ _ _ hi]
+
+/-- The total Φ after a three-tree focus step depends only on the
+step's tree-side data `(G, t, p, F, nq)` — not on the FocusStep's
+label (the two `Δ`-labels the Builder chooses) and not on the X-sets.
+This is the measure foundation of the replay: the Φ a replayed round
+contributes is determined without knowing the other game's label. -/
+theorem ThreeIterState.stepFocus_totalPhi_indep {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData}
+    {Tp Tp' : FocusStep} {nq : WTree.{0}} {Xi Xj Xi' Xj' : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound} {hT' : Tp'.IsLegal G.bound} :
+    (G.stepFocus t p F Tp nq Xi Xj hG hT).totalPhi =
+      (G.stepFocus t p F Tp' nq Xi' Xj' hG hT').totalPhi := by
+  simp only [ThreeIterState.totalPhi,
+    ThreeIterState.stepFocus_trees_phi_indep (t := t) (p := p) (F := F)
+      (Tp := Tp) (Tp' := Tp') (nq := nq) (Xi := Xi) (Xj := Xj)
+      (Xi' := Xi') (Xj' := Xj') (hG := hG) (hT := hT) (hT' := hT')]
+
+/-- One tree's Φ after a three-tree leaf step is independent of the
+leaf value and the node. -/
+theorem ThreeIterState.stepLeaf_trees_phi_indep {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n n' : ℕ} {nq nq' : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {hfresh' : G.bound < n'}
+    (i : Fin 3) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).play.phi =
+      ((G.stepLeaf t p n' nq' hG hfresh').trees i).play.phi := by
+  by_cases hi : i = t
+  · subst hi
+    rw [ThreeIterState.stepLeaf_phi_of_eq, ThreeIterState.stepLeaf_phi_of_eq]
+    exact IterState.leafStep_play_phi_indep
+  · rw [ThreeIterState.stepLeaf_phi_of_ne _ _ _ _ _ _ _ _ hi,
+      ThreeIterState.stepLeaf_phi_of_ne _ _ _ _ _ _ _ _ hi]
+
+/-- The total Φ after a three-tree leaf step depends only on `(G, t, p)`
+— not on the leaf value `n` or the node: a leaf step's ledger books
+the empty new obligation `(0, 0)` regardless. -/
+theorem ThreeIterState.stepLeaf_totalPhi_indep {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n n' : ℕ} {nq nq' : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {hfresh' : G.bound < n'} :
+    (G.stepLeaf t p n nq hG hfresh).totalPhi =
+      (G.stepLeaf t p n' nq' hG hfresh').totalPhi := by
+  simp only [ThreeIterState.totalPhi,
+    ThreeIterState.stepLeaf_trees_phi_indep (t := t) (p := p)
+      (n := n) (n' := n') (nq := nq) (nq' := nq')
+      (hG := hG) (hfresh := hfresh) (hfresh' := hfresh')]
+
+/-- The step position of a tree is unique: two steps from the same
+state step at the same parent position, because both designated
+positions are the (unique) lex-first pending position and a designated
+position determines its parent. This is the replay's position
+determination: the state alone tells the replay where the next step
+goes. -/
+theorem IterState.step_parent_unique {G : IterState} {p p' : List ℕ}
+    (hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
+    (hdes' : G.build.IsDesignated (p' ++ [G.build.nextSlot p'])) :
+    p = p' := by
+  have h := BuildState.designated_unique hdes hdes'
+  exact List.append_singleton_inj_left h
+
+/-- A tree-indexed focus step is a replay step on each pair play it
+touches: the round it appends is the PairStep round. -/
+theorem ThreeIterState.stepFocusTableAt_pairStep {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) {k : Fin 3}
+    (hk : k = treeGamePair t 0 ∨ k = treeGamePair t 1) :
+    ∃ r : GameRound, PairStep k G G' r ∧ G'.plays k = G.plays k ++ [r] := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  rcases hk with hk | hk
+  · refine ⟨Tp.roundI hT, ?_, ?_⟩
+    · exact Or.inl ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩
+    · rw [ThreeIterState.stepFocus_plays, if_pos hk]
+  · have hne : k ≠ treeGamePair t 0 :=
+      fun h => treeGamePair_ne t (h.symm.trans hk)
+    refine ⟨Tp.roundJ hT, ?_, ?_⟩
+    · exact Or.inr (Or.inl ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩)
+    · rw [ThreeIterState.stepFocus_plays, if_neg hne, if_pos hk]
+
+/-- A tree-indexed table step is a replay step on each pair play it
+touches, whether it is a focus step or a leaf step. -/
+theorem ThreeIterState.tableStepAt_pairStep {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {k : Fin 3}
+    (hk : k = treeGamePair t 0 ∨ k = treeGamePair t 1) :
+    ∃ r : GameRound, PairStep k G G' r ∧ G'.plays k = G.plays k ++ [r] := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_pairStep hfocus hk
+  · refine ⟨leafRound n, ?_, ?_⟩
+    · exact Or.inr (Or.inr ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩)
+    · rcases hk with hk | hk
+      · rw [ThreeIterState.stepLeaf_plays, if_pos hk]
+      · have hne : k ≠ treeGamePair t 0 :=
+          fun h => treeGamePair_ne t (h.symm.trans hk)
+        rw [ThreeIterState.stepLeaf_plays, if_neg hne, if_pos hk]
+
+/-- A tree-indexed focus step leaves untouched the pair play through
+neither of its games. -/
+theorem ThreeIterState.stepFocusTableAt_plays_of_notMem {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) {k : Fin 3}
+    (hk : k ≠ treeGamePair t 0) (hk' : k ≠ treeGamePair t 1) :
+    G'.plays k = G.plays k := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepFocus_plays, if_neg hk, if_neg hk']
+
+/-- A tree-indexed table step leaves untouched the pair play through
+neither of its games. -/
+theorem ThreeIterState.tableStepAt_plays_of_notMem {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {k : Fin 3}
+    (hk : k ≠ treeGamePair t 0) (hk' : k ≠ treeGamePair t 1) :
+    G'.plays k = G.plays k := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_plays_of_notMem hfocus hk hk'
+  · rw [ThreeIterState.stepLeaf_plays, if_neg hk, if_neg hk']
+
+/-- The round-to-step assignment for a balanced round (the parity
+assignment): each pair play grows by exactly two rounds, one from
+each of its two trees, in the order the trees are stepped. The two
+appended rounds are the PairStep rounds of the two steps on the
+pair's trees, and the state between the two steps is the round's own
+middle state `G₂`. The three disjuncts are the three cases for which
+two of the round's three steps touch the pair (first+second,
+first+third, second+third). -/
+theorem ThreeIterState.balancedRound_plays_pair {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.BalancedRound T T' G G') (k : Fin 3) :
+    ∃ (ta tb : Fin 3) (ra rb : GameRound) (Gm : ThreeIterState),
+      ta ≠ tb ∧ (k = treeGamePair ta 0 ∨ k = treeGamePair ta 1) ∧
+      (k = treeGamePair tb 0 ∨ k = treeGamePair tb 1) ∧
+      G'.plays k = G.plays k ++ [ra, rb] ∧
+      ((∃ Ga : ThreeIterState, PairStep k G Ga ra ∧ PairStep k Ga Gm rb ∧
+          Gm.plays k = G'.plays k) ∨
+       (∃ Ga : ThreeIterState, PairStep k G Ga ra ∧ PairStep k Gm G' rb ∧
+          Ga.plays k = Gm.plays k) ∨
+       (∃ Ga : ThreeIterState, PairStep k Ga Gm ra ∧ PairStep k Gm G' rb ∧
+          G.plays k = Ga.plays k)) := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  by_cases htouch₁ : k = treeGamePair t₁ 0 ∨ k = treeGamePair t₁ 1 <;>
+  by_cases htouch₂ : k = treeGamePair t₂ 0 ∨ k = treeGamePair t₂ 1 <;>
+  by_cases htouch₃ : k = treeGamePair t₃ 0 ∨ k = treeGamePair t₃ 1
+  · -- All three touch: impossible (count would be 3).
+    exfalso
+    rw [if_pos htouch₁, if_pos htouch₂, if_pos htouch₃] at hcount
+    omega
+  · -- Steps 1 and 2 touch; step 3 does not.
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStep hstep₁ htouch₁
+    obtain ⟨rb, hps₂, hpl₂⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStep hstep₂ htouch₂
+    obtain ⟨hn3, hn3'⟩ := not_or.mp htouch₃
+    have hpl₃ : G'.plays k = G₂.plays k :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₃ hn3 hn3'
+    refine ⟨t₁, t₂, ra, rb, G₂, h₁₂, htouch₁, htouch₂, ?_,
+      Or.inl ⟨G₁, hps₁, hps₂, hpl₃.symm⟩⟩
+    rw [hpl₃, hpl₂, hpl₁]
+    simp [List.append_assoc]
+  · -- Steps 1 and 3 touch; step 2 does not.
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStep hstep₁ htouch₁
+    obtain ⟨hn2, hn2'⟩ := not_or.mp htouch₂
+    have hpl₂ : G₂.plays k = G₁.plays k :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₂ hn2 hn2'
+    obtain ⟨rb, hps₃, hpl₃⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStep hstep₃ htouch₃
+    refine ⟨t₁, t₃, ra, rb, G₂, h₁₃, htouch₁, htouch₃, ?_,
+      Or.inr (Or.inl ⟨G₁, hps₁, hps₃, hpl₂.symm⟩)⟩
+    rw [hpl₃, hpl₂, hpl₁]
+    simp [List.append_assoc]
+  · -- Only step 1 touches: impossible (count would be 1).
+    exfalso
+    rw [if_pos htouch₁, if_neg htouch₂, if_neg htouch₃] at hcount
+    omega
+  · -- Steps 2 and 3 touch; step 1 does not.
+    obtain ⟨hn1, hn1'⟩ := not_or.mp htouch₁
+    have hpl₁ : G₁.plays k = G.plays k :=
+      ThreeIterState.tableStepAt_plays_of_notMem hstep₁ hn1 hn1'
+    obtain ⟨ra, hps₂, hpl₂⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStep hstep₂ htouch₂
+    obtain ⟨rb, hps₃, hpl₃⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStep hstep₃ htouch₃
+    refine ⟨t₂, t₃, ra, rb, G₂, h₂₃, htouch₂, htouch₃, ?_,
+      Or.inr (Or.inr ⟨G₁, hps₂, hps₃, hpl₁.symm⟩)⟩
+    rw [hpl₃, hpl₂, hpl₁]
+    simp [List.append_assoc]
+  · -- Only step 2 touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_pos htouch₂, if_neg htouch₃] at hcount
+    omega
+  · -- Only step 3 touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_neg htouch₂, if_pos htouch₃] at hcount
+    omega
+  · -- No step touches: impossible.
+    exfalso
+    rw [if_neg htouch₁, if_neg htouch₂, if_neg htouch₃] at hcount
+    omega
+
+/-- A focus step takes a ledger step regardless of its label: the
+ledger step's data `(labelAt p, quota p - 1, children, F.label)` come
+from the tree, the build and the table datum — the FocusStep's label
+(`Δi`, `Δj`), its legality and its exactness are not consulted. This
+is the replay's decrease engine: a replayed step decreases Φ even
+though the replay does not know the other game's label. -/
+theorem IterState.step_ledgerStep_nolabel {G : IterState} {p : List ℕ} {F : FocusData}
+    {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    (hG : G.Inv)
+    (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
+    (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
+    (hFlabel : (F.label : Ordinal) = nq.label) :
+    PlayState.LedgerStep G.play (G.step p F Tp nq Xi Xj).play := by
+  obtain ⟨hWF, _hPlay, hSI, hLink, hExact, hTree, hPre, hChild, hData⟩ := hG
+  obtain ⟨np, hatp, hchp⟩ := hTree p hp
+  have hα : G.region.labelAt p = np.label := Region.labelAt_of_atPath hatp
+  have hchild : nq ∈ np.children :=
+    WTree.mem_children_of_atPath_snoc hatp hat
+  have hβlt : nq.label < np.label :=
+    label_lt_of_mem_children G.hfund (memW_atPath G.htree hatp) hchild
+  have hmem0 : (G.region.labelAt p, G.build.quota p) ∈ G.play.entries := by
+    have hpair : (G.region.labelAt p, G.build.quota p) ∈
+        G.build.posEntries G.region := by
+      show (G.region.labelAt p, G.build.quota p) ∈
+        (Multiset.map (fun x => (G.region.labelAt x, G.build.quota x))
+          (Multiset.filter (fun x => 0 < G.build.quota x) G.build.created.val))
+      exact Multiset.mem_map.mpr ⟨p, by
+        rw [Multiset.mem_filter, Finset.mem_val]
+        exact ⟨hp, hqpos⟩, rfl⟩
+    have h1 : (G.region.labelAt p, G.build.quota p) ∈ G.play.posEntries := by
+      rw [hLink]; exact hpair
+    exact (Multiset.mem_filter.mp h1).1
+  have hα3 : np.label ≤ 3 := by
+    have hwf : G.region.labelAt p ≤ 3 := (hWF _ hmem0).1
+    rwa [hα] at hwf
+  have hβ3 : (F.label : Ordinal) ≤ 3 := by
+    rw [hFlabel]
+    exact le_of_lt (lt_of_lt_of_le hβlt hα3)
+  have hβ0 : (F.label : Ordinal) = 0 → nq.children.length = 0 := by
+    intro hβ
+    have hlab0 : nq.label = 0 := by rw [← hFlabel]; exact hβ
+    obtain ⟨n, hn⟩ := memW_zero (hlab0 ▸ memW_atPath G.htree hat)
+    rw [hn]
+    rfl
+  have hr1 : G.build.quota p - 1 + 1 = G.build.quota p := by omega
+  have hmem : (G.region.labelAt p, G.build.quota p - 1 + 1) ∈ G.play.entries := by
+    rw [hr1]; exact hmem0
+  refine ⟨G.region.labelAt p, (F.label : Ordinal), G.build.quota p - 1,
+    nq.children.length, hmem, ?_, hβ3, hβ0, rfl⟩
+  rw [hFlabel, hα]
+  exact hβlt
+
+/-- A focus step of the three-tree state strictly decreases the total
+Φ, with no legality or exactness hypothesis on the FocusStep's label:
+the decrease is a ledger step, and the ledger step does not consult
+the label. (The `hT` hypothesis is present only because `stepFocus`
+needs it to build the state.) -/
+theorem ThreeIterState.stepFocus_totalPhi_decrease_nolabel
+    {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hp : p ∈ (G.trees t).build.created)
+    (hqpos : 0 < (G.trees t).build.quota p)
+    (hat : (G.trees t).region.tree.atPath (p ++ [(G.trees t).build.nextSlot p]) = some nq)
+    (hFlabel : (F.label : Ordinal) = nq.label) :
+    Multiset.IsDershowitzMannaLT
+      (G.stepFocus t p F Tp nq Xi Xj hG hT).totalPhi G.totalPhi := by
+  have hledger : PlayState.LedgerStep (G.trees t).play
+      ((G.trees t).step p F Tp nq Xi Xj).play :=
+    IterState.step_ledgerStep_nolabel (hG.1 t) hp hqpos hat hFlabel
+  have hdec : Multiset.IsDershowitzMannaLT
+      ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees t).play.phi
+      (G.trees t).play.phi := by
+    rw [ThreeIterState.stepFocus_phi_of_eq]
+    exact PlayState.ledgerStep_phi_decrease hledger
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · have e1 : ((G.stepFocus 0 p F Tp nq Xi Xj hG hT).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 0 p F Tp nq Xi Xj hG hT 1 (by decide)
+    have e2 : ((G.stepFocus 0 p F Tp nq Xi Xj hG hT).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 0 p F Tp nq Xi Xj hG hT 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e1, e2]
+    exact dm_add_right (dm_add_right hdec)
+  · have e0 : ((G.stepFocus 1 p F Tp nq Xi Xj hG hT).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 1 p F Tp nq Xi Xj hG hT 0 (by decide)
+    have e2 : ((G.stepFocus 1 p F Tp nq Xi Xj hG hT).trees 2).play.phi =
+        (G.trees 2).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 1 p F Tp nq Xi Xj hG hT 2 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e2]
+    exact dm_add_right (dm_add_left hdec)
+  · have e0 : ((G.stepFocus 2 p F Tp nq Xi Xj hG hT).trees 0).play.phi =
+        (G.trees 0).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 2 p F Tp nq Xi Xj hG hT 0 (by decide)
+    have e1 : ((G.stepFocus 2 p F Tp nq Xi Xj hG hT).trees 1).play.phi =
+        (G.trees 1).play.phi :=
+      ThreeIterState.stepFocus_phi_of_ne G 2 p F Tp nq Xi Xj hG hT 1 (by decide)
+    unfold ThreeIterState.totalPhi
+    rw [e0, e1]
+    exact dm_add_left hdec
+
+/-! ### Design record: the replay's measure is label-free; what remains
 
 The step-level replay above is the first proved installment of the
-production function, not the function itself. Two points are load
--bearing for the next round; neither may be shortcut:
+production function, not the function itself. This round (2026-12-08
+04:xx) proved the three facts the replay's measure rests on, so the
+next round builds on proved ground rather than on the 03:xx record's
+open questions:
 
-* **The play-level measure needs a replay FUNCTION, not a relation.**
-  The position induction takes `lt : GamePlay → GamePlay → Prop`
-  with `WellFounded lt`. It is tempting to define `lt q p` by
-  "there are states `G, G'` with `G.plays k = p`, `G'.plays k = q`
-  and `G'.totalPhi` Dershowitz–Manna below `G.totalPhi`", but that
-  relation is NOT well-founded: the witnesses for `p` and for `q`
-  are chosen independently, so a descending chain of plays can keep
-  switching witnesses and need never decrease one fixed multiset.
-  The measure must be a function of the play — the replay function
-  `replay : GamePlay → ThreeIterState` (or a pair-state analogue)
-  that deterministically reconstructs the state from the play — and
-  `lt` its inverse image under `totalPhi`. Building that function is
-  the next step.
+* **The Φ a step contributes does not depend on the Builder's
+  labels.** `stepFocus_totalPhi_indep` / `stepLeaf_totalPhi_indep`:
+  the total Φ after a step depends only on the step's tree-side data
+  `(G, t, p, F, nq)` — the FocusStep's two `Δ`-labels and the X-sets
+  do not occur in the ledger term at all (single-tree level: `rfl`).
+  A leaf step's Φ depends only on `(G, t, p)`. So the Φ a replayed
+  round contributes is determined without knowing the other game's
+  label — the information a single pair play does not carry.
 
-* **The round-to-step assignment.** A single round does not
-  determine its step: a focus step's data has two moves (one per
-  game through the stepped tree) and the round records only one, and
-  the tree the round belongs to is not recorded in the round either.
-  In the balanced discipline the assignment is by parity (each round
-  appends exactly two rounds to every pair play, in tree order), but
-  in general it is determined by the play's switch points — the
-  thesis game switches trees when the just-labelled node has
-  `α = 0` and lies in `G` — which needs the `Δ`-to-`α` recovery,
-  i.e. the oscillation interface (R-osc). The replay function must
-  therefore carry the switch-point logic, or be restricted to the
-  balanced discipline with the parity assignment proved correct.
-  Either way the assignment is proved, not assumed.
+* **The Φ decrease does not consult the label either.**
+  `step_ledgerStep_nolabel` / `stepFocus_totalPhi_decrease_nolabel`:
+  a focus step's ledger step (hence its strict Φ decrease) follows
+  from the tree (child label < parent label, `label_lt_of_mem_children`),
+  the build (positive quota) and the table datum (`F.label = nq.label`);
+  the FocusStep's legality, exactness and `Δ`-recovery are not used.
+  The replay's decrease engine therefore works with whatever label
+  the replay fills in.
+
+* **The step position is determined by the state.**
+  `step_parent_unique`: two steps from the same state step at the same
+  parent position, by uniqueness of the designated position
+  (`BuildState.designated_unique`). The replay need not guess where
+  the next step goes.
+
+* **The round-to-step assignment in the balanced discipline is proved.**
+  `balancedRound_plays_pair` (the parity assignment): in a balanced
+  round each pair play grows by exactly two rounds, one from each of
+  its two trees, in the order the trees are stepped; the two rounds are
+  the PairStep rounds of the two steps on the pair's trees, with the
+  round's own middle state `G₂` between them. Table steps are PairSteps
+  on the plays they touch (`tableStepAt_pairStep` /
+  `stepFocusTableAt_pairStep`) and leave the third play untouched.
+
+What remains for the replay FUNCTION (the production function's
+measure), in order:
+
+1. **The replay function itself.** The proved pieces say the measure
+   is well-defined once the step's tree-side data `(t, p, F, nq)` is
+   fixed — the parity lemma fixes `t` in the balanced discipline, the
+   position lemma fixes `p`, the table fixes `F`, the ambient tree
+   fixes `nq`. The function itself is still to be built: either a
+   skeleton replay (fold the ledger-relevant state — ledgers, builds,
+   regions, tables, ambient trees — over the play's Architect rounds,
+   which needs no labels at all, using `step_ledgerStep_nolabel` for
+   the decrease), or a choice-based replay on `ThreeIterState`
+   (fill the unrecorded label by choice; the Φ is well-defined by
+   `stepFocus_totalPhi_indep`, but `stepFocus` needs a *legal* `Tp`,
+   so the other label must fit the card/freshness/max constraints —
+   feasible on real plays, where the true step witnesses it).
+2. **Reachability: fake successors are not replayable.** A successor's
+   Architect round carries an arbitrary `Δ`; if the other game's
+   prescribed card does not fit between the bound and `max' Δ`, no
+   legal step produces that round, so a choice-based replay stays in
+   place and `hsucc` fails for that successor. The induction as stated
+   needs `hsucc` at successors of *arbitrary* positions, so the
+   induction must be restricted to reachable positions (the thesis's
+   induction is over positions of the game, not arbitrary round lists)
+   or the replay must take the whole triple of plays. This is a design
+   decision for the next round, not a gap to paper over.
+3. **The general discipline needs switch points (R-osc).** Outside the
+   balanced discipline the tree a round belongs to is determined by
+   the play's switch points (thesis: switch when the just-labelled
+   node has `α = 0` and lies in `G`), which needs the `Δ`-to-`α`
+   recovery. The parity lemma covers the balanced discipline only.
+
+* **The play-level measure needs a replay FUNCTION, not a relation**
+  (03:xx record, unchanged): defining `lt q p` by "there are states
+  `G, G'` with `G.plays k = p`, `G'.plays k = q` and `G'.totalPhi`
+  Dershowitz–Manna below `G.totalPhi`" is NOT well-founded
+  (witness-switching). The measure must be a function of the play —
+  the replay function — and `lt` its inverse image under `totalPhi`.
 -/
 
 end Replay

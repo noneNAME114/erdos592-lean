@@ -1692,3 +1692,22 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.pairStep_plays_third
 #print axioms Erdos592.pairStep_other_play
 #print axioms Erdos592.pairStep_phi_wellFounded
+-- Replay measure foundation (2026-12-08 04:xx round): Φ label-independence
+-- (a step's Φ depends only on its tree-side data), step-position
+-- uniqueness, the balanced-round parity assignment (round-to-step),
+-- and the label-free ledger step / Φ decrease.
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.IterState.step_play_phi_indep
+#print axioms Erdos592.IterState.leafStep_play_phi_indep
+#print axioms Erdos592.ThreeIterState.stepFocus_trees_phi_indep
+#print axioms Erdos592.ThreeIterState.stepFocus_totalPhi_indep
+#print axioms Erdos592.ThreeIterState.stepLeaf_trees_phi_indep
+#print axioms Erdos592.ThreeIterState.stepLeaf_totalPhi_indep
+#print axioms Erdos592.IterState.step_parent_unique
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_pairStep
+#print axioms Erdos592.ThreeIterState.tableStepAt_pairStep
+#print axioms Erdos592.ThreeIterState.stepFocusTableAt_plays_of_notMem
+#print axioms Erdos592.ThreeIterState.tableStepAt_plays_of_notMem
+#print axioms Erdos592.ThreeIterState.balancedRound_plays_pair
+#print axioms Erdos592.IterState.step_ledgerStep_nolabel
+#print axioms Erdos592.ThreeIterState.stepFocus_totalPhi_decrease_nolabel
