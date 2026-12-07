@@ -74,6 +74,13 @@
 - **下一步**：等主 Muse／Lewis 对脱困方向 (A′)/(B)/(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
 - **PC 验证（已完成，2026-12-07 10:xx）**：bundle（438,340 字节）scp 至备用机 `D:\leanwork\e592.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 2cf943c（自 443d2f6 快进）；`lake build` 全绿（1118 jobs，仅 linter 警告，无 error 行；日志 `E:\leanwork\logs\e592_build_10xx.txt`）；`lake env lean Audit.lean` 全绿：**1068 条声明、0 sorryAx**——915 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理，与 VM 逐项一致（日志 `E:\leanwork\logs\e592_audit_10xx.txt`，97,980 字节；注意：7 条带 `'` 后缀的旧声明名在 `#print axioms` 输出里印成双引号 `'name''`，朴素的 `'[^']+'` 正则会漏计——全量解析须处理此情形，正确总数为 1068 而非 1061）。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.75 GB，E: 余 55.7 GB。随后按配方**从 VM 推送**（备用机无 GitHub 凭证、其 remote 为 HTTPS，本轮在机上直接 push 失败于 wincredman／用户名提示——推送一律走 VM 侧 `GIT_SSH_COMMAND` 配方，不要在备用机上推），远端 HEAD 现为 **2cf943c**（`git ls-remote` 核实，`16a4faf..2cf943c`）。
 
+## 主 Muse 裁定（2026-12-07 11:14，Lewis 同刻批「开始吧」）
+
+- **脱困方向采 (A′)**：叶轮＋三元组同步化为 (R-σ)(a) 的下一攻方向。设计要点沿上节所记：每轮三树同叶步、轮界前缀处一次组合 σ-精修、保持每对局 +2 的长度会计；三元组同步化两条（等 level-two 后继数——WLT 靠叶表字典序；等总叶数——三树同轮走完）逐条落实或逐条证伪。
+- **(B) 禁令维持**：不改 `BalancedRound` 定义，非万不得已不动。(C) 换树族仅作后备，本轮不动。
+- **(R-dich) 并行**：界守恒 winning σ 构造与本阻塞独立，预算允许时并行推进，不等 (A′)。
+- **下一班起步序**：先立 (A′) 的轮结构陈述（新步关系／链定义），再以计数引理确认新纪律下叶供给 ≥ 完备态需求（先算账、再建链——本轮计数阻塞的教训），然后在 schedTriple 上证首轮与链的相容性。
+
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
 - **砖 7 第六块第九步完成内容（本轮）**：∀-σ oracle 已证为假后的改述兑现（`Erdos592/Assembly.lean` 新 `BoundRespecting` 节，24 条新声明），设计裁定 **(F)**（本班马拉松自行作出，记入文件头与本节，晨报向 Lewis 明示、可否决）：只对**界守恒的 σ**（从不在任何对局上回答 `(true, d>0)`，`ArchitectStrategy.BoundRespecting`）要求平衡轮。
