@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 19:xx 轮，(C) 重设计结论：单链 levelThree 族在结构上不可能——不是数值问题；本轮转攻 (R-dich) 完整无混合链计数定理）
+
+- **(C) 结论（真阻塞，设计级，需 Lewis／主 Muse 裁定）**：以正确规则（见下）重跑设计搜索后，(C) 单链 `levelThree [lists]` 族**在结构上不可能**——与数值、margin、配对选择无关，任何计数向量都走不通。旧 S1 族之死只是其一例。**不得再以调参数方式抢救 (C) 单链族；新族须换树形或换轮／链结构，属设计决策，本轮不擅自开工。**
+  - **正确规则（已逐项核对 Lean 源码）**：焦点步后 bound `= C − 1`（`IterState.Step`（`GameIter.lean:624`）要求 Δ 标签等于 `deltaLabel`；后继节点上 `deltaLabel_of_label_succ`（`WDelta.lean:419`）得 `succDelta`，其 max 恒为 `C − 1`；`IsLegal`（`WGame.lean:730`）要求 `B < commonMax`，即 room `B < C − 1`；`stepFocus_bound`（`GameIter.lean:1858`）得步后 bound `= max B (C−1) = C − 1`）。故同一轮内先后两焦点步的 `C` 须严格递增（后一步需 `C' − 1 > C − 1`）。另订正：`BalancedRound`（`Assembly.lean:1497`）是第一步 `TableStepAt`＋后两步焦点——2 焦点轮里**叶步必先行**，旧设计脚本按树序 0,1,2 模拟轮内顺序也是错的（叶在中间的顺序 Lean 不允许）；本轮脚本已按叶先行模拟。
+  - **不可能性证明（结构论证，脚本已验）**：第 2 轮三焦点步（各树 `[0,0]`，`C = vec[0]`）迫使三树 `vec[0]` 两两不同；每树首个边界焦点 `[0,1]` 在第 `3 + vec[0]` 轮，三轮各不相同；最小的一轮先于其他一切边界轮，该轮恰含一个焦点步（其余两树当时走组 0 叶步），既非叶轮亦非平衡轮，故不是 `MixedRound`——而混合链每轮必走每树一步，该轮无法绕过。脚本 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/c_redesign_check_20261207.py`：(A) S1 在正确规则下第 2 轮即死（树 2 `[0,0]`：bound `= 38`，`C = 7`，需 `39 < 7`）；(B) `vec[0] ∈ 1..12` 穷举 1320 组不同三元组＋300 组随机全向量，首个边界轮恒为单焦点轮；`vec[0]` 有重复者第 2 轮即死于 room；(C) 最小解复核与 18:xx 一致：`vec = [[5,23],[6,27,111],[7,31,127,511]]`，总数 `(31,148,681)`，边界 `{8}/{9,37}/{10,42,170}` 全不成对。`G` 取值不影响结论（第 1 轮迫 `G ≥ 2` 且严格递增，每树必有 `[0,1]`）；叶值取法不影响结论（只关轮种，不关数值）。
+  - **出路（待裁定，未尝试）**：(E1) 换树形——多顶层组 `levelThree [A, B, …]`（根多子，步序中多出 `[1]`、`[1,0]` 等焦点步，首边界论证失效；但 `WLT`／`Blk`／`MemW`／步 API 须重做）；(E2) 换轮／链结构（允许某树某轮不走步——须重证整条链的 `threeInv`／`follows`／`plays_length` 记账，未必可行）；(E3) 换指定位行走序（`PosLt = List.Lex` 的深度优先是既定行走方式，改动牵连总装机械）。(R-dich) 不受此阻塞影响，继续推进。
+- **本轮转向（已完成，VM 全绿）**：(R-dich) 完整无混合链计数定理（13:xx 遗留）已证：新节 `NoMixedChain`（`Erdos592/Assembly.lean`，`end FirstLeafRound` 之后），24 条新声明：
+  - **① 完备态全建成**：`atPath_snoc_lt_of_ne_none`（`p ++ [j]` 为位置 ⇒ `j <` 该节点孩子数；`isSome_bind_iff` 式证明）、`complete_all_positions_created`（完备＋不变态 ⇒ 每树一切位置建成：pending `= ∅` ⇒ quota `= 0`，`TreeLinked`＋`nextSlot` 逐层建成；`List.reverseRecOn` 归纳，推广 `complete_leafCreated_ge_eight` 的树 2 论证）。
+  - **② 逐树步计数**：`treeSuccCount/treeLeafCount_stepFocusTableAt`、`treeSuccCount/treeLeafCount_stepLeafAt`（焦点步 succ `+1`／叶 `+0`，叶步 succ `+0`／叶 `+1`；焦点步叶不变用 `not_isLeaf_of_mem_succPositions`，叶步 succ 不变用 `not_mem_succPositions_of_leaf`），和引理 `treeSuccLeafSum_stepFocusTableAt/stepLeafAt/tableStepAt`（表步按分支 rcases：焦点 succ `+1`、叶步叶 `+1`，和恒 `+1`——分量引理不可写成 `if i = t` 的单一方程，已当场纠正）。
+  - **③ 轮和**：`mem_three_distinct`（`decide` 式，三不同树穷尽 `Fin 3`）、`treeSuccLeafSum_balancedRound/leafRound/mixedRound`（每轮每树 succ＋叶恰 `+1`；三步 `rw` 后目标由定义等式自动封闭，`omega` 须删）。
+  - **④ 链和与计数化**：`treeSuccLeafSum_mixedChainCounted`（`MixedChainCounted` 归纳，`b + l`）、`mixedChain_counted_aux`＋`mixedChain_counted`（每条混合链皆可计数；`MixedChain` 是 `ReflTransGen` 在序对上的 def，须用序对变量 `_aux` 模式归纳，仿 `mixedChain_region_tree_aux`）。
+  - **⑤ 叶位置刻画**：`schedLeafPos`（sigma Finset `[0, j, k]`）、`mem_schedLeafPos`、`sum_range_getD_length`（`Finset.sum_range_succ'` 归纳）、`card_schedLeafPos`（card `=` 叶总数）、`schedTree_isLeaf_pos`（叶位置必为 `[0, j, k]` 且下标在界内；根标 3／`[0]` 标 2／`[0,j]` 标 1 皆以 `β+1` 形与 `ordinal_zero_ne_add_one` 排除，`≥ 4` 长位置用 `schedTree_atPath_none_of_long`）。
+  - **⑥ 完备态计数与定理**：`getD_length_eq_getElem_length`、`complete_succLeafCounts`（完备态每树 succ `= i.val + 3`、叶 `=` 叶总数：succ 上界沿用 `createdSuccCount_le_schedTreeVar`，下界由全建成＋`schedTreeVar_succPositions_card`；叶双向由 `schedLeafPos` 的 card 夹逼）、**`no_mixedChain_to_complete_schedTriple`**（无混合链自调度初态达完备态：每树初值和 `0`、链和 `b + l`、完备态需 `15／46／125`，`omega` 矛盾）。
+  - **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1305 条声明、0 sorryAx**（Audit.lean 新增 24 条 `#print axioms`，全部在列；分项与 18:xx 轮 1281 条之差为本次 24 条）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头自述句提及）。`StepLeafAt` 无表参数（`(G G' t)`），`created_subset_mixedRound`／`root_mem_created_of_mixedChain` 文件内已有（本轮曾重复写，已删）。
+- **PC 验证（待备用机复验推送）**：VM 预检全绿如上；待 bundle 送备用机复验后推送。
+
 ## 当前状态（2026-12-07 18:xx 轮，(C) 首轮＋步／轮下标 API 已证，但链构造撞上真阻塞：S1 族的 bound 演化规则错了，第二轮走不通，待重设计计数族）
 
 - **本轮完成内容（已证，VM 全绿）**：(C) 链构造的第一段——首轮直接验证＋步／轮下标 API。新节 `CChain`（`Erdos592/Assembly.lean`，`CTree` 之后），35 条新声明：

@@ -5853,6 +5853,585 @@ theorem schedTriple_sync_fails :
 
 end FirstLeafRound
 
+section NoMixedChain
+
+/-- A child slot below the successor count is a genuine position: if
+`p ++ [j]` is a position, the node at `p` exists and `j` is below its
+successor count. (The converse is `WTree.atPath_snoc_some_of_lt`.) -/
+theorem atPath_snoc_lt_of_ne_none {T : WTree.{u}} {p : List ℕ} {j : ℕ}
+    (h : T.atPath (p ++ [j]) ≠ none) :
+    ∃ n, T.atPath p = some n ∧ j < n.children.length := by
+  induction p generalizing T with
+  | nil =>
+    simp only [List.nil_append] at h
+    rw [WTree.atPath_cons] at h
+    have hsome : ((T.children[j]?).bind fun c => c.atPath []).isSome :=
+      Option.isSome_iff_ne_none.mpr h
+    obtain ⟨c, hc, -⟩ := isSome_bind_iff.mp hsome
+    refine ⟨T, WTree.atPath_nil T, ?_⟩
+    by_contra hcon
+    have hle : T.children.length ≤ j := Nat.le_of_not_lt hcon
+    rw [List.getElem?_eq_none_iff.mpr hle] at hc
+    simp at hc
+  | cons a p ih =>
+    rw [List.cons_append, WTree.atPath_cons] at h
+    have hsome : ((T.children[a]?).bind fun c => c.atPath (p ++ [j])).isSome :=
+      Option.isSome_iff_ne_none.mpr h
+    obtain ⟨c, hc, hcs⟩ := isSome_bind_iff.mp hsome
+    obtain ⟨n, hn, hlt⟩ := ih (T := c) (Option.isSome_iff_ne_none.mp hcs)
+    refine ⟨n, ?_, hlt⟩
+    rw [WTree.atPath_cons]
+    exact Option.bind_eq_some_iff.mpr ⟨c, hc, hn⟩
+
+/-- In a complete invariant state, every position of every tree is
+created: pending is empty, so every created node has quota `0`, and
+`TreeLinked` plus `nextSlot` force each successor slot of a created
+node to be created in turn. (Generalises
+`complete_leafCreated_ge_eight`, which does this for tree 2's first
+group only.) -/
+theorem complete_all_positions_created {G : ThreeIterState} (hG : G.ThreeInv)
+    (hcomp : G.Complete) (i : Fin 3) (hroot : [] ∈ (G.trees i).build.created) :
+    ∀ q, (G.trees i).region.tree.atPath q ≠ none →
+      q ∈ (G.trees i).build.created := by
+  obtain ⟨hWF, hstrong, hSI, hPos, hExact, hLink, hPre, hChild, hData⟩ := hG.1 i
+  have htrack : (G.trees i).play.TracksBuild (G.trees i).build :=
+    PlayState.tracksBuild_of_posEntries hPos
+  have hpend : (G.trees i).build.pending = ∅ :=
+    PlayState.no_pending_of_complete_of_tracksBuild _ _ htrack (hcomp i)
+  have hquota : ∀ p ∈ (G.trees i).build.created, (G.trees i).build.quota p = 0 := by
+    intro p hp
+    by_contra hpos
+    have hpos' : 0 < (G.trees i).build.quota p := Nat.pos_of_ne_zero hpos
+    have hmem : p ++ [(G.trees i).build.nextSlot p] ∈ (G.trees i).build.pending :=
+      BuildState.mem_pending.mpr ⟨p, hp, hpos', rfl⟩
+    rw [hpend] at hmem
+    exact Finset.notMem_empty _ hmem
+  intro q
+  induction q using List.reverseRecOn with
+  | nil => intro _; exact hroot
+  | append_singleton p j ih =>
+    intro hne
+    have hpat : (G.trees i).region.tree.atPath p ≠ none := by
+      have h := WTree.atPath_some_of_prefix (T := (G.trees i).region.tree)
+        (p := p) (q := p ++ [j]) ⟨[j], rfl⟩ (Option.isSome_iff_ne_none.mpr hne)
+      exact Option.isSome_iff_ne_none.mp h
+    have hpmem : p ∈ (G.trees i).build.created := ih hpat
+    obtain ⟨nnode, hatp, hlen⟩ := hLink p hpmem
+    have hq0 : (G.trees i).build.quota p = 0 := hquota p hpmem
+    rw [hq0, zero_add] at hlen
+    obtain ⟨n', hat', hlt⟩ :=
+      atPath_snoc_lt_of_ne_none (T := (G.trees i).region.tree) hne
+    have hnn : n' = nnode := Option.some.inj (hat'.symm.trans hatp)
+    rw [hnn, hlen] at hlt
+    exact (G.trees i).build.nextSlot_mem_of_lt p hlt
+
+/-- Per-tree focus count of a tree-indexed focus step: the acting tree
+gains exactly one successor position, the others gain none. -/
+theorem ThreeIterState.treeSuccCount_stepFocusTableAt {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree)) =
+      (G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+        (if i = t then 1 else 0) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  by_cases hi : i = t
+  · subst hi
+    obtain ⟨hmem, hne, hnot⟩ := IterState.step_createdPos hstep
+    rw [if_pos rfl, ThreeIterState.stepFocus_build_of_eq,
+      ThreeIterState.stepFocus_region_tree, IterState.step_build,
+      BuildState.createdSuccCount_create hmem hne hnot]
+  · rw [if_neg hi, ThreeIterState.stepFocus_build_of_ne hi,
+      ThreeIterState.stepFocus_region_tree, add_zero]
+
+/-- Per-tree leaf count of a tree-indexed focus step: unchanged for every
+tree, since the created position is a successor position, hence not a
+leaf position. -/
+theorem ThreeIterState.treeLeafCount_stepFocusTableAt {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  obtain ⟨hmem, hne, hnot⟩ := IterState.step_createdPos hstep
+  have hnotLeaf : ¬ ∃ n, (G.trees t).region.tree.atPath
+      (p ++ [(G.trees t).build.nextSlot p]) = some n ∧ n.label = 0 :=
+    WTree.not_isLeaf_of_mem_succPositions hmem
+  by_cases hi : i = t
+  · subst hi
+    rw [ThreeIterState.stepFocus_build_of_eq, ThreeIterState.stepFocus_region_tree,
+      IterState.step_build, BuildState.createdLeafCount_create_of_notLeaf hnotLeaf]
+  · rw [ThreeIterState.stepFocus_build_of_ne hi, ThreeIterState.stepFocus_region_tree]
+
+/-- Per-tree successor count of a tree-indexed leaf step: unchanged for
+every tree, since the created position is a leaf position, hence not a
+successor position. -/
+theorem ThreeIterState.treeSuccCount_stepLeafAt
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree)) =
+      (G.trees i).build.createdSuccCount ((G.trees i).region.tree) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  obtain ⟨hleaf, hne, hnot⟩ := IterState.leafStep_createdPos hstep
+  have hnotSucc : p ++ [(G.trees t).build.nextSlot p] ∉
+      (G.trees t).region.tree.succPositions :=
+    WTree.not_mem_succPositions_of_leaf hleaf
+  by_cases hi : i = t
+  · subst hi
+    rw [ThreeIterState.stepLeaf_build_of_eq, ThreeIterState.stepLeaf_region_tree,
+      IterState.leafStep_build, BuildState.createdSuccCount_create_of_notSucc hnotSucc]
+  · rw [ThreeIterState.stepLeaf_build_of_ne hi, ThreeIterState.stepLeaf_region_tree]
+
+/-- Per-tree leaf count of a tree-indexed leaf step: the acting tree gains
+exactly one leaf position, the others gain none. -/
+theorem ThreeIterState.treeLeafCount_stepLeafAt
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree) +
+        (if i = t then 1 else 0) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  by_cases hi : i = t
+  · subst hi
+    obtain ⟨hleaf, hne, hnot⟩ := IterState.leafStep_createdPos hstep
+    rw [if_pos rfl, ThreeIterState.stepLeaf_build_of_eq,
+      ThreeIterState.stepLeaf_region_tree, IterState.leafStep_build,
+      BuildState.createdLeafCount_create_of_leaf hleaf hnot]
+  · rw [if_neg hi, ThreeIterState.stepLeaf_build_of_ne hi,
+      ThreeIterState.stepLeaf_region_tree, add_zero]
+
+/-- Per-tree successor-plus-leaf count of a tree-indexed focus step: the
+acting tree gains exactly one, the others gain none. -/
+theorem ThreeIterState.treeSuccLeafSum_stepFocusTableAt {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) +
+        (if i = t then 1 else 0) := by
+  rw [ThreeIterState.treeSuccCount_stepFocusTableAt h i,
+    ThreeIterState.treeLeafCount_stepFocusTableAt h i]
+  by_cases hi : i = t
+  · rw [if_pos hi]; omega
+  · rw [if_neg hi]; omega
+
+/-- Per-tree successor-plus-leaf count of a tree-indexed leaf step. -/
+theorem ThreeIterState.treeSuccLeafSum_stepLeafAt
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) +
+        (if i = t then 1 else 0) := by
+  rw [ThreeIterState.treeSuccCount_stepLeafAt h i,
+    ThreeIterState.treeLeafCount_stepLeafAt h i]
+  by_cases hi : i = t
+  · rw [if_pos hi]; omega
+  · rw [if_neg hi]; omega
+
+/-- Per-tree successor-plus-leaf count of a tree-indexed table step: the
+acting tree gains exactly one in total, whichever branch is taken
+(focus: one successor; leaf: one leaf); the others gain none. -/
+theorem ThreeIterState.treeSuccLeafSum_tableStepAt {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) +
+        (if i = t then 1 else 0) := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hleaf, rfl⟩
+  · exact ThreeIterState.treeSuccLeafSum_stepFocusTableAt hfocus i
+  · exact ThreeIterState.treeSuccLeafSum_stepLeafAt
+      ⟨p, n, nq, hG, hfresh, hleaf, rfl⟩ i
+
+/-- Three distinct trees exhaust `Fin 3`: every index is one of them.
+Decided over the finite type, in the style of `touched_count_eq_two`. -/
+theorem mem_three_distinct {t₁ t₂ t₃ i : Fin 3}
+    (h₁₂ : t₁ ≠ t₂) (h₁₃ : t₁ ≠ t₃) (h₂₃ : t₂ ≠ t₃) :
+    i = t₁ ∨ i = t₂ ∨ i = t₃ := by
+  revert t₁ t₂ t₃ i h₁₂ h₁₃ h₂₃
+  decide
+
+/-- Per-tree successor-plus-leaf count of a balanced round: every tree
+gains exactly one, since the round steps each tree once. -/
+theorem ThreeIterState.treeSuccLeafSum_balancedRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) + 1 := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  have hmem : i = t₁ ∨ i = t₂ ∨ i = t₃ := mem_three_distinct h₁₂ h₁₃ h₂₃
+  rw [ThreeIterState.treeSuccLeafSum_stepFocusTableAt hstep₃ i,
+    ThreeIterState.treeSuccLeafSum_stepFocusTableAt hstep₂ i,
+    ThreeIterState.treeSuccLeafSum_tableStepAt hstep₁ i]
+  rcases hmem with rfl | rfl | rfl
+  · rw [if_pos rfl, if_neg h₁₂, if_neg h₁₃]
+  · rw [if_neg h₁₂.symm, if_pos rfl, if_neg h₂₃]
+  · rw [if_neg h₁₃.symm, if_neg h₂₃.symm, if_pos rfl]
+
+/-- Per-tree successor-plus-leaf count of a leaf round: every tree gains
+exactly one. -/
+theorem ThreeIterState.treeSuccLeafSum_leafRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) + 1 := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, h₁₂, h₁₃, h₂₃, hT', hstep₁, hstep₂, hstep₃⟩ := h
+  have hmem : i = t₁ ∨ i = t₂ ∨ i = t₃ := mem_three_distinct h₁₂ h₁₃ h₂₃
+  rw [ThreeIterState.treeSuccLeafSum_stepLeafAt hstep₃ i,
+    ThreeIterState.treeSuccLeafSum_stepLeafAt hstep₂ i,
+    ThreeIterState.treeSuccLeafSum_stepLeafAt hstep₁ i]
+  rcases hmem with rfl | rfl | rfl
+  · rw [if_pos rfl, if_neg h₁₂, if_neg h₁₃]
+  · rw [if_neg h₁₂.symm, if_pos rfl, if_neg h₂₃]
+  · rw [if_neg h₁₃.symm, if_neg h₂₃.symm, if_pos rfl]
+
+/-- Per-tree successor-plus-leaf count of a mixed round: every tree gains
+exactly one. -/
+theorem ThreeIterState.treeSuccLeafSum_mixedRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) + 1 := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.treeSuccLeafSum_balancedRound hbal i
+  · exact ThreeIterState.treeSuccLeafSum_leafRound hleaf i
+
+/-- Along a counted mixed chain of `b` balanced rounds and `l` leaf
+rounds, every tree's successor-plus-leaf count grows by exactly
+`b + l`. -/
+theorem ThreeIterState.treeSuccLeafSum_mixedChainCounted {b l : ℕ}
+    {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.MixedChainCounted b l T T' G G') (i : Fin 3) :
+    ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+      (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+    ((G.trees i).build.createdSuccCount ((G.trees i).region.tree) +
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree)) + (b + l) := by
+  induction h with
+  | refl T G => simp
+  | balanced hchain hround ih =>
+    have hstep := ThreeIterState.treeSuccLeafSum_balancedRound hround i
+    omega
+  | leaf hchain hround ih =>
+    have hstep := ThreeIterState.treeSuccLeafSum_leafRound hround i
+    omega
+
+/-- Every mixed chain is counted by some numbers of balanced and leaf
+rounds. Proved on pair variables so the `ReflTransGen` induction sees
+a variable index. -/
+theorem ThreeIterState.mixedChain_counted_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y) :
+    ∃ b l, ThreeIterState.MixedChainCounted b l X.1 Y.1 X.2 Y.2 := by
+  induction h with
+  | refl => exact ⟨0, 0, ThreeIterState.MixedChainCounted.refl _ _⟩
+  | tail hchain hstep ih =>
+    obtain ⟨b, l, hcount⟩ := ih
+    rcases hstep with hbal | hleaf
+    · exact ⟨b + 1, l, ThreeIterState.MixedChainCounted.balanced hcount hbal⟩
+    · exact ⟨b, l + 1, ThreeIterState.MixedChainCounted.leaf hcount hleaf⟩
+
+/-- Every mixed chain is counted by some numbers of balanced and leaf
+rounds. -/
+theorem ThreeIterState.mixedChain_counted {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G') :
+    ∃ b l, ThreeIterState.MixedChainCounted b l T T' G G' :=
+  ThreeIterState.mixedChain_counted_aux h
+
+/-- The leaf positions of a scheduled tree with leaf lists `lists`:
+`[0, j, k]` for `j` in range and `k` below the `j`-th list's length. -/
+def schedLeafPos (lists : List (List ℕ)) : Finset (List ℕ) :=
+  ((Finset.range lists.length).sigma
+    (fun j => Finset.range (lists.getD j []).length)).image
+      (fun p => [0, p.1, p.2])
+
+/-- Membership in the leaf positions, in range form. -/
+theorem mem_schedLeafPos {lists : List (List ℕ)} {q : List ℕ} :
+    q ∈ schedLeafPos lists ↔
+      ∃ j k, j < lists.length ∧ k < (lists.getD j []).length ∧ q = [0, j, k] := by
+  simp only [schedLeafPos, Finset.mem_image, Finset.mem_sigma, Finset.mem_range]
+  constructor
+  · rintro ⟨⟨j, k⟩, ⟨hj, hk⟩, rfl⟩
+    exact ⟨j, k, hj, hk, rfl⟩
+  · rintro ⟨j, k, hj, hk, rfl⟩
+    exact ⟨⟨j, k⟩, ⟨hj, hk⟩, rfl⟩
+
+/-- The total leaf count, as a sum over the lists' lengths. -/
+theorem sum_range_getD_length (lists : List (List ℕ)) :
+    ∑ j ∈ Finset.range lists.length, (lists.getD j []).length =
+      (lists.map List.length).sum := by
+  induction lists with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.length_cons, Finset.sum_range_succ', List.map_cons, List.sum_cons]
+    show (∑ j ∈ Finset.range l.length, (l.getD j []).length) + a.length =
+      a.length + (l.map List.length).sum
+    rw [ih]; omega
+
+/-- The leaf positions are exactly as numerous as the total leaf count. -/
+theorem card_schedLeafPos (lists : List (List ℕ)) :
+    (schedLeafPos lists).card = (lists.map List.length).sum := by
+  have hinj : Function.Injective (fun p : Σ _ : ℕ, ℕ => [0, p.1, p.2]) := by
+    intro ⟨j₁, k₁⟩ ⟨j₂, k₂⟩ h
+    have h' : j₁ = j₂ ∧ k₁ = k₂ := by simpa using h
+    obtain ⟨rfl, rfl⟩ := h'
+    rfl
+  rw [schedLeafPos, Finset.card_image_of_injective _ hinj, Finset.card_sigma]
+  simp only [Finset.card_range]
+  exact sum_range_getD_length lists
+
+/-- A leaf position of the scheduled tree is `[0, j, k]` with `j` and `k`
+in range: the root has label `3`, `[0]` has label `2`, `[0, j]` has
+label `1`, and positions of length `≥ 4` do not exist. -/
+theorem schedTree_isLeaf_pos {B : ℕ} {ss : List ℕ} {q : List ℕ} {n : WTree.{0}}
+    (hat : (schedTree B ss).atPath q = some n) (hlabel : n.label = 0) :
+    ∃ j k, ∃ hj : j < (schedLeafLists (roomCounts B ss)).length,
+      k < ((schedLeafLists (roomCounts B ss))[j]'hj).length ∧ q = [0, j, k] := by
+  cases q with
+  | nil =>
+    rw [WTree.atPath_nil] at hat
+    have h3 : (schedTree B ss).label = (2 : Ordinal.{0}) + 1 := by
+      show (levelThree [schedLeafLists (roomCounts B ss)]).label =
+        (2 : Ordinal.{0}) + 1
+      rw [label_levelThree]; norm_cast
+    rw [← Option.some.inj hat, h3] at hlabel
+    exact (ordinal_zero_ne_add_one hlabel.symm).elim
+  | cons a r' =>
+    cases r' with
+    | nil =>
+      have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath [a] =
+          some n := hat
+      rw [atPath_levelThree] at h1
+      cases a with
+      | succ a' => simp at h1
+      | zero =>
+        simp only [List.getElem?_cons_zero, Option.map_some] at h1
+        have h2 : (levelTwo (schedLeafLists (roomCounts B ss))).label =
+            (1 : Ordinal.{0}) + 1 := by
+          rw [label_levelTwo]; norm_cast
+        rw [← Option.some.inj h1, h2] at hlabel
+        exact (ordinal_zero_ne_add_one hlabel.symm).elim
+    | cons b r'' =>
+      cases r'' with
+      | nil =>
+        have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath
+            [a, b] = some n := hat
+        rw [atPath_levelThree_pair] at h1
+        cases a with
+        | succ a' => simp at h1
+        | zero =>
+          simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+          obtain ⟨g, hg, hgn⟩ := Option.map_eq_some_iff.mp h1
+          have h2 : (levelOne g).label = (0 : Ordinal.{0}) + 1 := by
+            rw [label_levelOne]; simp
+          rw [← hgn, h2] at hlabel
+          exact (ordinal_zero_ne_add_one hlabel.symm).elim
+      | cons c r''' =>
+        cases r''' with
+        | nil =>
+          have h1 : (levelThree [schedLeafLists (roomCounts B ss)]).atPath
+              [a, b, c] = some n := hat
+          rw [atPath_levelThree_triple] at h1
+          cases a with
+          | succ a' => simp at h1
+          | zero =>
+            simp only [List.getElem?_cons_zero, Option.bind_some] at h1
+            obtain ⟨h', hh1, hh2⟩ := Option.bind_eq_some_iff.mp h1
+            obtain ⟨m, hm1, -⟩ := Option.map_eq_some_iff.mp hh2
+            have hbnd : b < (schedLeafLists (roomCounts B ss)).length := by
+              by_contra hcon
+              have hle : (schedLeafLists (roomCounts B ss)).length ≤ b :=
+                Nat.le_of_not_lt hcon
+              rw [List.getElem?_eq_none_iff.mpr hle] at hh1
+              simp at hh1
+            have h'eq : h' = (schedLeafLists (roomCounts B ss))[b]'hbnd := by
+              have hget := List.getElem?_eq_getElem hbnd
+              rw [hh1] at hget
+              exact Option.some.inj hget
+            have hcnd : c < ((schedLeafLists (roomCounts B ss))[b]'hbnd).length := by
+              rw [← h'eq]
+              by_contra hcon
+              have hle : h'.length ≤ c := Nat.le_of_not_lt hcon
+              rw [List.getElem?_eq_none_iff.mpr hle] at hm1
+              simp at hm1
+            exact ⟨b, c, hbnd, hcnd, rfl⟩
+        | cons d rest =>
+          have hlong : (schedTree B ss).atPath (a :: b :: c :: d :: rest) =
+              none :=
+            schedTree_atPath_none_of_long (by simp only [List.length_cons]; omega)
+          rw [hlong] at hat
+          exact (Option.some_ne_none _ hat.symm).elim
+
+/-- `getD` agrees with `getElem` on in-range indices, at the level of
+list lengths. -/
+theorem getD_length_eq_getElem_length {lists : List (List ℕ)} {j : ℕ}
+    (hj : j < lists.length) :
+    (lists.getD j []).length = (lists[j]'hj).length := by
+  induction lists generalizing j with
+  | nil => simp at hj
+  | cons a l ih =>
+    cases j with
+    | zero => rfl
+    | succ j' => exact ih (by simpa using hj)
+
+/-- In a complete invariant state on the scheduled variant `k`, the
+created successor count is exactly `k + 3` and the created leaf count
+is exactly the total leaf count. -/
+theorem complete_succLeafCounts {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) {G : ThreeIterState} (hG : G.ThreeInv)
+    (hcomp : G.Complete) (i : Fin 3)
+    (htree : (G.trees i).region.tree = schedTreeVar i.val)
+    (hroot : [] ∈ (G.trees i).build.created) :
+    (G.trees i).build.createdSuccCount ((G.trees i).region.tree) = i.val + 3 ∧
+    (G.trees i).build.createdLeafCount ((G.trees i).region.tree) =
+      ((schedLeafLists (roomCounts i.val
+        (0 :: List.replicate (i.val + 2) 0))).map List.length).sum := by
+  set lists := schedLeafLists (roomCounts i.val
+    (0 :: List.replicate (i.val + 2) 0)) with hlists
+  have htree' : (G.trees i).region.tree =
+      schedTree i.val (0 :: List.replicate (i.val + 2) 0) := htree
+  have hsucc_le : (G.trees i).build.createdSuccCount ((G.trees i).region.tree)
+      ≤ i.val + 3 := by
+    rw [htree]
+    exact BuildState.createdSuccCount_le_schedTreeVar _ _
+  have hsucc_ge : i.val + 3 ≤
+      (G.trees i).build.createdSuccCount ((G.trees i).region.tree) := by
+    have hle : ((schedTreeVar i.val).succPositions.filter
+        (fun r => r ≠ [])).card ≤
+        (G.trees i).build.createdSuccCount ((G.trees i).region.tree) := by
+      rw [htree]
+      show ((schedTreeVar i.val).succPositions.filter (fun r => r ≠ [])).card ≤
+        ((schedTreeVar i.val).succPositions.filter
+          (fun r => r ≠ [] ∧ r ∈ (G.trees i).build.created)).card
+      apply Finset.card_le_card
+      intro r hr
+      rw [Finset.mem_filter] at hr ⊢
+      refine ⟨hr.1, hr.2, ?_⟩
+      have hne : (schedTreeVar i.val).atPath r ≠ none := by
+        obtain ⟨n, hat, β, hβ⟩ := (WTree.mem_succPositions).mp hr.1
+        rw [hat]; exact Option.some_ne_none _
+      have hne' : (G.trees i).region.tree.atPath r ≠ none := by
+        rw [htree]; exact hne
+      exact complete_all_positions_created hG hcomp i hroot r hne'
+    rw [schedTreeVar_succPositions_card] at hle
+    exact hle
+  have hleaf_le : (G.trees i).build.createdLeafCount ((G.trees i).region.tree) ≤
+      (lists.map List.length).sum := by
+    rw [← card_schedLeafPos]
+    show ((G.trees i).build.created.filter
+        (fun q => ∃ n, (G.trees i).region.tree.atPath q = some n ∧
+          n.label = 0)).card ≤ (schedLeafPos lists).card
+    apply Finset.card_le_card
+    intro q hq
+    rw [Finset.mem_filter] at hq
+    obtain ⟨n, hat, hlab⟩ := hq.2
+    rw [htree'] at hat
+    obtain ⟨j, k, hj, hk, rfl⟩ := schedTree_isLeaf_pos hat hlab
+    rw [mem_schedLeafPos]
+    refine ⟨j, k, hj, ?_, rfl⟩
+    rw [getD_length_eq_getElem_length hj]
+    exact hk
+  have hleaf_ge : (lists.map List.length).sum ≤
+      (G.trees i).build.createdLeafCount ((G.trees i).region.tree) := by
+    rw [← card_schedLeafPos]
+    show (schedLeafPos lists).card ≤
+      ((G.trees i).build.created.filter
+        (fun q => ∃ n, (G.trees i).region.tree.atPath q = some n ∧
+          n.label = 0)).card
+    apply Finset.card_le_card
+    intro q hq
+    rw [mem_schedLeafPos] at hq
+    obtain ⟨j, k, hj, hk, rfl⟩ := hq
+    rw [Finset.mem_filter]
+    have hk' : k < (lists[j]'hj).length := by
+      rw [← getD_length_eq_getElem_length hj]; exact hk
+    have hat3 : (schedTree i.val (0 :: List.replicate (i.val + 2) 0)).atPath
+        [0, j, k] =
+        some (WTree.node 0 (some (((lists)[j]'hj)[k]'hk')) []) :=
+      schedTree_atPath_triple i.val _ hj hk'
+    refine ⟨?_, ?_⟩
+    · have hne : (G.trees i).region.tree.atPath [0, j, k] ≠ none := by
+        rw [htree]
+        show (schedTree i.val (0 :: List.replicate (i.val + 2) 0)).atPath
+          [0, j, k] ≠ none
+        rw [hat3]; exact Option.some_ne_none _
+      exact complete_all_positions_created hG hcomp i hroot [0, j, k] hne
+    · rw [htree]
+      show ∃ n, (schedTree i.val (0 :: List.replicate (i.val + 2) 0)).atPath
+        [0, j, k] = some n ∧ n.label = 0
+      exact ⟨WTree.node 0 (some (((lists)[j]'hj)[k]'hk')) [], by rw [hat3], rfl⟩
+  exact ⟨le_antisymm hsucc_le hsucc_ge, le_antisymm hleaf_le hleaf_ge⟩
+
+/-- No mixed chain from the scheduled initial state reaches a complete
+state — the counting obstruction. Per tree, successor-plus-leaf grows
+by exactly one per round, the initial sum is `0`, and a complete state
+needs `15, 46, 125` rounds per tree — impossible. -/
+theorem no_mixedChain_to_complete_schedTriple
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund) :
+    ∀ (T : SigmaGenTable), ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.MixedChain T T' (schedTripleInitial fund hfund) G' ∧
+        G'.Complete := by
+  rintro T ⟨T', G', hchain, hcomp⟩
+  obtain ⟨b, l, hcount⟩ := ThreeIterState.mixedChain_counted hchain
+  have htree : ∀ i, (G'.trees i).region.tree = schedTreeVar i.val := by
+    intro i
+    rw [ThreeIterState.mixedChain_region_tree hchain i]
+    exact schedTripleInitial_trees_region_tree hfund i
+  have hroot : ∀ i, [] ∈ (G'.trees i).build.created := by
+    intro i
+    exact ThreeIterState.root_mem_created_of_mixedChain hchain i (by
+      rw [schedTripleInitial_trees_created hfund i]
+      exact Finset.mem_singleton_self [])
+  have hGinv : G'.ThreeInv :=
+    ThreeIterState.mixedChain_threeInv hchain (schedTripleInitial_threeInv hfund)
+  have hsum : ∀ i : Fin 3,
+      ((G'.trees i).build.createdSuccCount ((G'.trees i).region.tree) +
+        (G'.trees i).build.createdLeafCount ((G'.trees i).region.tree)) =
+        b + l := by
+    intro i
+    have hchain' := ThreeIterState.treeSuccLeafSum_mixedChainCounted hcount i
+    have hinit : ((schedTripleInitial fund hfund).trees i).build.createdSuccCount
+        (((schedTripleInitial fund hfund).trees i).region.tree) +
+      ((schedTripleInitial fund hfund).trees i).build.createdLeafCount
+        (((schedTripleInitial fund hfund).trees i).region.tree) = 0 := by
+      have hs : ((schedTripleInitial fund hfund).trees i).build.createdSuccCount
+          (((schedTripleInitial fund hfund).trees i).region.tree) = 0 :=
+        BuildState.createdSuccCount_of_created_eq_singleton _
+          (schedTripleInitial_trees_created hfund i)
+      have hl : ((schedTripleInitial fund hfund).trees i).build.createdLeafCount
+          (((schedTripleInitial fund hfund).trees i).region.tree) = 0 :=
+        BuildState.createdLeafCount_of_created_eq_singleton _
+          (schedTripleInitial_trees_created hfund i) (by
+            rw [schedTripleInitial_trees_region_tree hfund i]
+            show (levelThree [schedLeafLists (roomCounts i.val
+              (0 :: List.replicate (i.val + 2) 0))]).label ≠ 0
+            rw [label_levelThree]
+            exact three_ne_zero)
+      omega
+    rw [hinit] at hchain'
+    simpa using hchain'
+  obtain ⟨hs0, hl0⟩ := complete_succLeafCounts hfund hGinv hcomp 0 (htree 0) (hroot 0)
+  obtain ⟨hs1, hl1⟩ := complete_succLeafCounts hfund hGinv hcomp 1 (htree 1) (hroot 1)
+  obtain ⟨hs2, hl2⟩ := complete_succLeafCounts hfund hGinv hcomp 2 (htree 2) (hroot 2)
+  have hl0' : (G'.trees 0).build.createdLeafCount ((G'.trees 0).region.tree) = 12 := by
+    rw [hl0]; exact schedTriple_totalLeaves.1
+  have hl1' : (G'.trees 1).build.createdLeafCount ((G'.trees 1).region.tree) = 42 := by
+    rw [hl1]; exact schedTriple_totalLeaves.2.1
+  have hl2' : (G'.trees 2).build.createdLeafCount ((G'.trees 2).region.tree) = 120 := by
+    rw [hl2]; exact schedTriple_totalLeaves.2.2
+  have h15 := hsum 0
+  have h46 := hsum 1
+  have h125 := hsum 2
+  omega
+
+end NoMixedChain
+
 section FundPreservation
 
 /-- A focus step keeps the fundamental sequence. -/
