@@ -1,5 +1,25 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 21:xx 轮，(R-dich) 有限覆盖推论已证：二分法定理陈述＋逐次二分法＋推论，VM 全绿，备用机已合并、待主 Muse 按先例复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 有限覆盖推论（论文 §2.3／原文推论）已兑现。新节 `FiniteCover`（`Erdos592/Dichotomy.lean`，`end PairGame` 之后），15 条新声明：
+  - **① 完成态层面的 `H` 标号**：`PlaysIn G' H`（三对局的全部 `Δ` 值皆在 `H` 内——"Builder 在 `H` 内打得足够大"的完成态形式；`H`-big 部分已在读数里）；`CompleteStateReadingFree`（σ-自由读数：`CompleteStateReading` 去掉 `Follows σ` 合取）＋`completeStateReading_free`（σ-读数皆为自由读数）。
+  - **② `H` 标号的胜负概念**：`IsWinningArchitectOn fund H σ χ`（`H` 标号的必胜：全部 `Δ` 值在 `H` 内的完备不变态，σ-读数皆得 1 色三角）＋`isWinningArchitectOn_of_isWinningArchitect`（无标号必胜 ⇒ 任一 `H` 上必胜）＋`isWinningArchitectOn_mono`（大库必胜 ⇒ 小库必胜）；`BuilderWinsOn fund H χ`（Builder 分支：全部 `Δ` 值在 `H` 内的完备不变态，自由读数三对皆 0 色）＋`builderWinsOn_mono`（同法单调）。
+  - **③ 二分法定理陈述（`def`，非公理）**：**`RamseyDichotomy fund`**（任一染色 `χ`、任一无限库 `K`，皆有无限 `H ⊆ K` 使（∃σ 在 `H` 上必胜）或（Builder 在 `H` 上恒胜）——完成态（三树）层面，与 `IsWinningArchitect` 同口径；对局层面（`GamePlay` 上，需生产函数）的形式与之等价，待生产函数建成后再接）。
+  - **④ 辅助染色**：`coverColoring χ Gi`（`χᵢ`：`χ = 1` 且对子在 `Gᵢ` 内时为 1，否则为 0）＋`coverColoring_eq_one`（`χᵢ = 1 ↔ χ = 1 ∧ ∈ Gᵢ`）＋`coverColoring_eq_zero_of_chi_ne_one`／`coverColoring_eq_zero_of_notMem`。
+  - **⑤ 逐次二分法**：`exists_determined_shrinking`（对 `Fin (n+1)` 标号的染色族前 `m` 个逐个施二分法、逐次缩库，得一无限 `H` 使前 `m` 个皆在其上被判定：两分支皆随缩库单调；按 `m` 归纳，`m ≥ n+1` 时直接沿用）。
+  - **⑥ 推论本体**：**`finite_cover_corollary`**（`RamseyDichotomy` ⇒ 有限覆盖推论：`σ₀` 在 `H₀` 上必胜、`G₀ ∪ … ∪ Gₙ` 覆盖全部对子 ⇒ 有无限 `H ⊆ H₀` 与一类 `Gᵢ`，使某策略在 `H` 上赢 `χᵢ`——即赢 `χ` 且恒产出 `Gᵢ` 的对子。证明：逐次二分法得 `H` 使每类皆被判定；某类为 Architect 分支即得证；若全为 Builder 分支，则分两种情形——有完备 `σ₀` 对局在 `H` 上时，其首对 `χ = 1` 且落入某 `Gᵢ`，与该类的 Builder 分支（`χᵢ = 0`）矛盾；若无此种对局，则 `σ₀` 在 `H` 上对 `χ₀` 空虚必胜。故**不需另设对局存在性假设**。`Dichotomy.lean` 文件头已更新：`FiniteCover` 加入总览、`Next steps` 改为证 `RamseyDichotomy`／生产函数／接总装 `hDich`。）
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅 `Dichotomy.lean:892` 一处既存 `haveI` linter 警告——`Front` 节旧代码，本轮未动）；`lake env lean Audit.lean` 全绿：**1336 条声明、0 sorryAx**：1143 条恰为 [propext, Classical.choice, Quot.sound]、113 条 [propext, Quot.sound]、45 条 [propext]、1 条 [Quot.sound]、34 条零公理（全量解析复核：python 正则解析 1328 条＋8 条带 `'` 后缀的声明名＋9 条跨行打印条目——7 条全三公理、1 条 [propext, Quot.sound]；新 15 条皆恰为三条标准公理，与 20:xx 轮逐项一致：1321＋15，分项 ＋15／其余不变）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_21xx_vm.txt`（122,441 B）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - 审计日志的逐行 grep 会漏计两类条目：带 `'` 后缀的声明名（如 `wlt_succ_iff'`，`'([^']+)'` 正则断在名字中间）与跨行打印的公理表（`[propext,\n Classical.choice,\n Quot.sound]`，9 条）——分项须用多行正则全量解析复核，行数总数须与 `Audit.lean` 的 `#print` 行数一致（本轮 1336）。
+  - `Audit.lean` 追加条目时须在旧块**之后**另起新块——本轮首版编辑误把 20:xx 块的 16 条 `#print` 行整体替换掉（计数一度变为 1320），已恢复：最终 `git diff` 对 `Audit.lean` 为纯追加（26 行：11 行注释＋15 条 `#print`），无删除、无重复（`sort | uniq -d` 核实）。
+  - `Fin.ext him`（`him : i.val = m`）可直接证 `i = ⟨m, hm⟩`：目标类型已定，`(⟨m, hm⟩).val` 与 `m` 定义相等，`exact` 可通过。
+  - `by decide` 可证 `Fin 2` 上的 `(0 : Fin 2) ≠ 1`／`(1 : Fin 2) ≠ 0`（可判定闭命题）。
+  - `def` 的 `if`（条件为任意 `Prop`）须在 `open Classical` 下以 `Classical.propDecidable`  elaboration，且定义须标 `noncomputable`（`coverColoring` 一案）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：`RamseyDichotomy` 本体（局面归纳＋`pairGame_dichotomy`＋`exists_diagonal`）、决策集染色 `χ'` 从 `χ` 的定义（需生产函数）、`H` 标号二分法到总装 `hDich` 的桥（赢在 `H` 上 ⇒ `IsWinningArchitect` 需混合链以 `H` 为值池；`BuilderWinsOn` ⇒ `BuilderBranch` 需 §8 构造）、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：证 `RamseyDichotomy` 的局面归纳为下一攻方向，或先行生产函数（对局→树）的设计；(3) (C) 等裁定。
+- **PC 验证（进行中，待主 Muse 按 2026-12-06 先例直接复验推送）**：bundle（601,174 字节）scp 至备用机 `E:\leanwork\bundles\e592t.bundle`（一次成功；E: 余 55,672,397,824 字节 ≈ 51.9 GB）；机上 `git fetch`＋`git merge --ff-only` 自 `b801c90` 快进至 **`e085eb5`**（含 60216e0＋073d5fd＋e085eb5，输出核实）。本次 `git fetch/merge` 的返回被系统执行风险检查标记（与 11:xx／13:xx／14:xx／15:xx／16:xx／17:xx 轮同类情形），按 2026-12-06 先例，**本轮不在备用机执行 build＋审计，由主 Muse 复查 diff 后直接在备用机执行**：diff 为 `FiniteCover` 新节 15 条声明（定义＋已证定理）＋Audit 扩充＋PROGRESS 记录，无 sorry／native_decide／新增公理。**本轮不擅自推送**，远端 HEAD 仍为 **`073d5fd`**。本地提交 `e085eb5` 已落盘（VM 构建 1122 jobs 全绿、审计 1336 条 0 sorryAx）；本条 PROGRESS 记录随本提交落盘，待机上复验后推送。
+
 ## 当前状态（2026-12-07 20:xx 轮，(R-dich) 对局层已建：静默扩张＋决策集＋博弈 block 引理＋二分法 Ramsey 步接口，VM 全绿，待主 Muse 按先例在备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 总装的对局层——11:xx 轮设计记录里"待建对局的那轮再陈述并证明它"的博弈 block 引理，现已兑现。新节 `PairGame`（`Erdos592/Dichotomy.lean`，`end OpenRamsey` 之后；新增 `import Erdos592.Assembly`，`Dichotomy.lean` 此前只引 Mathlib），16 条新声明：
