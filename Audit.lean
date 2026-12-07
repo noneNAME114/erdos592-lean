@@ -1425,3 +1425,45 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.cTripleInitial
 #print axioms Erdos592.cTriple_initial_phi
 #print axioms Erdos592.threeTreeReading_cTriple
+
+-- Axiom audit for brick 7 part 7 step 5 (2026-12-07 18:xx): the (C)
+-- chain construction, first round + step/round index API — the initial
+-- state mirrors, the round-1 focus helper and first balanced round,
+-- and the per-tree step order / boundary rounds / room / freshness API
+-- for the S1 family. Expected: exactly [propext, Classical.choice,
+-- Quot.sound] or a subset.
+#print axioms Erdos592.cTripleInitial_threeInv
+#print axioms Erdos592.cTripleInitial_trees_created
+#print axioms Erdos592.cTripleInitial_trees_nextSlot
+#print axioms Erdos592.cTripleInitial_trees_quota
+#print axioms Erdos592.cTripleInitial_trees_tab_zero
+#print axioms Erdos592.cTripleInitial_trees_atPath_zero
+#print axioms Erdos592.cTripleInitial_trees_bound
+#print axioms Erdos592.cTripleInitial_trees_fund
+#print axioms Erdos592.cTripleInitial_unfinished
+#print axioms Erdos592.cTree_zero_atPath_pair
+#print axioms Erdos592.SigmaGenTable.genData_cTripleTab
+#print axioms Erdos592.stepFocusTableAt_of_cTree
+#print axioms Erdos592.cBalancedRound_one
+#print axioms Erdos592.cBalancedRound_of_boundRespecting_initial
+#print axioms Erdos592.CStep
+#print axioms Erdos592.cStepsGo
+#print axioms Erdos592.cSteps
+#print axioms Erdos592.cSteps_cons
+#print axioms Erdos592.cStepsGo_length
+#print axioms Erdos592.cSteps_length
+#print axioms Erdos592.cStepsGo_step?
+#print axioms Erdos592.cSteps_getElem?_succ_succ
+#print axioms Erdos592.cSteps_head
+#print axioms Erdos592.cSteps_step?
+#print axioms Erdos592.cBoundarySteps
+#print axioms Erdos592.cSteps_isFocus_iff
+#print axioms Erdos592.cSteps_leaf_value
+#print axioms Erdos592.cStep_room
+#print axioms Erdos592.cStep_fresh
+#print axioms Erdos592.cIsFocus
+#print axioms Erdos592.cIsFocus_spec
+#print axioms Erdos592.CRoundKind
+#print axioms Erdos592.cRoundKind
+#print axioms Erdos592.cRoundKind_spec
+#print axioms Erdos592.cRound_focus_pattern

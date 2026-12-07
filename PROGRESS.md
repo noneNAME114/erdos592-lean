@@ -1,5 +1,29 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 18:xx 轮，(C) 首轮＋步／轮下标 API 已证，但链构造撞上真阻塞：S1 族的 bound 演化规则错了，第二轮走不通，待重设计计数族）
+
+- **本轮完成内容（已证，VM 全绿）**：(C) 链构造的第一段——首轮直接验证＋步／轮下标 API。新节 `CChain`（`Erdos592/Assembly.lean`，`CTree` 之后），35 条新声明：
+  - **① 首轮（Part A）**：`cTripleInitial_*` 九条初态镜像引理（threeInv／created／nextSlot／quota／tab_zero／atPath_zero／bound／fund／unfinished），`cTree_zero_atPath_pair`（树 0 的 `[0,0]` 为 `levelOne [7,10,13,16,19,22,25]`），`SigmaGenTable.genData_cTripleTab`，`stepFocusTableAt_of_cTree`（`[0]` 处焦点步：commonMax `= t.val + 1`，经 `exists_succStep_realizing`＋重指 datum），`cBalancedRound_one`（三树按 0,1,2 焦点，bound `0→1→2→3`，树 0 指定 `[0,0]`，未完备）＋存在包装 `cBalancedRound_of_boundRespecting_initial`。首轮在 induced 规则与 succStep 规则下一致（`C-1 = t.val+1 = 1+i`），故不受下述阻塞影响。
+  - **② 步／轮下标 API（Part B）**：`CStep`（focus／leaf），`cStepsGo`／`cSteps`（每树步序：首两焦点、组内叶、边界焦点），`cStepsGo_length`／`cSteps_length`（每树 `681` 步，符号证、非 `rfl`——核 `range 671` 求值超 `maxRecDepth`），`cStepsGo_step?`／`cSteps_step?`（步的 getElem? 刻画：叶值 `3*s+1+k`，或边界焦点），`cSteps_cons`／`cSteps_getElem?_succ_succ`／`cSteps_head`，`cBoundarySteps`（`0 ↦ [9]`，`1 ↦ [41,169]`，`2 ↦ [9,41,169]`），`cSteps_isFocus_iff`（焦点步 iff `s = 0 ∨ s = 1 ∨ s ∈ cBoundarySteps k`），`cSteps_leaf_value`（`v = 3*s+1+k`），`cStep_room`（每焦点步 `3*s+k+1 < C`），`cStep_fresh`，`cIsFocus`／`cIsFocus_spec`，`CRoundKind`／`cRoundKind`／`cRoundKind_spec`（轮种三向判定：`{1,2}` 全焦点、`{10,42,170}` 平衡、其余叶轮），`cRound_focus_pattern`（轮内各树是否聚焦：轮 10 聚 0,2；轮 42／170 聚 1,2）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1281 条声明、0 sorryAx**：1086 条恰为 [propext, Classical.choice, Quot.sound]、107 条 [propext, Quot.sound]、45 条 [propext]、1 条 [Quot.sound]、42 条零公理（与 17:xx 轮逐项一致：1246＋35，分项 ＋15／＋4／＋1／＋0／＋15）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头自述句提及）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `List.getElem?_range` 取假设作显式参（非 if 式）——`rw [List.getElem?_range htL, Option.map_some]`；`Option.map_some` 无撇。
+  - `List.getElem?_cons_zero` 无显式参——裸用。
+  - `simp only [cBoundarySteps, List.mem_cons, …]` 会把 `[169]` 的成员再展开一层（`s ∈ [169]` → `s = 169 ∨ s ∈ []`），须加 `List.not_mem_nil`＋`or_false` 才能收成 `s = 169`；单元素列表上 `mem_singleton` 亦多余（`mem_cons`＋`not_mem_nil` 已覆盖）。
+  - `rcases` 的 `-` 模式不绑定后续名——`obtain ⟨rfl, -, h1'⟩` 会报 `h1'` 未知，改具名 `⟨rfl, L, h1'⟩`。
+  - `CRoundKind.noConfusion h` 的返回 motive 未定，不能接 `.elim`——改 `simp at h`。
+  - `cSteps_isFocus_iff` 的 `r-1` 与 `r` 换算须 `hr : 1 ≤ r` 作 `omega` 桥（`key` 引理内双向 `rintro`＋`omega`）。
+- **阻塞（真阻塞，(C) 链构造第二轮）**：S1 族的设计前提错了——设计脚本（`c_tree_design_20261207.py` 第 30–32、136–140 行）按 **induced 规则**模拟：焦点步后 `bound' = bound + s + 1`（`bound += 1`，引 `FocusData.inducedLabel_commonMax`）。但 Lean 步 oracle 强制的是 **succStep 规则**：焦点步后 bound `= C - 1`（`C` 为新建节点孩子数），不是 `bound + 1`。证明链（皆已核对定义与引理陈述）：
+  1. `IterState.Step`（`GameIter.lean:625-626`）要求 `(↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq`（Δj 同理），其中 `nq` 为新建节点。
+  2. `nq` 为后继节点（标 1 或 2），`deltaLabel_of_label_succ`（`WDelta.lean:419`）得 `deltaLabel = ↑(succDelta Xi nq)`。
+  3. `succDelta` 定义（`WDelta.lean:307`）恒含 `{C - 1}`，且其元皆 `< C`（`mem_succDelta_lt`），故 `max Δi = C - 1`；而 `SimLabel.commonMax` 定义即 `Δi.max'`（`WGame.lean:278`），故 `Tp.label.commonMax = C - 1` 被强制——任何合法焦点步皆然，`exists_succStep_realizing`（`Realize.lean:177-186`，commonMax `= S.children.length - 1`）只是其一例证。
+  4. `ThreeIterState.stepFocus_bound`（`GameIter.lean:1858-1861`）：步后 bound `= max G.bound Tp.label.commonMax = C - 1`（room 得 `B < C - 1`）。`FocusData.exists_step_writing_induced`（`PlayLedger.lean:846`）只给 `IsLegal`＋`label = inducedLabel`，无 `Exact`、无 Δ 恢复——在 `C > B + 2` 的后继节点上它不能成为 `IterState.Step`（其 Δi 缺 `C - 1`）。induced label 是 §5 恢复形式，不是 §4 可实现的步标签。
+  - **第二轮的具体死法（全局步 3–5，建 `[0,0]`，`C = L₀ = 7／39／7`）**：树 0 焦点后 bound `= 6`；树 1 焦点（`C = 39`）后 bound `= 38`；树 2 焦点需 room `38 + 1 < 7`——假。换任何焦点顺序都死：树 1 先走则 bound 立即 38，其后 `C = 7` 的焦点需 `39 < 7` 假；树 1 后走则树 0（`C = 7`）后 bound 6，树 2 焦点需 `7 < 7` 假。首轮不受影响（`C - 1 = 1,2,3` 恰与 `1 + i` 重合）；第三轮叶步（值 7／8／9）亦已被 38 堵死（`StepLeafAt` 需 `bound < 叶值`）。
+  - **结构性后果**：正确规则下，每焦点步的 `C` 须恰为其全局序号 `+ 2`（否则下一叶／焦点 room 即败），当前计数仅第二焦点处处吻合（树 2：`7／31／127／511` 全对），其余皆错——第二轮需 `5／6／7` 实为 `7／39／7`；轮 10 树 0 需 `30` 实为 `671`；轮 42 树 1 需 `126` 实为 `127`；轮 170 树 1 需 `510` 实为 `511`。且计数被创建轮次钉死后三树总步数无法同步（修正后约 35／642／676 步），而 `MixedRound = BalancedRound ∨ LeafRound` 每轮三树各一步，完备态要求三树同轮走完——须重新做组合设计搜索（以 `bound' = C - 1` 为规则重跑），不是调参可修。叶值闭式 `v = 1 + 全局序号` 本身无错（焦点 `C = i + 2` 时步后 bound `= 1 + i`，与叶值衔接）。
+  - **缺什么**：新计数族（`cVec`＋各组创建轮次＋三树总步数相等）满足 succStep bound 规则；随后 `cVec` 相关 API（`cLeafLists`、长度、边界步、room 引理）按新数重证——本轮 Part B 的证明形状可迁移，数值与边界须重算。`(R-dich)` 总装不受此阻塞影响，可并行推进。
+- **下一步**：(1) (C) 重设计：以 `bound' = C - 1` 重跑设计搜索，得新计数族（Lewis 定夺：是否接受改族——S1 族名义上是他批的"先算数"方案，规则错了须重算）；(2) 按新族重做 `cVec`／`cLeafLists`／边界／room 的 Lean 静态 API，再接第二轮与 681 轮归纳至 `MixedChain`；(3) (R-dich) 总装：对局位置归纳接二分法定理本体；(4) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留）。
+- **PC 验证（待备用机复验推送）**：VM 预检全绿如上；待 bundle 送备用机复验。
+
 ## 当前状态（2026-12-07 17:xx 轮，(C) 静态 API 已证：树族定义＋长度／MemW／Blk／WLT／GoodPair＋零界表＋三元组初态，VM 验证全绿，待备用机复验推送）
 
 - **(C) 静态 API 完成内容（本轮）**：16:xx 轮下一步 (1) 的前半段——(C) 树族的 Lean 静态部分全部落盘。新节 `CTree`（`Erdos592/Assembly.lean` 末尾，旧 `schedTriple` 定义不动），40 条新声明：

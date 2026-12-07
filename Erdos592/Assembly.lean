@@ -6642,4 +6642,1121 @@ theorem threeTreeReading_cTriple {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
 
 end CTree
 
+section CChain
+
+/- Brick 7 part 7 step 5 (2026-12-07 18:xx): the (C) chain construction.
+The (C) static API is in `CTree`; this section builds the mixed chain
+from `cTripleInitial` to a complete state, round by round.
+
+Round structure (see `c_tree_design_20261207.py`, S1 pairing, `T = 681`):
+rounds 1–2 are all-focus (three focus steps each), rounds 10, 42, 170
+are balanced (two focus steps, one leaf step), every other round is a
+leaf round (three leaf steps). The global step index of tree `k`'s
+step in round `r` is `3 * (r - 1) + k`; a leaf step's value is
+`1 + (global index)`, so from the first leaf step on the shared bound
+after global step `i` is exactly `i + 1` — bound evolution as pure
+arithmetic, once the steps are built. Room at a focus step of global
+index `i` creating a node with `C` children is the exact inequality
+`i + 1 < C`; freshness at a leaf step is `i < 1 + i`, automatic.
+
+This section starts with the first two rounds, verified directly
+("首两轮直接验"): the (C) initial-state API, the (C) focus-step
+lemma (mirror of `stepFocusTableAt_of_schedTreeVar`), and the first
+balanced round (bound `0 → 1 → 2 → 3`, tree 0 designated `[0, 0]`).
+The step/round index API (`CStep`, `cSteps`, round-kind classification,
+room/freshness arithmetic) follows in the same section. -/
+
+/-- The initial three-tree state over the (C) triple satisfies the
+three-tree invariants. -/
+theorem cTripleInitial_threeInv {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    (cTripleInitial fund hfund).ThreeInv :=
+  ThreeIterState.initial_threeInv (cTree 0) (cTree 1) (cTree 2)
+    fund hfund
+    (cTree_memW (by decide)) (cTree_memW (by decide)) (cTree_memW (by decide))
+    (cTab 0) (cTab 1) (cTab 2)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+    (fun q nq hat h0 => cTab_spec (by decide) hfund hat h0)
+
+/-- Every tree of the (C) initial state has only the root created. -/
+theorem cTripleInitial_trees_created {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).build.created = {[]} := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Every tree of the (C) initial state has next slot `0` at the
+root. -/
+theorem cTripleInitial_trees_nextSlot {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).build.nextSlot [] = 0 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    · show Nat.find (exists_missing_slot
+        ((cTripleInitial fund hfund).trees _).build []) = 0
+      rw [Nat.find_eq_iff]
+      constructor
+      · show [0] ∉ ({[]} : Finset (List ℕ))
+        decide
+      · intro m hm
+        omega
+
+/-- Every tree of the (C) initial state has quota `1` at the root
+(the root has one child). -/
+theorem cTripleInitial_trees_quota {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).build.quota [] = 1 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- The table datum at `[0]` of any tree of the (C) initial state is
+that tree's (C) datum. -/
+theorem cTripleInitial_trees_tab_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).tab [0] = some (cTripleDatum t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact cTab_zero 0
+  · exact cTab_zero 1
+  · exact cTab_zero 2
+
+/-- The node at `[0]` of any tree of the (C) initial state is its
+level-two node. -/
+theorem cTripleInitial_trees_atPath_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).region.tree.atPath [0] =
+      some (cTripleNode t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> exact cTree_atPath_zero _
+
+/-- Every tree of the (C) initial state has bound `0`. -/
+theorem cTripleInitial_trees_bound {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).strong.bound = 0 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Every tree of the (C) initial state carries the shared
+fundamental sequence. -/
+theorem cTripleInitial_trees_fund {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((cTripleInitial fund hfund).trees t).fund = fund := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- The (C) initial state is unfinished: tree `0` still carries the
+obligation `(3, 1)`. -/
+theorem cTripleInitial_unfinished {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ¬ (cTripleInitial fund hfund).Complete := by
+  intro hcomp
+  have hunf : PlayState.Unfinished
+      (((cTripleInitial fund hfund).trees 0).play) := by
+    refine ⟨(3, 1), ?_, by decide⟩
+    show (3, (1 : ℕ)) ∈ ({(3, 1)} : Multiset (Ordinal.{0} × ℕ))
+    exact Multiset.mem_singleton_self _
+  exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+
+/-- The node at `[0, 0]` of tree `0` is its first level-one node,
+carrying the seven leaf values `7, 10, 13, 16, 19, 22, 25`. -/
+theorem cTree_zero_atPath_pair :
+    (cTree 0).atPath [0, 0] = some (levelOne [7, 10, 13, 16, 19, 22, 25]) := by
+  have hj : (0 : ℕ) < (cLeafLists 0).length := by
+    rw [cLeafLists_length, cVec_length (by decide : (0 : ℕ) < 3)]
+    decide
+  rw [cTree_atPath_pair 0 hj]
+  rfl
+
+/-- The σ-generation table with the combined (C) table generates, at a
+tree's designated position, the σ-generated datum from that tree's own
+(C) datum. -/
+theorem SigmaGenTable.genData_cTripleTab {T : SigmaGenTable}
+    (hT : T.tab = cTripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 0] =
+      some (sigmaGenData T.σ G t (cTripleDatum t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact cTripleTab_zero t
+
+/-- A table focus step at a (C) tree's designated node, for any
+bound-respecting σ, from any invariant state whose tree `t` still
+sits at its (C) initial position with room: the σ-generated datum
+has bounds `0, 0` (bound-respecting against the (C) datum's `gSucc`
+flags), so the successor realisation applies; the realising step is
+then re-pointed at the tree's own table datum — legal and exact,
+since the two data agree on the bounds — and the two single-tree
+steps coincide, because `IterState.step` only reads a datum's label
+and focus position. The step's common maximum is the terminal index
+`t + 1` of the designated node. Mirror of
+`stepFocusTableAt_of_schedTreeVar`, with the (C) node/datum/table. -/
+theorem stepFocusTableAt_of_cTree
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = cTripleTab)
+    (hσ : T.σ.BoundRespecting)
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[]})
+    (hns : (G.trees t).build.nextSlot [] = 0)
+    (hquota : 0 < (G.trees t).build.quota [])
+    (hdes : (G.trees t).build.IsDesignated [0])
+    (htab : (G.trees t).tab [0] = some (cTripleDatum t))
+    (hat : (G.trees t).region.tree.atPath [0] = some (cTripleNode t))
+    (hroom : (G.trees t).strong.bound + 1 < t.val + 2)
+    (hfundt : (G.trees t).fund = fund) :
+    ∃ (Tp : FocusStep) (hT : Tp.IsLegal G.bound) (Xi Xj : Finset ℕ),
+      Tp.label.commonMax = t.val + 1 ∧
+      ThreeIterState.StepFocusTableAt T G
+        (G.stepFocus t [] (sigmaGenData T.σ G t (cTripleDatum t)) Tp
+          (cTripleNode t) Xi Xj hG hT) t := by
+  have hF₂bA : (cTripleDatum t).boundA = 0 := schedDatum_boundA _ _ _ _
+  have hF₂bB : (cTripleDatum t).boundB = 0 := schedDatum_boundB _ _ _ _
+  have hF₂legal : (cTripleDatum t).Legal := schedDatum_legal _ _ _ _
+  have hF₂pos : (cTripleDatum t).pos.1 = cTripleNode t :=
+    schedDatum_pos _ _ _ _
+  have hnqlab : (cTripleNode t).label = 2 := label_levelTwo _
+  have hnq0 : (cTripleNode t).label ≠ 0 := by
+    rw [hnqlab]
+    exact two_ne_zero
+  have hchild : (cTripleNode t).children.length = t.val + 2 := by
+    show (levelTwo (cLeafLists t.val)).children.length = t.val + 2
+    rw [children_length_levelTwo, cLeafLists_length, cVec_length t.isLt]
+  set F := sigmaGenData T.σ G t (cTripleDatum t) with hFdef
+  have hgen : T.genData G t [t.val, 0] = some F := by
+    rw [hFdef]
+    exact SigmaGenTable.genData_of_tab (by rw [hTtab]; exact cTripleTab_zero t)
+  have hFlegal : F.Legal := by
+    rw [hFdef]
+    exact sigmaGenData_legal_of_forced_empty T.σ G t _ rfl rfl
+  have hFbA : F.boundA = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundA_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFbB : F.boundB = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundB_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFpos : F.pos.1 = cTripleNode t := by
+    rw [hFdef, sigmaGenData_pos]
+    exact hF₂pos
+  have hFlab : F.label = (cTripleDatum t).label :=
+    sigmaGenData_label _ _ _ _
+  have h21 : (cTripleNode t).label = (1 : Ordinal.{0}) + 1 := by
+    rw [hnqlab]
+    norm_cast
+  have hmemW : MemW fund ((1 : Ordinal.{0}) + 1) (cTripleNode t) := by
+    have h := memW_atPath (G.trees t).htree hat
+    rw [h21, hfundt] at h
+    exact h
+  have hroomF : (G.trees t).strong.bound + F.boundA + F.boundB + 1 <
+      (cTripleNode t).children.length := by
+    rw [hFbA, hFbB, hchild]
+    omega
+  obtain ⟨Xi, Xj, Tp, hTpdata, hTpLegal, hTpExact, hTpMax, hTpDi, hTpDj⟩ :=
+    exists_succStep_realizing hmemW F hFlegal (G.trees t).strong.bound hroomF
+  have hT : Tp.IsLegal G.bound := by
+    rw [← ThreeIterState.bound_eq G t]
+    exact hTpLegal
+  set Tp₂ := { Tp with data := cTripleDatum t } with hTp₂def
+  have hTp₂data : Tp₂.data = cTripleDatum t := rfl
+  have hTp₂lab : Tp₂.label = Tp.label := rfl
+  have hcardA : F.cardA = (cTripleDatum t).cardA := by
+    rw [← FocusData.boundA_add_one, ← FocusData.boundA_add_one, hFbA, hF₂bA]
+  have hcardB : F.cardB = (cTripleDatum t).cardB := by
+    rw [← FocusData.boundB_add_one, ← FocusData.boundB_add_one, hFbB, hF₂bB]
+  have hF₂Fi : (cTripleDatum t).Fi = ∅ := rfl
+  have hF₂Fj : (cTripleDatum t).Fj = ∅ := rfl
+  have hTp₂legal : Tp₂.IsLegal (G.trees t).strong.bound := by
+    obtain ⟨hcI, hcJ, hmax, hfI, hfJ, hsep, hφi, hφim, hφj, hφjm⟩ := hTpLegal
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hTp₂lab, hTp₂data, hcI, hTpdata]
+      exact hcardA
+    · rw [hTp₂lab, hTp₂data, hcJ, hTpdata]
+      exact hcardB
+    · rw [hTp₂lab]
+      exact hmax
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+    · rw [hTp₂lab]
+      exact hsep
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fj] at hx
+      simp at hx
+  have hTp₂exact : Tp₂.Exact (G.trees t).strong.bound := by
+    obtain ⟨hφi, hφj, hfI, hfJ⟩ := hTpExact
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+  have hΔi : (↑Tp₂.label.Δi : Set ℕ) =
+      deltaLabel (G.trees t).fund Xi (cTripleNode t) := by
+    rw [hTp₂lab, hTpDi]
+    exact (deltaLabel_of_label_succ h21).symm
+  have hΔj : (↑Tp₂.label.Δj : Set ℕ) =
+      deltaLabel (G.trees t).fund Xj (cTripleNode t) := by
+    rw [hTp₂lab, hTpDj]
+    exact (deltaLabel_of_label_succ h21).symm
+  have hpos : Tp.data.pos.1 = Tp₂.data.pos.1 := by
+    rw [hTpdata, hTp₂data, hFpos, hF₂pos]
+  have hTplab : Tp.label = Tp₂.label := hTp₂lab.symm
+  have hstep_eq : (G.trees t).step [] F Tp (cTripleNode t) Xi Xj =
+      (G.trees t).step [] (cTripleDatum t) Tp₂ (cTripleNode t) Xi Xj := by
+    simp only [IterState.step, StrongPlay.extend, hpos, hTplab, hFlab]
+  have hTpMax' : Tp.label.commonMax = t.val + 1 := by
+    rw [hTpMax, hchild]
+    omega
+  refine ⟨Tp, hT, Xi, Xj, hTpMax', ?_⟩
+  refine ⟨[], [t.val, 0], F, Tp, cTripleNode t, Xi, Xj, hG, hT, hgen,
+    hTpdata, ?_, rfl⟩
+  refine ⟨[], cTripleDatum t, Tp₂, cTripleNode t, Xi, Xj,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hcreated]
+    exact Finset.mem_singleton_self []
+  · exact hquota
+  · rw [hns, List.nil_append]
+    exact hdes
+  · rw [hns, List.nil_append]
+    exact htab
+  · exact hF₂legal
+  · rw [hns, List.nil_append]
+    exact hat
+  · exact hnq0
+  · exact hF₂pos
+  · exact hTp₂data
+  · exact hTp₂legal
+  · exact hTp₂exact
+  · exact hΔi
+  · exact hΔj
+  · exact hstep_eq
+
+/-- The first balanced round at the (C) initial state, for any
+bound-respecting σ with the σ-matched table: three focus steps in
+increasing tree order `0, 1, 2`, so the shared bound grows
+`0 → 1 → 2 → 3` and room holds at each step (`bound + 1 < t + 2`).
+Tree `0` ends designated at `[0, 0]`, whose node is the first
+level-one node `[7, 10, 13, 16, 19, 22, 25]`; the state is unfinished.
+Mirror of `balancedRound_of_boundRespecting_initial_data`, with the
+(C) node/datum/table. This is round 1 of the (C) chain, verified
+directly — the first half of "首两轮直接验". -/
+theorem cBalancedRound_one
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = cTripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (cTripleInitial fund hfund) G' ∧
+      G'.bound = 3 ∧
+      (G'.trees 0).build.IsDesignated [0, 0] ∧
+      (G'.trees 0).region.tree.atPath [0, 0] =
+        some (levelOne [7, 10, 13, 16, 19, 22, 25]) ∧
+      ¬ G'.Complete := by
+  have hG₀ : (cTripleInitial fund hfund).ThreeInv :=
+    cTripleInitial_threeInv hfund
+  have hb₀ : (cTripleInitial fund hfund).bound = 0 :=
+    cTripleInitial_trees_bound hfund 0
+  obtain ⟨Tp₀, hT₀, Xi₀, Xj₀, hmax₀, hstep₀⟩ :=
+    stepFocusTableAt_of_cTree hfund hTtab hσ hG₀ 0
+      (cTripleInitial_trees_created hfund 0)
+      (cTripleInitial_trees_nextSlot hfund 0)
+      (by have hq := cTripleInitial_trees_quota hfund 0; omega)
+      (BuildState.isDesignated_zero_of_initial
+        (cTripleInitial_trees_created hfund 0)
+        (cTripleInitial_trees_nextSlot hfund 0)
+        (by have hq := cTripleInitial_trees_quota hfund 0; omega))
+      (cTripleInitial_trees_tab_zero hfund 0)
+      (cTripleInitial_trees_atPath_zero hfund 0)
+      (by rw [cTripleInitial_trees_bound hfund 0]; decide)
+      (cTripleInitial_trees_fund hfund 0)
+  set G₁ := (cTripleInitial fund hfund).stepFocus 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ with hG₁def
+  have hG₁ : G₁.ThreeInv := ThreeIterState.stepFocusTableAt_threeInv hstep₀
+  have hb₁ : G₁.bound = 1 := by
+    have h := ThreeIterState.stepFocus_bound (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀
+    rw [hb₀, hmax₀] at h
+    exact h
+  have hb1 : (G₁.trees 1).build = ((cTripleInitial fund hfund).trees 1).build := by
+    rw [hG₁def]
+    exact ThreeIterState.stepFocus_build_of_ne (by decide : (1 : Fin 3) ≠ 0)
+  have ht1 : (G₁.trees 1).tab = ((cTripleInitial fund hfund).trees 1).tab := by
+    rw [hG₁def]
+    exact ThreeIterState.stepFocus_tab_of_ne (by decide : (1 : Fin 3) ≠ 0)
+  have hcreated₁ : (G₁.trees 1).build.created = {[]} := by
+    rw [hb1]
+    exact cTripleInitial_trees_created hfund 1
+  have hns₁ : (G₁.trees 1).build.nextSlot [] = 0 := by
+    rw [hb1]
+    exact cTripleInitial_trees_nextSlot hfund 1
+  have hquota₁ : 0 < (G₁.trees 1).build.quota [] := by
+    rw [hb1]
+    have hq := cTripleInitial_trees_quota hfund 1
+    omega
+  have hdes₁ : (G₁.trees 1).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial hcreated₁ hns₁ hquota₁
+  have htab₁ : (G₁.trees 1).tab [0] = some (cTripleDatum 1) := by
+    rw [ht1]
+    exact cTripleInitial_trees_tab_zero hfund 1
+  have hat₁ : (G₁.trees 1).region.tree.atPath [0] = some (cTripleNode 1) := by
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 1]
+    exact cTripleInitial_trees_atPath_zero hfund 1
+  have hroom₁ : (G₁.trees 1).strong.bound + 1 < (1 : Fin 3).val + 2 := by
+    have hbb : (G₁.trees 1).strong.bound = G₁.bound := ThreeIterState.bound_eq G₁ 1
+    rw [hbb, hb₁]
+    decide
+  have hf1 : (G₁.trees 1).fund = fund := by
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_fund (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 1]
+    exact cTripleInitial_trees_fund hfund 1
+  obtain ⟨Tp₁, hT₁, Xi₁, Xj₁, hmax₁, hstep₁⟩ :=
+    stepFocusTableAt_of_cTree hfund hTtab hσ hG₁ 1
+      hcreated₁ hns₁ hquota₁ hdes₁ htab₁ hat₁ hroom₁ hf1
+  set G₂ := G₁.stepFocus 1 []
+      (sigmaGenData T.σ G₁ 1 (cTripleDatum 1)) Tp₁
+      (cTripleNode 1) Xi₁ Xj₁ hG₁ hT₁ with hG₂def
+  have hG₂ : G₂.ThreeInv := ThreeIterState.stepFocusTableAt_threeInv hstep₁
+  have hb₂ : G₂.bound = 2 := by
+    have h := ThreeIterState.stepFocus_bound G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (cTripleDatum 1)) Tp₁
+      (cTripleNode 1) Xi₁ Xj₁ hG₁ hT₁
+    rw [hb₁, hmax₁] at h
+    exact h
+  have hb2 : (G₂.trees 2).build = (G₁.trees 2).build := by
+    rw [hG₂def]
+    exact ThreeIterState.stepFocus_build_of_ne (by decide : (2 : Fin 3) ≠ 1)
+  have ht2 : (G₂.trees 2).tab = (G₁.trees 2).tab := by
+    rw [hG₂def]
+    exact ThreeIterState.stepFocus_tab_of_ne (by decide : (2 : Fin 3) ≠ 1)
+  have hcreated₂ : (G₂.trees 2).build.created = {[]} := by
+    rw [hb2, hG₁def]
+    exact cTripleInitial_trees_created hfund 2
+  have hns₂ : (G₂.trees 2).build.nextSlot [] = 0 := by
+    rw [hb2, hG₁def]
+    exact cTripleInitial_trees_nextSlot hfund 2
+  have hquota₂ : 0 < (G₂.trees 2).build.quota [] := by
+    rw [hb2, hG₁def]
+    show (0 : ℕ) < ((cTripleInitial fund hfund).trees 2).build.quota []
+    have hq := cTripleInitial_trees_quota hfund 2
+    omega
+  have hdes₂ : (G₂.trees 2).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial hcreated₂ hns₂ hquota₂
+  have htab₂ : (G₂.trees 2).tab [0] = some (cTripleDatum 2) := by
+    rw [ht2, hG₁def]
+    exact cTripleInitial_trees_tab_zero hfund 2
+  have hat₂ : (G₂.trees 2).region.tree.atPath [0] = some (cTripleNode 2) := by
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_region_tree G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (cTripleDatum 1)) Tp₁
+      (cTripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 2]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 2]
+    exact cTripleInitial_trees_atPath_zero hfund 2
+  have hroom₂ : (G₂.trees 2).strong.bound + 1 < (2 : Fin 3).val + 2 := by
+    have hbb : (G₂.trees 2).strong.bound = G₂.bound := ThreeIterState.bound_eq G₂ 2
+    rw [hbb, hb₂]
+    decide
+  have hf2 : (G₂.trees 2).fund = fund := by
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_fund G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (cTripleDatum 1)) Tp₁
+      (cTripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 2]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_fund (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 2]
+    exact cTripleInitial_trees_fund hfund 2
+  obtain ⟨Tp₂, hT₂, Xi₂, Xj₂, hmax₂, hstep₂⟩ :=
+    stepFocusTableAt_of_cTree hfund hTtab hσ hG₂ 2
+      hcreated₂ hns₂ hquota₂ hdes₂ htab₂ hat₂ hroom₂ hf2
+  set G₃ := G₂.stepFocus 2 []
+      (sigmaGenData T.σ G₂ 2 (cTripleDatum 2)) Tp₂
+      (cTripleNode 2) Xi₂ Xj₂ hG₂ hT₂ with hG₃def
+  have hb₃ : G₃.bound = 3 := by
+    have h := ThreeIterState.stepFocus_bound G₂ 2 []
+        (sigmaGenData T.σ G₂ 2 (cTripleDatum 2)) Tp₂
+        (cTripleNode 2) Xi₂ Xj₂ hG₂ hT₂
+    rw [hb₂, hmax₂] at h
+    exact h
+  have hchild0 : (cTripleNode 0).children.length = 2 := by
+    show (levelTwo (cLeafLists 0)).children.length = 2
+    rw [children_length_levelTwo, cLeafLists_length, cVec_length (by decide : (0 : ℕ) < 3)]
+  have hbuild₃ : (G₃.trees 0).build =
+      ((cTripleInitial fund hfund).trees 0).build.create [] [0] 2 := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_build_of_eq, IterState.step_build,
+      cTripleInitial_trees_nextSlot hfund 0, List.nil_append, hchild0]
+  have hdes₃ : (G₃.trees 0).build.IsDesignated [0, 0] := by
+    rw [hbuild₃]
+    exact BuildState.isDesignated_zero_zero_of_initial
+      (cTripleInitial_trees_created hfund 0)
+      (cTripleInitial_trees_nextSlot hfund 0)
+      (cTripleInitial_trees_quota hfund 0)
+  have hat₃ : (G₃.trees 0).region.tree.atPath [0, 0] =
+      some (levelOne [7, 10, 13, 16, 19, 22, 25]) := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_region_tree G₂ 2 []
+      (sigmaGenData T.σ G₂ 2 (cTripleDatum 2)) Tp₂
+      (cTripleNode 2) Xi₂ Xj₂ hG₂ hT₂ 0]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_region_tree G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (cTripleDatum 1)) Tp₁
+      (cTripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 0]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (cTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (cTripleInitial fund hfund) 0 (cTripleDatum 0)) Tp₀
+      (cTripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 0]
+    exact cTree_zero_atPath_pair
+  have hent0 : ((cTripleInitial fund hfund).trees 0).play.entries = [(3, 1)] := rfl
+  have hlab0 : ((cTripleInitial fund hfund).trees 0).region.labelAt [] = 3 := by
+    rw [Region.labelAt_of_atPath (WTree.atPath_nil _)]
+    exact label_levelThree _
+  have hFlab0 : (sigmaGenData T.σ (cTripleInitial fund hfund) 0
+      (cTripleDatum 0)).label = 2 := by
+    rw [sigmaGenData_label]
+    rfl
+  have hentries₃ : (G₃.trees 0).play.entries = [(2, 2)] := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_play_entries_of_eq]
+    show ledgerStep ((cTripleInitial fund hfund).trees 0).play.entries
+        (((cTripleInitial fund hfund).trees 0).region.labelAt [])
+        (((cTripleInitial fund hfund).trees 0).build.quota [] - 1)
+        (cTripleNode 0).children.length
+        ((sigmaGenData T.σ (cTripleInitial fund hfund) 0
+          (cTripleDatum 0)).label : Ordinal) = [(2, 2)]
+    rw [hent0, hlab0, cTripleInitial_trees_quota hfund 0, hchild0, hFlab0]
+    simp [ledgerStep]
+  have hunf₃ : ¬ G₃.Complete := by
+    intro hcomp
+    have hunf : (G₃.trees 0).play.Unfinished :=
+      ⟨(2, 2), by rw [hentries₃]; exact List.mem_singleton_self _, by decide⟩
+    exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+  exact ⟨T, G₃,
+    ⟨0, 1, 2, T, T, G₁, G₂, by decide, by decide, by decide,
+      Or.inl ⟨rfl, hstep₀⟩, ⟨rfl, hstep₁⟩, ⟨rfl, hstep₂⟩⟩,
+    hb₃, hdes₃, hat₃, hunf₃⟩
+
+/-- A (C) step of one tree: a focus step creating the node at `pos`
+with `children` children, or a leaf step creating the terminal node
+at `pos` with value `v`. -/
+inductive CStep where
+  | focus (pos : List ℕ) (children : ℕ)
+  | leaf (pos : List ℕ) (value : ℕ)
+deriving DecidableEq, Repr
+
+/-- The (C) step list of one tree's groups, group by group: group `j`
+contributes its `L` leaf steps (values from the closed form, threaded
+`D`/`j` as in `cLeafListsGo`), then — unless it is the last group —
+the focus step creating `[0, j+1]` with the next group's count as its
+child count. -/
+def cStepsGo (k : ℕ) (D : ℕ) (j : ℕ) : List ℕ → List CStep
+  | [] => []
+  | [L] => (List.range L).map (fun i => CStep.leaf [0, j, i]
+      (7 + 3 * D + 3 * j + 3 * i + k))
+  | L :: L' :: Ls =>
+    ((List.range L).map (fun i => CStep.leaf [0, j, i]
+      (7 + 3 * D + 3 * j + 3 * i + k))) ++
+      CStep.focus [0, j + 1] L' ::
+      cStepsGo k (D + L) (j + 1) (L' :: Ls)
+
+/-- The (C) step list of tree `k`: the two initial focus steps
+creating `[0]` (with `k + 2` children) and `[0, 0]` (with the first
+group's count as children), then the group steps. -/
+def cSteps (k : ℕ) : List CStep :=
+  match cVec k with
+  | [] => []
+  | L :: Ls => CStep.focus [0] ((L :: Ls).length) :: CStep.focus [0, 0] L ::
+      cStepsGo k 0 0 (L :: Ls)
+
+/-- The (C) step list is the two initial focus steps followed by the
+group steps. -/
+theorem cSteps_cons (k : ℕ) (hk : k < 3) :
+    cSteps k = CStep.focus [0] (k + 2) ::
+      CStep.focus [0, 0] ((cVec k)[0]'(by rw [cVec_length hk]; omega)) ::
+      cStepsGo k 0 0 (cVec k) := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> rfl
+
+/-- The (C) group steps are as long as the leaf counts sum to, plus
+one boundary focus step per group but the last. -/
+theorem cStepsGo_length (k D j : ℕ) (Ls : List ℕ) :
+    (cStepsGo k D j Ls).length = Ls.sum + (Ls.length - 1) := by
+  induction Ls generalizing D j with
+  | nil => rfl
+  | cons L Ls ih =>
+    cases Ls with
+    | nil =>
+      show ((List.range L).map (fun i => CStep.leaf [0, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))).length =
+        [L].sum + ([L].length - 1)
+      rw [List.length_map, List.length_range]
+      simp
+    | cons L' Ls' =>
+      have hlen' : 0 < (L' :: Ls').length := by simp
+      have hih := ih (D + L) (j + 1)
+      show (((List.range L).map (fun i => CStep.leaf [0, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))) ++
+          CStep.focus [0, j + 1] L' ::
+            cStepsGo k (D + L) (j + 1) (L' :: Ls')).length =
+        (L :: L' :: Ls').sum + ((L :: L' :: Ls').length - 1)
+      rw [List.length_append, List.length_map, List.length_range,
+        List.length_cons, hih]
+      simp only [List.sum_cons, List.length_cons]
+      omega
+
+/-- Every (C) tree takes exactly `681` steps. -/
+theorem cSteps_length (k : ℕ) (hk : k < 3) : (cSteps k).length = 681 := by
+  rw [cSteps_cons k hk]
+  simp only [List.length_cons, cStepsGo_length]
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> simp [cVec, cVec_length]
+
+/-- Every step of a (C) group list is either a leaf step — whose value
+is the closed form in the step's *absolute* index `D + j + t` — or a
+boundary focus step creating `[0, j']`, at the index forced by the
+partial sums. Proved by induction on the group list, generalizing
+the accumulators and the index. -/
+theorem cStepsGo_step? (k D j : ℕ) (Ls : List ℕ) (t : ℕ)
+    (ht : (cStepsGo k D j Ls)[t]? ≠ none) :
+    (∃ j' i, (cStepsGo k D j Ls)[t]? =
+        some (CStep.leaf [0, j', i] (7 + 3 * (D + j + t) + k))) ∨
+    (∃ j' C, j < j' ∧ j' - j < Ls.length ∧
+        (cStepsGo k D j Ls)[t]? = some (CStep.focus [0, j'] C) ∧
+        t = (Ls.take (j' - j)).sum + (j' - 1 - j)) := by
+  induction Ls generalizing D j t with
+  | nil => simp [cStepsGo] at ht
+  | cons L Ls ih =>
+    cases Ls with
+    | nil =>
+      have htL : t < L := by
+        by_contra hcon
+        have hle : L ≤ t := by omega
+        have hlen : (cStepsGo k D j [L]).length = L := by
+          rw [cStepsGo_length]
+          simp
+        have hnone : (cStepsGo k D j [L])[t]? = none := by
+          rw [List.getElem?_eq_none_iff, hlen]
+          exact hle
+        exact ht hnone
+      left
+      refine ⟨j, t, ?_⟩
+      show ((List.range L).map (fun i => CStep.leaf [0, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k)))[t]? =
+        some (CStep.leaf [0, j, t] (7 + 3 * (D + j + t) + k))
+      rw [List.getElem?_map, List.getElem?_range htL, Option.map_some]
+      have hval : 7 + 3 * D + 3 * j + 3 * t + k = 7 + 3 * (D + j + t) + k := by
+        omega
+      rw [hval]
+    | cons L' Ls' =>
+      have hunfold : cStepsGo k D j (L :: L' :: Ls') =
+          ((List.range L).map (fun i => CStep.leaf [0, j, i]
+            (7 + 3 * D + 3 * j + 3 * i + k))) ++
+            CStep.focus [0, j + 1] L' ::
+              cStepsGo k (D + L) (j + 1) (L' :: Ls') := rfl
+      have hmaplen : ((List.range L).map (fun i => CStep.leaf [0, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))).length = L := by
+        rw [List.length_map, List.length_range]
+      rw [hunfold, List.getElem?_append, hmaplen] at ht ⊢
+      by_cases htL : t < L
+      · rw [if_pos htL] at ht ⊢
+        left
+        refine ⟨j, t, ?_⟩
+        rw [List.getElem?_map, List.getElem?_range htL, Option.map_some]
+        have hval : 7 + 3 * D + 3 * j + 3 * t + k = 7 + 3 * (D + j + t) + k := by
+          omega
+        rw [hval]
+      · rw [if_neg htL] at ht ⊢
+        rw [List.getElem?_cons] at ht ⊢
+        by_cases htE : t - L = 0
+        · right
+          refine ⟨j + 1, L', by omega, ?_, ?_, ?_⟩
+          · have hpos : 0 < (L' :: Ls').length := by simp
+            have hlen : (L :: L' :: Ls').length = (L' :: Ls').length + 1 := rfl
+            omega
+          · rw [if_pos htE]
+          · have h2 : j + 1 - 1 - j = 0 := by omega
+            have h3 : j + 1 - j = 1 := by omega
+            have htake : ((L :: L' :: Ls').take 1).sum = L := by simp
+            rw [h2, h3, htake]
+            omega
+        · rw [if_neg htE] at ht ⊢
+          have ht' : (cStepsGo k (D + L) (j + 1) (L' :: Ls'))[t - (L + 1)]? ≠
+              none := by
+            have h1 : t - L - 1 = t - (L + 1) := by omega
+            rw [h1] at ht
+            exact ht
+          obtain hleaf | hfocus := ih (D + L) (j + 1) (t - (L + 1)) ht'
+          · obtain ⟨j', i, hi⟩ := hleaf
+            left
+            refine ⟨j', i, ?_⟩
+            have h1 : t - L - 1 = t - (L + 1) := by omega
+            rw [h1, hi]
+            have hval : 7 + 3 * ((D + L) + (j + 1) + (t - (L + 1))) + k =
+                7 + 3 * (D + j + t) + k := by omega
+            rw [hval]
+          · obtain ⟨j', C, hj'1, hj'2, hi, heq⟩ := hfocus
+            right
+            refine ⟨j', C, by omega, ?_, ?_, ?_⟩
+            · have hlen : (L :: L' :: Ls').length = (L' :: Ls').length + 1 := rfl
+              omega
+            · have h1 : t - L - 1 = t - (L + 1) := by omega
+              rw [h1, hi]
+            · have htake : (L :: L' :: Ls').take (j' - j) =
+                  L :: (L' :: Ls').take (j' - (j + 1)) := by
+                have h1 : j' - j = (j' - (j + 1)) + 1 := by omega
+                rw [h1, List.take_succ_cons]
+              rw [htake]
+              simp only [List.sum_cons]
+              omega
+
+/-- Skipping the two initial focus steps: the `s + 2`-th step of a
+tree is the `s`-th group step. -/
+theorem cSteps_getElem?_succ_succ (k : ℕ) (hk : k < 3) (s : ℕ) :
+    (cSteps k)[s + 2]? = (cStepsGo k 0 0 (cVec k))[s]? := by
+  rw [cSteps_cons k hk]
+  show (CStep.focus [0] (k + 2) :: CStep.focus [0, 0] _ ::
+      cStepsGo k 0 0 (cVec k))[s + 1 + 1]? = _
+  rw [List.getElem?_cons_succ, List.getElem?_cons_succ]
+
+/-- The first two steps of a (C) tree are the focus steps creating
+`[0]` and `[0, 0]`. -/
+theorem cSteps_head (k : ℕ) (hk : k < 3) :
+    (cSteps k)[0]? = some (CStep.focus [0] (k + 2)) ∧
+    (cSteps k)[1]? = some (CStep.focus [0, 0]
+      ((cVec k)[0]'(by rw [cVec_length hk]; omega))) := by
+  constructor
+  · rw [cSteps_cons k hk]
+    exact List.getElem?_cons_zero
+  · rw [cSteps_cons k hk, List.getElem?_cons_succ, List.getElem?_cons_zero]
+
+/-- Every step of a (C) tree is either a leaf step — whose value is
+`3 * s + 1 + k`, i.e. one plus the global step index — or one of the
+two initial focus steps, or a boundary focus step at the index forced
+by the partial sums. -/
+theorem cSteps_step? (k : ℕ) (hk : k < 3) (s : ℕ)
+    (hs : (cSteps k)[s]? ≠ none) :
+    (∃ j i, (cSteps k)[s]? = some (CStep.leaf [0, j, i] (3 * s + 1 + k))) ∨
+    (s = 0 ∧ (cSteps k)[s]? = some (CStep.focus [0] (k + 2))) ∨
+    (s = 1 ∧ ∃ L, (cSteps k)[s]? = some (CStep.focus [0, 0] L)) ∨
+    (∃ j' C, 1 ≤ j' ∧ j' < (cVec k).length ∧
+        (cSteps k)[s]? = some (CStep.focus [0, j'] C) ∧
+        s = ((cVec k).take j').sum + j' + 1) := by
+  cases s with
+  | zero =>
+    exact Or.inr (Or.inl ⟨rfl, (cSteps_head k hk).1⟩)
+  | succ s' =>
+    cases s' with
+    | zero =>
+      exact Or.inr (Or.inr (Or.inl
+        ⟨rfl, (cVec k)[0]'(by rw [cVec_length hk]; omega),
+          (cSteps_head k hk).2⟩))
+    | succ s'' =>
+      have hs' : (cStepsGo k 0 0 (cVec k))[s'']? ≠ none := by
+        rw [← cSteps_getElem?_succ_succ k hk s'']
+        exact hs
+      obtain hleaf | hfocus := cStepsGo_step? k 0 0 (cVec k) s'' hs'
+      · obtain ⟨j', i, hi⟩ := hleaf
+        left
+        refine ⟨j', i, ?_⟩
+        rw [cSteps_getElem?_succ_succ k hk s'', hi]
+        have hval : 7 + 3 * (0 + 0 + s'') + k = 3 * (s'' + 2) + 1 + k := by omega
+        rw [hval]
+      · obtain ⟨j', C, hj'1, hj'2, hi, heq⟩ := hfocus
+        right
+        right
+        right
+        refine ⟨j', C, hj'1, hj'2, ?_, ?_⟩
+        · rw [cSteps_getElem?_succ_succ k hk s'', hi]
+        · have h1 : s'' = ((cVec k).take (j' - 0)).sum + (j' - 1 - 0) := heq
+          simp only [Nat.sub_zero] at h1
+          omega
+
+/-- The boundary step indices (0-based) of the (C) trees: the focus
+steps after the first two, one per interior group boundary. -/
+def cBoundarySteps : ℕ → List ℕ
+  | 0 => [9]
+  | 1 => [41, 169]
+  | 2 => [9, 41, 169]
+  | _ => []
+
+/-- A step of a (C) tree is a focus step exactly at the two initial
+indices and the boundary indices. -/
+theorem cSteps_isFocus_iff (k : ℕ) (hk : k < 3) (s : ℕ) (hs : s < 681) :
+    (∃ pos C, (cSteps k)[s]? = some (CStep.focus pos C)) ↔
+      s = 0 ∨ s = 1 ∨ s ∈ cBoundarySteps k := by
+  constructor
+  · rintro ⟨pos, C, hC⟩
+    have hsne : (cSteps k)[s]? ≠ none := by rw [hC]; simp
+    obtain hleaf | h0 | h1 | hbound := cSteps_step? k hk s hsne
+    · obtain ⟨j, i, hi⟩ := hleaf
+      rw [hi] at hC
+      simp at hC
+    · exact Or.inl h0.1
+    · exact Or.inr (Or.inl h1.1)
+    · obtain ⟨j', C', hj'1, hj'2, hi, heq⟩ := hbound
+      right
+      right
+      have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+      rcases hk' with rfl | rfl | rfl
+      · have hlen : (cVec 0).length = 2 := cVec_length (by decide)
+        have hj' : j' = 1 := by omega
+        subst hj'
+        have htake : ((cVec 0).take 1).sum = 7 := by decide
+        have hs9 : s = 9 := by omega
+        show s ∈ [9]
+        rw [hs9]
+        simp
+      · have hlen : (cVec 1).length = 3 := cVec_length (by decide)
+        have hj' : j' = 1 ∨ j' = 2 := by omega
+        rcases hj' with rfl | rfl
+        · have htake : ((cVec 1).take 1).sum = 39 := by decide
+          have hs41 : s = 41 := by omega
+          show s ∈ [41, 169]
+          rw [hs41]
+          simp
+        · have htake : ((cVec 1).take 2).sum = 166 := by decide
+          have hs169 : s = 169 := by omega
+          show s ∈ [41, 169]
+          rw [hs169]
+          simp
+      · have hlen : (cVec 2).length = 4 := cVec_length (by decide)
+        have hj' : j' = 1 ∨ j' = 2 ∨ j' = 3 := by omega
+        rcases hj' with rfl | rfl | rfl
+        · have htake : ((cVec 2).take 1).sum = 7 := by decide
+          have hs9 : s = 9 := by omega
+          show s ∈ [9, 41, 169]
+          rw [hs9]
+          simp
+        · have htake : ((cVec 2).take 2).sum = 38 := by decide
+          have hs41 : s = 41 := by omega
+          show s ∈ [9, 41, 169]
+          rw [hs41]
+          simp
+        · have htake : ((cVec 2).take 3).sum = 165 := by decide
+          have hs169 : s = 169 := by omega
+          show s ∈ [9, 41, 169]
+          rw [hs169]
+          simp
+  · rintro (rfl | rfl | hmem)
+    · exact ⟨[0], k + 2, (cSteps_head k hk).1⟩
+    · exact ⟨[0, 0], (cVec k)[0]'(by rw [cVec_length hk]; omega),
+        (cSteps_head k hk).2⟩
+    · have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+      rcases hk' with rfl | rfl | rfl
+      · simp only [cBoundarySteps, List.mem_singleton] at hmem
+        subst hmem
+        exact ⟨[0, 1], 671, by decide⟩
+      · simp only [cBoundarySteps, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at hmem
+        rcases hmem with rfl | rfl
+        · exact ⟨[0, 1], 127, by decide⟩
+        · exact ⟨[0, 2], 511, by decide⟩
+      · simp only [cBoundarySteps, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at hmem
+        rcases hmem with rfl | rfl | rfl
+        · exact ⟨[0, 1], 31, by decide⟩
+        · exact ⟨[0, 2], 127, by decide⟩
+        · exact ⟨[0, 3], 511, by decide⟩
+
+/-- A leaf step's value is one plus its global step index. -/
+theorem cSteps_leaf_value (k : ℕ) (hk : k < 3) (s : ℕ) (hs : s < 681)
+    (pos : List ℕ) (v : ℕ) (h : (cSteps k)[s]? = some (CStep.leaf pos v)) :
+    v = 3 * s + 1 + k := by
+  have hsne : (cSteps k)[s]? ≠ none := by rw [h]; simp
+  obtain hleaf | h0 | h1 | hbound := cSteps_step? k hk s hsne
+  · obtain ⟨j, i, hi⟩ := hleaf
+    rw [hi] at h
+    injection (Option.some.inj h) with _ hv
+    exact hv.symm
+  · obtain ⟨rfl, h0'⟩ := h0
+    rw [h0'] at h
+    simp at h
+  · obtain ⟨rfl, L, h1'⟩ := h1
+    rw [h1'] at h
+    simp at h
+  · obtain ⟨j', C, _hj1, _hj2, hbound', _heq⟩ := hbound
+    rw [hbound'] at h
+    simp at h
+
+/-- Room at a focus step: the bound before the step is the global
+index `3 * s + k`, so room `bound + 1 < C` is the exact inequality
+`3 * s + k + 1 < C` — verified here for every focus step of the
+(C) trees, by the step's kind. -/
+theorem cStep_room (k : ℕ) (hk : k < 3) (s : ℕ) (hs : s < 681)
+    (pos : List ℕ) (C : ℕ) (h : (cSteps k)[s]? = some (CStep.focus pos C)) :
+    3 * s + k + 1 < C := by
+  have hiff := (cSteps_isFocus_iff k hk s hs).mp ⟨pos, C, h⟩
+  rcases hiff with rfl | rfl | hmem
+  · have h0 := (cSteps_head k hk).1
+    rw [h0] at h
+    injection (Option.some.inj h) with _ hC
+    omega
+  · have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · have h1 : (cSteps 0)[1]? = some (CStep.focus [0, 0] 7) := by decide
+      rw [h1] at h
+      injection (Option.some.inj h) with _ hC
+      omega
+    · have h1 : (cSteps 1)[1]? = some (CStep.focus [0, 0] 39) := by decide
+      rw [h1] at h
+      injection (Option.some.inj h) with _ hC
+      omega
+    · have h1 : (cSteps 2)[1]? = some (CStep.focus [0, 0] 7) := by decide
+      rw [h1] at h
+      injection (Option.some.inj h) with _ hC
+      omega
+  · have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · simp only [cBoundarySteps, List.mem_singleton] at hmem
+      subst hmem
+      have h9 : (cSteps 0)[9]? = some (CStep.focus [0, 1] 671) := by decide
+      rw [h9] at h
+      injection (Option.some.inj h) with _ hC
+      omega
+    · simp only [cBoundarySteps, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hmem
+      rcases hmem with rfl | rfl
+      · have h41 : (cSteps 1)[41]? = some (CStep.focus [0, 1] 127) := by decide
+        rw [h41] at h
+        injection (Option.some.inj h) with _ hC
+        omega
+      · have h169 : (cSteps 1)[169]? = some (CStep.focus [0, 2] 511) := by decide
+        rw [h169] at h
+        injection (Option.some.inj h) with _ hC
+        omega
+    · simp only [cBoundarySteps, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hmem
+      rcases hmem with rfl | rfl | rfl
+      · have h9 : (cSteps 2)[9]? = some (CStep.focus [0, 1] 31) := by decide
+        rw [h9] at h
+        injection (Option.some.inj h) with _ hC
+        omega
+      · have h41 : (cSteps 2)[41]? = some (CStep.focus [0, 2] 127) := by decide
+        rw [h41] at h
+        injection (Option.some.inj h) with _ hC
+        omega
+      · have h169 : (cSteps 2)[169]? = some (CStep.focus [0, 3] 511) := by decide
+        rw [h169] at h
+        injection (Option.some.inj h) with _ hC
+        omega
+
+/-- Freshness at a leaf step: the bound before the step is the global
+index `3 * s + k`, and the leaf value is one more — so freshness
+`bound < v` is automatic. -/
+theorem cStep_fresh (k : ℕ) (hk : k < 3) (s : ℕ) (hs : s < 681)
+    (pos : List ℕ) (v : ℕ) (h : (cSteps k)[s]? = some (CStep.leaf pos v)) :
+    3 * s + k < v := by
+  have hv := cSteps_leaf_value k hk s hs pos v h
+  omega
+
+/-- Whether tree `k` takes a focus step in round `r` (1-indexed). -/
+def cIsFocus (k r : ℕ) : Bool :=
+  decide (r = 1 ∨ r = 2 ∨ (r - 1) ∈ cBoundarySteps k)
+
+/-- The Boolean focus test agrees with the step list. -/
+theorem cIsFocus_spec (k : ℕ) (hk : k < 3) (r : ℕ) (hr : 1 ≤ r)
+    (hr681 : r ≤ 681) :
+    cIsFocus k r = true ↔
+      ∃ pos C, (cSteps k)[r - 1]? = some (CStep.focus pos C) := by
+  have hs : r - 1 < 681 := by omega
+  simp only [cIsFocus, decide_eq_true_eq]
+  constructor
+  · rintro (rfl | rfl | hmem)
+    · exact (cSteps_isFocus_iff k hk 0 (by omega)).mpr (Or.inl rfl)
+    · exact (cSteps_isFocus_iff k hk 1 (by omega)).mpr (Or.inr (Or.inl rfl))
+    · exact (cSteps_isFocus_iff k hk (r - 1) hs).mpr (Or.inr (Or.inr hmem))
+  · intro h
+    have hiff := (cSteps_isFocus_iff k hk (r - 1) hs).mp h
+    rcases hiff with h0 | h1 | hmem
+    · left
+      omega
+    · right
+      left
+      omega
+    · right
+      right
+      exact hmem
+
+/-- The kind of round `r` (1-indexed) in the (C) chain. -/
+inductive CRoundKind where
+  | allFocus
+  | balanced
+  | leaf
+deriving DecidableEq, Repr
+
+/-- Round-kind determination from the round number alone. -/
+def cRoundKind (r : ℕ) : CRoundKind :=
+  if r = 1 ∨ r = 2 then CRoundKind.allFocus
+  else if r = 10 ∨ r = 42 ∨ r = 170 then CRoundKind.balanced
+  else CRoundKind.leaf
+
+/-- The round-kind determination is exactly the three-way split on
+`{1, 2}`, `{10, 42, 170}`, and the rest. -/
+theorem cRoundKind_spec (r : ℕ) :
+    (cRoundKind r = CRoundKind.allFocus ↔ r = 1 ∨ r = 2) ∧
+    (cRoundKind r = CRoundKind.balanced ↔ r = 10 ∨ r = 42 ∨ r = 170) ∧
+    (cRoundKind r = CRoundKind.leaf ↔
+      ¬(r = 1 ∨ r = 2 ∨ r = 10 ∨ r = 42 ∨ r = 170)) := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · intro h
+    by_cases h12 : r = 1 ∨ r = 2
+    · exact h12
+    · exfalso
+      unfold cRoundKind at h
+      rw [if_neg h12] at h
+      by_cases hb : r = 10 ∨ r = 42 ∨ r = 170
+      · rw [if_pos hb] at h
+        simp at h
+      · rw [if_neg hb] at h
+        simp at h
+  · intro h
+    unfold cRoundKind
+    rw [if_pos h]
+  · intro h
+    by_cases h12 : r = 1 ∨ r = 2
+    · unfold cRoundKind at h
+      rw [if_pos h12] at h
+      simp at h
+    · unfold cRoundKind at h
+      rw [if_neg h12] at h
+      by_cases hb : r = 10 ∨ r = 42 ∨ r = 170
+      · exact hb
+      · rw [if_neg hb] at h
+        simp at h
+  · intro h
+    by_cases h12 : r = 1 ∨ r = 2
+    · rcases h12 with rfl | rfl <;> simp at h
+    · unfold cRoundKind
+      rw [if_neg h12, if_pos h]
+  · intro h
+    by_cases h12 : r = 1 ∨ r = 2
+    · unfold cRoundKind at h
+      rw [if_pos h12] at h
+      simp at h
+    · unfold cRoundKind at h
+      rw [if_neg h12] at h
+      by_cases hb : r = 10 ∨ r = 42 ∨ r = 170
+      · rw [if_pos hb] at h
+        simp at h
+      · intro hcontra
+        rcases hcontra with (rfl | rfl | rfl | rfl | rfl)
+        · exact h12 (Or.inl rfl)
+        · exact h12 (Or.inr rfl)
+        · exact hb (Or.inl rfl)
+        · exact hb (Or.inr (Or.inl rfl))
+        · exact hb (Or.inr (Or.inr rfl))
+  · intro h
+    have h12 : ¬ (r = 1 ∨ r = 2) := by
+      rintro (rfl | rfl)
+      · exact h (Or.inl rfl)
+      · exact h (Or.inr (Or.inl rfl))
+    have hb : ¬ (r = 10 ∨ r = 42 ∨ r = 170) := by
+      rintro (rfl | rfl | rfl)
+      · exact h (Or.inr (Or.inr (Or.inl rfl)))
+      · exact h (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact h (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+    unfold cRoundKind
+    rw [if_neg h12, if_neg hb]
+
+/-- The focus pattern of each round kind: all-focus rounds focus every
+tree, balanced rounds focus exactly two (the third takes the leaf
+step), leaf rounds focus none. -/
+theorem cRound_focus_pattern (r : ℕ) (hr : 1 ≤ r) (hr681 : r ≤ 681) :
+    (r = 1 ∨ r = 2 → ∀ k < 3, cIsFocus k r = true) ∧
+    (r = 10 → cIsFocus 0 r = true ∧ cIsFocus 1 r = false ∧
+      cIsFocus 2 r = true) ∧
+    (r = 42 → cIsFocus 0 r = false ∧ cIsFocus 1 r = true ∧
+      cIsFocus 2 r = true) ∧
+    (r = 170 → cIsFocus 0 r = false ∧ cIsFocus 1 r = true ∧
+      cIsFocus 2 r = true) ∧
+    (¬(r = 1 ∨ r = 2 ∨ r = 10 ∨ r = 42 ∨ r = 170) →
+      ∀ k < 3, cIsFocus k r = false) := by
+  have key : ∀ k < 3, cIsFocus k r = true ↔
+      r = 1 ∨ r = 2 ∨ (r - 1) ∈ cBoundarySteps k := by
+    intro k hk
+    rw [cIsFocus_spec k hk r hr hr681]
+    rw [cSteps_isFocus_iff k hk (r - 1) (by omega)]
+    constructor
+    · rintro (h | h | h)
+      · exact Or.inl (by omega)
+      · exact Or.inr (Or.inl (by omega))
+      · exact Or.inr (Or.inr h)
+    · rintro (h | h | h)
+      · exact Or.inl (by omega)
+      · exact Or.inr (Or.inl (by omega))
+      · exact Or.inr (Or.inr h)
+  have htrue : ∀ k < 3, (r = 1 ∨ r = 2 ∨ (r - 1) ∈ cBoundarySteps k) →
+      cIsFocus k r = true := by
+    intro k hk h
+    exact (key k hk).mpr h
+  have hfalse : ∀ k < 3, (¬ (r = 1 ∨ r = 2 ∨ (r - 1) ∈ cBoundarySteps k)) →
+      cIsFocus k r = false := by
+    intro k hk hne
+    cases hbool : cIsFocus k r with
+    | true =>
+      have htrue' := (key k hk).mp (by rw [hbool])
+      exact absurd htrue' hne
+    | false => rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rintro (rfl | rfl) k hk
+    · exact htrue k hk (Or.inl rfl)
+    · exact htrue k hk (Or.inr (Or.inl rfl))
+  · rintro rfl
+    refine ⟨htrue 0 (by decide) ?_, hfalse 1 (by decide) ?_,
+      htrue 2 (by decide) ?_⟩ <;> decide
+  · rintro rfl
+    refine ⟨hfalse 0 (by decide) ?_, htrue 1 (by decide) ?_,
+      htrue 2 (by decide) ?_⟩ <;> decide
+  · rintro rfl
+    refine ⟨hfalse 0 (by decide) ?_, htrue 1 (by decide) ?_,
+      htrue 2 (by decide) ?_⟩ <;> decide
+  · intro hne k hk
+    apply hfalse k hk
+    intro hmem
+    rcases hmem with h1 | h2 | hmem
+    · exact hne (Or.inl h1)
+    · exact hne (Or.inr (Or.inl h2))
+    · have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+      rcases hk' with rfl | rfl | rfl <;>
+        simp only [cBoundarySteps, List.mem_cons, List.not_mem_nil,
+          or_false] at hmem <;> omega
+
+/-- The first balanced round at the (C) initial state, for any
+bound-respecting σ with the σ-matched table: three focus steps in
+increasing tree order `0, 1, 2`, so the shared bound grows `0 → 1 → 2`.
+No leaf step is needed. -/
+theorem cBalancedRound_of_boundRespecting_initial
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = cTripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (cTripleInitial fund hfund) G' := by
+  obtain ⟨T', G', hround, -, -, -, -⟩ :=
+    cBalancedRound_one hfund hTtab hσ
+  exact ⟨T', G', hround⟩
+
+end CChain
+
 end Erdos592
