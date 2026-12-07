@@ -307,6 +307,25 @@ What is NOT done here (named open items, to be discharged one by one):
   leaves, freshness, room) and the triple synchronisation (equal
   level-two successor counts, WLT by leaf-list lex order, equal total
   leaf counts); (R-dich) still owes a bound-respecting winning σ.
+  BLOCKED (2026-12-07 13:xx round, proved, not asserted): the first
+  leaf round does NOT exist on the scheduled triple — three
+  independent obstructions (section `FirstLeafRound`). (1) ROOM:
+  after the first balanced round no mixed round of either kind exists
+  (`no_mixedRound_after_first_balanced`): bound `3`, tree `0` stuck
+  at `[0, 0]` (level-one, four children), focus needs `3 + 1 < 4`,
+  leaf needs a terminal node. (2) FRESHNESS: every variant's first
+  leaf `[0, 0, 0]` carries terminal value `0`
+  (`schedTreeVar_leaf_zero_zero_zero`), while a leaf step needs
+  `G.bound < n` (`no_stepLeafAt_of_designated_leaf_zero`). (3) SYNC:
+  the level-two successor counts are `2, 3, 4` and the total leaf
+  counts are `12, 42, 120` (`schedTriple_levelTwo_counts`,
+  `schedTriple_totalLeaves`) — both synchronisation requirements
+  fail, so the trees cannot finish together under one-step-per-round
+  (`schedTriple_sync_fails`). The rescue needs a tree-family change
+  — (A) re-basing revived as a companion to (A′) (leaf-value offset
+  + first-group widening + equalised total position counts) or a new
+  family (C) — a design decision owed to main Muse / Lewis, see
+  `PROGRESS.md`. (R-dich) still owes a bound-respecting winning σ.
   (b) is now done in conditional form: `tsal3_of_threeTreeReading`
   takes the completed balanced chain (with a winning final-table σ)
   as its hypothesis; the assembly theorems
@@ -5517,6 +5536,260 @@ theorem leafRound_counts_feasible : ∃ b l : ℕ, 2 * b ≤ 12 ∧ 8 ≤ b + 3 
   ⟨6, 1, by omega, by omega⟩
 
 end LeafRounds
+
+section FirstLeafRound
+
+/- Brick 7 part 7 step 3: the first leaf round on the scheduled triple —
+PROVED NOT TO EXIST (2026-12-07 13:xx round, class (b): a genuine
+mathematical / design blocker, proved, not asserted). The (A′)
+count-first check (`mixedChainCounted_complete_needs_leafRound`) says
+a mixed chain to a complete state needs at most six balanced rounds
+and at least one leaf round, and (6, 1) is arithmetically feasible —
+but the steps themselves do not exist on the scheduled triple. Three
+independent obstructions, each proved below:
+
+(1) ROOM — tree `0` is stuck after the first balanced round
+(`no_mixedRound_after_first_balanced`): the first round ends with
+bound `3` (its three focus steps' common maxima are forced to
+`1, 2, 3` by legality plus the successor counts), and tree `0`'s next
+designated position is `[0, 0]`, a level-one node with four children.
+A focus step there needs room `3 + 1 < 4` (false by exactly one) and
+a leaf step needs the node to be terminal (it is not), so no second
+round of either kind exists — the mixed chain halts after round one.
+The balanced arm is the earlier `no_balancedRound_of_tree0_stuck`;
+the leaf arm (`no_leafRound_of_tree0_stuck`, via
+`tree0_facts_of_stepLeafAt_ne` and `no_stepLeafAt_of_tree0_stuck`)
+is new here, and the two combine into `no_mixedRound_of_tree0_stuck`.
+
+(2) FRESHNESS — the first leaf of every variant carries terminal
+value `0` (`schedTreeVar_leaf_zero_zero_zero`, by `rfl`), while a
+three-tree leaf step needs `G.bound < n`
+(`no_stepLeafAt_of_designated_leaf_zero`, via the leaf-step
+terminal-value injectivity `IterState.leafStep_terminal_value`):
+`bound < 0` is impossible at any bound, and the bound is `≥ 1` after
+any focus step. So even if `[0, 0]` were created with room to spare,
+the first leaf step at `[0, 0, 0]` could never fire. This is the
+round-3 diagnosis of the 09:xx round, now in Lean.
+
+(3) SYNC — the triple-synchronisation requirements FAIL on the
+scheduled triple (`schedTriple_levelTwo_counts`,
+`schedTriple_totalLeaves`): the level-two successor counts are
+`2, 3, 4` (not equal) and the total leaf counts are `12, 42, 120`
+(not equal). The step-count reading (in `PROGRESS.md`, not in Lean):
+each mixed round gives each tree exactly one step, and a complete
+state has every position of every tree created, so the trees would
+need `15, 46, 125` steps respectively to finish together — they
+cannot. The full no-mixed-chain counting theorem is the follow-up;
+what is proved here is the count data it rests on.
+
+Consequence (design decision owed, see `PROGRESS.md`): the (A′)
+discipline cannot run on the scheduled triple as built. The rescue
+directions are the (A) numerical re-basing revived as a companion to
+(A′) — offset leaf values above the maximum bound AND widen the
+first groups so room survives bound `3`, AND equalise the trees'
+total position counts — or a new tree family (C). None of these is
+self-authorised here: each changes the tree family, so the decision
+goes to main Muse / Lewis. -/
+
+/-- A fixed-table leaf step on a tree other than `0` carries tree `0`'s
+stuckness forward: the shared bound only grows, tree `0`'s build and
+ambient tree are untouched, so the designated `[0, 0]` and its
+level-one node survive. Mirror of `tree0_facts_of_tableStepAt_ne`. -/
+theorem tree0_facts_of_stepLeafAt_ne {G G₁ : ThreeIterState}
+    {t₁ : Fin 3} (ht₁ : t₁ ≠ 0) (hstep : ThreeIterState.StepLeafAt G G₁ t₁)
+    (hb : 3 ≤ G.bound) (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    3 ≤ G₁.bound ∧ (G₁.trees 0).build.IsDesignated [0, 0] ∧
+      (G₁.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3]) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := hstep
+  refine ⟨?_, ?_, ?_⟩
+  · have hbb := ThreeIterState.stepLeaf_bound G t₁ p n nq hG hfresh
+    omega
+  · rwa [ThreeIterState.stepLeaf_build_of_ne (Ne.symm ht₁)]
+  · rwa [ThreeIterState.stepLeaf_region_tree G t₁ p n nq hG hfresh 0]
+
+/-- No fixed-table leaf step exists on tree `0` from a state where
+tree `0` is stuck at `[0, 0]`: the designated node is a level-one
+node with four children, not a terminal node. -/
+theorem no_stepLeafAt_of_tree0_stuck {G : ThreeIterState}
+    (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    ¬ ∃ G', ThreeIterState.StepLeafAt G G' 0 := by
+  rintro ⟨G', p, n, nq, hG, hfresh, hstep, rfl⟩
+  obtain ⟨p', n', nq', hp', hqpos', hqdes', hat', hnode, -⟩ := hstep
+  have hpos : p' ++ [(G.trees 0).build.nextSlot p'] = [0, 0] :=
+    BuildState.designated_unique hqdes' hdes
+  have hat'' : (G.trees 0).region.tree.atPath [0, 0] = some nq' := hpos ▸ hat'
+  have hnq : nq' = levelOne [0, 1, 2, 3] := Option.some.inj (hat''.symm.trans hat)
+  have hcl : (levelOne [0, 1, 2, 3]).children.length = 4 := rfl
+  rw [← hnq, hnode] at hcl
+  have hcl0 : (WTree.node 0 (some n') []).children.length = 0 := rfl
+  omega
+
+/-- No leaf round exists from a state where tree `0` is stuck at
+`[0, 0]` with the shared bound at least `3`: every leaf round must
+leaf-step tree `0` at its designated `[0, 0]` — a level-one node, not
+a leaf — and the stuckness survives the other trees' leaf steps. -/
+theorem no_leafRound_of_tree0_stuck {T : SigmaGenTable} {G : ThreeIterState}
+    (hb : 3 ≤ G.bound)
+    (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.LeafRound T T' G G' := by
+  rintro ⟨T', G', t₁, t₂, t₃, G₁, G₂, h₁₂, h₁₃, h₂₃, hT', hstep₁, hstep₂, hstep₃⟩
+  have h0 : t₁ = 0 ∨ t₂ = 0 ∨ t₃ = 0 :=
+    (by decide : ∀ a b c : Fin 3, a ≠ b → a ≠ c → b ≠ c → a = 0 ∨ b = 0 ∨ c = 0)
+      t₁ t₂ t₃ h₁₂ h₁₃ h₂₃
+  rcases h0 with rfl | rfl | rfl
+  · exact no_stepLeafAt_of_tree0_stuck hdes hat ⟨_, hstep₁⟩
+  · obtain ⟨hb₁, hdes₁, hat₁⟩ :=
+      tree0_facts_of_stepLeafAt_ne h₁₂ hstep₁ hb hdes hat
+    exact no_stepLeafAt_of_tree0_stuck hdes₁ hat₁ ⟨_, hstep₂⟩
+  · obtain ⟨hb₁, hdes₁, hat₁⟩ :=
+      tree0_facts_of_stepLeafAt_ne h₁₃ hstep₁ hb hdes hat
+    obtain ⟨hb₂, hdes₂, hat₂⟩ :=
+      tree0_facts_of_stepLeafAt_ne h₂₃ hstep₂ hb₁ hdes₁ hat₁
+    exact no_stepLeafAt_of_tree0_stuck hdes₂ hat₂ ⟨_, hstep₃⟩
+
+/-- No mixed round exists from a state where tree `0` is stuck at
+`[0, 0]` with the shared bound at least `3`: the balanced arm is
+`no_balancedRound_of_tree0_stuck`, the leaf arm is
+`no_leafRound_of_tree0_stuck`. -/
+theorem no_mixedRound_of_tree0_stuck {T : SigmaGenTable} {G : ThreeIterState}
+    (hb : 3 ≤ G.bound)
+    (hdes : (G.trees 0).build.IsDesignated [0, 0])
+    (hat : (G.trees 0).region.tree.atPath [0, 0] = some (levelOne [0, 1, 2, 3])) :
+    ¬ ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.MixedRound T T' G G' := by
+  rintro ⟨T', G', hround⟩
+  rcases hround with hbal | hleaf
+  · exact no_balancedRound_of_tree0_stuck hb hdes hat ⟨T', G', hbal⟩
+  · exact no_leafRound_of_tree0_stuck hb hdes hat ⟨T', G', hleaf⟩
+
+/-- After the first balanced round at the scheduled initial state
+(bound-respecting `σ`, scheduled table), no mixed round of either
+kind exists: the post-round state has bound `3` and tree `0` stuck
+at `[0, 0]`. The mixed chain therefore halts after round one — the
+first leaf round does not exist, and neither does any second round. -/
+theorem no_mixedRound_after_first_balanced
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = schedTripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (schedTripleInitial fund hfund) G' ∧
+      ¬ ∃ (T'' : SigmaGenTable) (G'' : ThreeIterState),
+        ThreeIterState.MixedRound T' T'' G' G'' := by
+  obtain ⟨T', G', hround, hb3, hdes, hat, -⟩ :=
+    balancedRound_of_boundRespecting_initial_data hfund hTtab hσ
+  exact ⟨T', G', hround, no_mixedRound_of_tree0_stuck hb3.ge hdes hat⟩
+
+/-- Two leaf steps from the same single-tree state at the same
+designated position carry the same terminal value: the build's
+created set fixes the new position, and the region records the leaf
+label there. -/
+theorem IterState.leafStep_terminal_value {G : IterState}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}} {p' : List ℕ} {n' : ℕ} {nq' : WTree.{0}}
+    (h : G.leafStep p n nq = G.leafStep p' n' nq') : n = n' := by
+  have hq : p ++ [G.build.nextSlot p] = p' ++ [G.build.nextSlot p'] := by
+    have h1 := congrArg (fun S : IterState => S.build.created) h
+    simp only [IterState.leafStep, BuildState.create] at h1
+    have hnot1 : p ++ [G.build.nextSlot p] ∉ G.build.created :=
+      G.build.nextSlot_not_mem p
+    have hmem : p ++ [G.build.nextSlot p] ∈
+        insert (p' ++ [G.build.nextSlot p']) G.build.created := by
+      rw [← h1]; exact Finset.mem_insert_self _ _
+    rcases Finset.mem_insert.mp hmem with h2 | h2
+    · exact h2
+    · exact absurd h2 hnot1
+  have h2 := congrArg (fun S : IterState => S.region.lab (p ++ [G.build.nextSlot p])) h
+  change (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+      (some (SimLabel.leafLabel n))) (p ++ [G.build.nextSlot p]) =
+    (Function.update G.region.lab (p' ++ [G.build.nextSlot p'])
+      (some (SimLabel.leafLabel n'))) (p ++ [G.build.nextSlot p]) at h2
+  have e1 : (Function.update G.region.lab (p ++ [G.build.nextSlot p])
+      (some (SimLabel.leafLabel n))) (p ++ [G.build.nextSlot p]) =
+      some (SimLabel.leafLabel n) := by simp
+  have e2 : (Function.update G.region.lab (p' ++ [G.build.nextSlot p'])
+      (some (SimLabel.leafLabel n'))) (p ++ [G.build.nextSlot p]) =
+      some (SimLabel.leafLabel n') := by
+    rw [← hq]; simp
+  rw [e1, e2] at h2
+  have h3 : SimLabel.leafLabel n = SimLabel.leafLabel n' := Option.some.inj h2
+  have h4 : ({n} : Finset ℕ) = {n'} := by
+    have h5 := congrArg (fun L : SimLabel => L.Δi) h3
+    rwa [SimLabel.leafLabel_i, SimLabel.leafLabel_i] at h5
+  exact Finset.singleton_inj.mp h4
+
+/-- No fixed-table leaf step exists on a tree whose designated
+position is a leaf of terminal value `0`: the leaf step's freshness
+needs `G.bound < 0`. -/
+theorem no_stepLeafAt_of_designated_leaf_zero {G : ThreeIterState} {t : Fin 3}
+    {q : List ℕ}
+    (hdes : (G.trees t).build.IsDesignated q)
+    (hat : (G.trees t).region.tree.atPath q = some (WTree.node 0 (some 0) [])) :
+    ¬ ∃ G', ThreeIterState.StepLeafAt G G' t := by
+  rintro ⟨G', p, n, nq, hG, hfresh, hstep, rfl⟩
+  obtain ⟨p', n', nq', hp', hqpos', hqdes', hat', hnode, heq⟩ := hstep
+  have hpos : p' ++ [(G.trees t).build.nextSlot p'] = q :=
+    BuildState.designated_unique hqdes' hdes
+  have hat'' : (G.trees t).region.tree.atPath q = some nq' := hpos ▸ hat'
+  have hnq : nq' = WTree.node 0 (some 0) [] := Option.some.inj (hat''.symm.trans hat)
+  rw [hnode] at hnq
+  have hn0 : n' = 0 := by
+    injection hnq with _ h _
+    exact Option.some.inj h
+  have hnn : n = n' := IterState.leafStep_terminal_value heq
+  rw [hnn, hn0] at hfresh
+  exact Nat.not_lt_zero _ hfresh
+
+/-- Every scheduled-tree variant's first leaf `[0, 0, 0]` carries
+terminal value `0`: the leaf lists start at `0`. -/
+theorem schedTreeVar_leaf_zero_zero_zero (t : Fin 3) :
+    (schedTreeVar t.val).atPath [0, 0, 0] = some (WTree.node 0 (some 0) []) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- The level-two successor count of the scheduled-tree variant `k`
+is `k + 2`: the three variants have counts `2, 3, 4`. -/
+theorem schedTreeVar_levelTwo_succ_count (k : ℕ) :
+    (schedLeafLists (roomCounts k (0 :: List.replicate (k + 2) 0))).length = k + 2 :=
+  schedTree_leafLists_length (schedTreeVar_len k)
+
+/-- The three variants' level-two successor counts are `2, 3, 4` —
+pairwise distinct, so the synchronisation requirement of equal
+level-two successor counts FAILS on the scheduled triple. -/
+theorem schedTriple_levelTwo_counts :
+    (schedLeafLists (roomCounts 0 (0 :: List.replicate (0 + 2) 0))).length = 2 ∧
+    (schedLeafLists (roomCounts 1 (0 :: List.replicate (1 + 2) 0))).length = 3 ∧
+    (schedLeafLists (roomCounts 2 (0 :: List.replicate (2 + 2) 0))).length = 4 :=
+  ⟨schedTreeVar_levelTwo_succ_count 0, schedTreeVar_levelTwo_succ_count 1,
+    schedTreeVar_levelTwo_succ_count 2⟩
+
+/-- The total leaf counts of the three variants are `12, 42, 120`. -/
+theorem schedTriple_totalLeaves :
+    ((schedLeafLists (roomCounts 0 (0 :: List.replicate (0 + 2) 0))).map
+      List.length).sum = 12 ∧
+    ((schedLeafLists (roomCounts 1 (0 :: List.replicate (1 + 2) 0))).map
+      List.length).sum = 42 ∧
+    ((schedLeafLists (roomCounts 2 (0 :: List.replicate (2 + 2) 0))).map
+      List.length).sum = 120 :=
+  ⟨by decide, by decide, by decide⟩
+
+/-- The synchronisation requirement of equal total leaf counts FAILS
+on the scheduled triple: the variants' total leaf counts are `12`
+and `42`, hence unequal. (The step-count reading — each mixed round
+gives each tree exactly one step, while a complete state needs every
+position created, so the trees would need `15, 46, 125` steps to
+finish together — is analysis in `PROGRESS.md`; the full
+no-mixed-chain counting theorem is the follow-up.) -/
+theorem schedTriple_sync_fails :
+    ((schedLeafLists (roomCounts 0 (0 :: List.replicate (0 + 2) 0))).map
+      List.length).sum ≠
+    ((schedLeafLists (roomCounts 1 (0 :: List.replicate (1 + 2) 0))).map
+      List.length).sum := by
+  rw [schedTriple_totalLeaves.1, schedTriple_totalLeaves.2.1]
+  decide
+
+end FirstLeafRound
 
 section FundPreservation
 

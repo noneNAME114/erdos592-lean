@@ -1307,3 +1307,22 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.ThreeIterState.countMixedChainCounted
 #print axioms Erdos592.mixedChainCounted_complete_needs_leafRound
 #print axioms Erdos592.leafRound_counts_feasible
+
+-- Axiom audit for brick 7 part 7 step 3: the first leaf round on the
+-- scheduled triple does NOT exist — tree `0` stuck after the first
+-- balanced round (no mixed round of either kind), leaf freshness
+-- blocked at the value-`0` first leaf, and the triple
+-- synchronisation counts fail (level-two `2, 3, 4`, total leaves
+-- `12, 42, 120`).
+#print axioms Erdos592.tree0_facts_of_stepLeafAt_ne
+#print axioms Erdos592.no_stepLeafAt_of_tree0_stuck
+#print axioms Erdos592.no_leafRound_of_tree0_stuck
+#print axioms Erdos592.no_mixedRound_of_tree0_stuck
+#print axioms Erdos592.no_mixedRound_after_first_balanced
+#print axioms Erdos592.IterState.leafStep_terminal_value
+#print axioms Erdos592.no_stepLeafAt_of_designated_leaf_zero
+#print axioms Erdos592.schedTreeVar_leaf_zero_zero_zero
+#print axioms Erdos592.schedTreeVar_levelTwo_succ_count
+#print axioms Erdos592.schedTriple_levelTwo_counts
+#print axioms Erdos592.schedTriple_totalLeaves
+#print axioms Erdos592.schedTriple_sync_fails
