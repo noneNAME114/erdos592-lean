@@ -1,5 +1,32 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 06:xx 轮，(R-dich) 第十四步：可达性层已证——SilentInsert＋PlayReachable＋链抽出 API，VM 全绿，备用机复验待裁定）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 可达性层——新节 `Reachability`（`Erdos592/Dichotomy.lean`，`end ReplayChain` 之后），2 个归纳定义＋10 条定理，共 12 条新声明：
+  - **① `SilentInsert`（`inductive`）**：静默插入关系——`p` 是 `q` 插入静默轮所得（`nil`／`cons`／`silent`）；`q` 的轮一律作步轮，静默形轮是叶轮不是插入轮，区分只靠构造历史。
+  - **② `silentInsert_refl`**：插入空关系（`q` 是自身）。
+  - **③ `silentInsert_append_silentRound`**：末尾追加一静默轮保持插入关系。
+  - **④ `silentInsert_nil_of_all_silent`**：全静默表即对空表的插入。
+  - **⑤ `silentInsert_append_silentList`**：末尾追加一串静默轮保持插入关系。
+  - **⑥ `silentInsert_extendSilent`**：静默扩张保持插入关系（所附轮皆 `silentRound`）。
+  - **⑦ `silentInsert_append`**：插入关系对拼接封闭。
+  - **⑧ `PlayReachable`（`inductive`，态索引）**：可达位置——`nil`（空表在空对局态上）／`silent`（静默扩张保态）／`step`（`PairStep` 推进一步，态随之推进）。
+  - **⑨ `playReachable_chain`**：链抽出——可达位置的步轮成一条自空对局态出发的 `ReplayChain`，位置即该链轮加静默插入。
+  - **⑩ `playReachable_plays`**：态的对局即位置的步轮子列（`SilentInsert (G.plays k) p`）。
+  - **⑪ `playReachable_totalPhi_le`**：可达位置的总 Φ 自空对局起点永不上升（空链不变、非空链严格降，见 `replayChain_totalPhi_le`）。
+  - **⑫ `playReachable_nil_initial`**：归纳起点——空位置在初始三树态上可达（`initial_plays_empty`）。
+  - 附带：文件头更新（`Reachability` 节记入）；`Audit.lean` 补 12 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；仅三处既存 linter 警告：`Dichotomy.lean:1003` 的 `haveI`、`1177` 的 `hK` 未引用、`2900` 的 `List.map_nil` 未用 simp 参数——皆既存，本轮未动；单文件重验确认新节无新警告）；`lake env lean Audit.lean` 全绿：**1428 条声明、0 sorryAx**：1211 条恰为 [propext, Classical.choice, Quot.sound]（1202 单行＋9 跨行打印）、134 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核：与 05:xx 轮逐项一致：1416＋12，分项 ＋5 全三公理、＋7 [propext, Quot.sound]、其余不变；新 12 条皆恰为三条标准公理或其子集：`PlayReachable` 及其 4 条定理为全三公理，`SilentInsert` 及其 6 条引理为 [propext, Quot.sound]）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_06xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **为何态索引**：单表谓词无法在静默扩张后接步——步构造子要态的对局等于位置，静默扩张后态的对局只是位置的步轮。把态带进谓词，不变量"态的对局即位置的步轮子列"（`playReachable_plays`）在每一步由构造保持。
+  - **为何不用过滤**：静默轮只经 `extendSilent` 进入可达性，永不经形状判定；`SilentInsert` 即该构造历史的关系化。
+  - **抽出给受限归纳的东西**：每可达位置自带一条自空对局态出发的链，故其 Φ 可与空对局起点比较、跨任意非空步轮块严格下降。受限归纳仍待建：把 `PlayReachable` 穿进 `determinedAt_of_position_induction`（`hsucc` 只在可达后继上要求、归纳假设只在可达位置上消费），在重演函数之后组装。
+  - **树的选取仍未定、平衡轮到链的缺口仍开放**（05:xx 记录不变）：规范平衡轮步序 vs 三重重演；中间步跨不触步交换须 `FocusStep.IsLegal`／`Exact` 的界单调性。
+- **技术备注（本轮新坑）**：`induction ... with` 的 case 名只计构造子的**显式**参数＋归纳假设（隐式参数自动取不可访问名）：`SilentInsert.cons` 用 `| cons h ih`（`r` 隐式），`PlayReachable.step` 的 `r` 是显式参数故用 `| step r h hs ih`（toy 探针 `/tmp/test_ind.lean` 已验）；`List.mem_cons_self` 在此 Mathlib 钉死版**无显式参数**（`List.mem_cons_self _` 亦报 Function expected）——裸用 `List.mem_cons_self`，由期望类型推断；存在量词里 `G₀.plays`／`G₀.totalPhi` 的点记号须给 `G₀` 显式类型标注（`∃ G₀ : ThreeIterState, ...`），否则报 "Type of G₀ is not known"。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（先定树的选取规则：规范平衡轮步序或三重重演）＋受限位置归纳（`PlayReachable` 穿进位置归纳）＋平衡轮到链的交换引理、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：树的选取规则裁定＋重演函数构造，或平衡轮到链的交换引理（`FocusStep.IsLegal`／`Exact` 界单调性）；(3) (C) 等裁定。
+- **PC 验证（待裁定——执行风险检查标记）**：bundle（681,524 字节）scp 至备用机 `E:\leanwork\bundles\e592ab.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `6501946` 快进至 **`9408735`**（含上轮 PROGRESS 提交 `1560333`），输出核实（Audit.lean +20、Dichotomy.lean +235、PROGRESS.md 2 行）。机上 `fetch`／`merge` 的返回被系统执行风险检查标记；按 02:xx／04:xx／05:xx 轮前例，本轮停下待主 Muse 裁定——**未在备用机上跑 build／审计，未推送**。VM 验证已全绿（build 1122 jobs＋审计 1428 条 0 sorryAx），待裁定后由主 Muse 复核 diff 并在备用机上补跑 build＋审计、全绿后推送。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。SPCD 本轮未在跑（不碰、不等）。
+
 ## 当前状态（2026-12-08 05:xx 轮，(R-dich) 第十三步：重演链已证——关系层重演＋度量理论＋可达性设计裁定，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 重演的关系层——新节 `ReplayChain`（`Erdos592/Dichotomy.lean`，`end Replay` 之后），1 个归纳定义＋7 条定理，共 8 条新声明：
