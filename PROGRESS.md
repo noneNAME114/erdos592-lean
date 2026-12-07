@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-07 21:xx 轮，(R-dich) 有限覆盖推论已证：二分法定理陈述＋逐次二分法＋推论，VM 全绿，备用机已合并、待主 Muse 按先例复验推送）
+## 当前状态（2026-12-07 21:xx 轮，(R-dich) 有限覆盖推论已证并落盘：二分法定理陈述＋逐次二分法＋推论，VM 与备用机双绿，远端 HEAD e085eb5）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 有限覆盖推论（论文 §2.3／原文推论）已兑现。新节 `FiniteCover`（`Erdos592/Dichotomy.lean`，`end PairGame` 之后），15 条新声明：
   - **① 完成态层面的 `H` 标号**：`PlaysIn G' H`（三对局的全部 `Δ` 值皆在 `H` 内——"Builder 在 `H` 内打得足够大"的完成态形式；`H`-big 部分已在读数里）；`CompleteStateReadingFree`（σ-自由读数：`CompleteStateReading` 去掉 `Follows σ` 合取）＋`completeStateReading_free`（σ-读数皆为自由读数）。
@@ -18,7 +18,7 @@
   - `def` 的 `if`（条件为任意 `Prop`）须在 `open Classical` 下以 `Classical.propDecidable`  elaboration，且定义须标 `noncomputable`（`coverColoring` 一案）。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：`RamseyDichotomy` 本体（局面归纳＋`pairGame_dichotomy`＋`exists_diagonal`）、决策集染色 `χ'` 从 `χ` 的定义（需生产函数）、`H` 标号二分法到总装 `hDich` 的桥（赢在 `H` 上 ⇒ `IsWinningArchitect` 需混合链以 `H` 为值池；`BuilderWinsOn` ⇒ `BuilderBranch` 需 §8 构造）、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：证 `RamseyDichotomy` 的局面归纳为下一攻方向，或先行生产函数（对局→树）的设计；(3) (C) 等裁定。
-- **PC 验证（进行中，待主 Muse 按 2026-12-06 先例直接复验推送）**：bundle（601,174 字节）scp 至备用机 `E:\leanwork\bundles\e592t.bundle`（一次成功；E: 余 55,672,397,824 字节 ≈ 51.9 GB）；机上 `git fetch`＋`git merge --ff-only` 自 `b801c90` 快进至 **`e085eb5`**（含 60216e0＋073d5fd＋e085eb5，输出核实）。本次 `git fetch/merge` 的返回被系统执行风险检查标记（与 11:xx／13:xx／14:xx／15:xx／16:xx／17:xx 轮同类情形），按 2026-12-06 先例，**本轮不在备用机执行 build＋审计，由主 Muse 复查 diff 后直接在备用机执行**：diff 为 `FiniteCover` 新节 15 条声明（定义＋已证定理）＋Audit 扩充＋PROGRESS 记录，无 sorry／native_decide／新增公理。**本轮不擅自推送**，远端 HEAD 仍为 **`073d5fd`**。本地提交 `e085eb5` 已落盘（VM 构建 1122 jobs 全绿、审计 1336 条 0 sorryAx）；本条 PROGRESS 记录随本提交落盘，待机上复验后推送。
+- **PC 验证（已完成，主 Muse 按 2026-12-06 先例直接复验）**：bundle（601,174 字节）scp 至备用机 `E:\leanwork\bundles\e592t.bundle`；机上 `git fetch`＋`git merge --ff-only` 自 `b801c90` 快进至 **`e085eb5`**。复查 diff 无 sorry／native_decide／新增公理；备用机 `lake build` 全绿（1122 jobs），`lake env lean Audit.lean` 全绿：**1336 条声明、0 sorryAx**，审计日志 `D:\leanwork\erdos592-lean\audit_21xx_pc.log`（122,441 B）与 VM 日志 `/tmp/e592_audit_21xx_vm.txt` **逐字节相同**（`cmp` 通过）。随后推送 `073d5fd..e085eb5`，`git ls-remote` 核实远端 HEAD **`e085eb5`**。本轮落盘完成。
 
 ## 当前状态（2026-12-07 20:xx 轮，(R-dich) 对局层已建：静默扩张＋决策集＋博弈 block 引理＋二分法 Ramsey 步接口，VM 全绿，待主 Muse 按先例在备用机复验推送）
 
