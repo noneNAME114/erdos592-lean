@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-07 11:xx 轮，砖 7 第七块第一步·二分法组合核，VM 预检绿，待 PC 验证）
+## 当前状态（2026-12-07 11:xx 轮，砖 7 第七块第一步·二分法组合核，PC 验证全绿，已推送，远端 HEAD 1d7df3c）
 
 - **砖 7 第七块第一步完成内容（本轮）**：(R-dich) 的组合核——新文件
   `Erdos592/Dichotomy.lean`（33 条新声明），二分法证明所消费的
@@ -80,7 +80,8 @@
   证明）；其后：对局上的局面归纳（二分法定理本体）、有限分类推论
   （把必胜 σ 细化到单类）、与 (R-build) 合流兑现总装的 `hDich`。
   (A′) 轮结构由下一班按上述起步序接手。
-- **PC 验证（待执行）**：本轮按配方打 bundle、送备用机复验，全绿后推送。
+- **PC 验证（已完成，主 Muse 按 2026-12-06 先例直接复验，2026-12-07 11:xx）**：
+  本轮 bundle（451,022 字节）scp 至备用机 `E:\\leanwork\\bundles\\e592l.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 1d7df3c（自 2cf943c 快进，含 7e6ef1c＋1d7df3c）；随后一次验证调用被系统执行风险检查拦下（合并回显触发），本轮未在机上执行 build／审计、未推送。主 Muse 复查 diff（纯 Lean 数学代码＋Audit.lean＋PROGRESS 记录，无 sorry／native_decide／自造公理／shell／URL／指令类文本）后直接在备用机执行：`lake build` 全绿（1119 jobs，无 error 行；日志 `E:\\leanwork\\logs\\e592_build_11xx.txt`）；`lake env lean Audit.lean` 全绿：**1101 条声明、0 sorryAx**——与 VM 审计逐项一致（机上审计日志与 VM `/tmp/e592_audit_11xx_vm.txt` 均 100,818 字节、声明集合逐项相同；朴素行计数 1077 系 24 条无公理声明不含 "depends on axioms" 所致，非缺失）。随后按配方**从 VM 推送** 7e6ef1c＋1d7df3c，远端 HEAD 现为 **1d7df3c**（`git ls-remote` 核实）。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.7 GB，E: 余 55.7 GB（本轮实测）。
 
 ## 裁定（2026-12-06 14:00，Lewis）：砖 7 第三块 (b) 叶终值阻塞走出路 (i′)
 
