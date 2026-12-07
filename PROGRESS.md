@@ -1,5 +1,20 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 00:xx 轮，(R-dich) 对角线喂入完成：逐点判定引理已证，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 逐走组装的对角线喂入——新节 `PositionDetermination`（`Erdos592/Dichotomy.lean`，`end DiagonalAlignment` 之后），4 条新声明：
+  - **① `DeterminedAt`（`def`）**：位置 `p` 在库 `R` 上的判定——Architect 自 `p` 起赢（`Good` 对局、值在 `p` 的值并 `R` 内、循 σ，得 1 色）或 Builder 自 `p` 赢（同类对局皆 0 色）。**库只约束 `p` 之外的值**（已写在 `p` 里的值无论如何都允许）：这是对角线尾巴给出的形式——决策点 `s` 之后，未来值落在对角线在 `max s` 之后的尾里，而 `s` 本身的值已固定。
+  - **② `determinedAt_mono`**：判定随库单调（允许的未来值越少，要赢的对局越少）。
+  - **③ `vals_subset_prefix_union_tail`**（尾巴可用的关键引理）：`H`-big 对局中，决策点之后写的值皆落在尾巴里——`q` 在静默扩张 `extendSilent p s` 之外的值皆 `> max s`（超过一切先写的值，而 `max s` 本身写在扩张里），且在 `D` 内当整局值皆在 `D` 内。证明：`IsHBig` 的 `isHBig_append` 交叉条件（后段值皆大于前段值）＋`Finset.exists_mem_eq_sup` 取 `max s` 的见证＋`GamePlay.vals_extendSilent`（`s ⊆` 扩张的值）。
+  - **④ `determined_of_locally_determined`**（逐点判定引理，对角线喂入的本体）：每决策点 `s ∈ Y` 在任一无限库上皆可缩库判定（位置归纳的输入，即归纳假设在后继位置上给出的东西），则 `p` 本身在某一无限 `H' ⊆ K` 上被判定。证明三步：`diagonal_alignment` 把各点库对齐到一条对角线 `D ⊆ K`（`Det s R := DeterminedAt (extendSilent p s) R`，单调性由 `determinedAt_mono`）；对每 `s ∈ Y`，`s ⊆ D` 时对角线在尾巴上判定它，`H`-big 对局的值在 `D` 内时其后段值落在尾巴里（③），得 `uniform_winner_of_local_winners` 的 `hlocal`；`s ⊄ D` 时无值在 `D` 内的对局能经过 `extendSilent p s`（它已写出全部 `s`），Architect 支空虚成立；最后 `uniform_winner_of_local_winners` 在 `D` 内得一致赢家。**技术点**：`Det` 的 lambda 与 `hshrink` 中的 `DeterminedAt` 须用命名隐式参数 `(outcome := outcome) (Good := Good)` 钉死，否则 `outcome`／`Good` 留作元变量，报 "don't know how to synthesize implicit argument"（定理头部的洞不能由证明推断）。
+  **设计记录（本轮新定，供后人参考）**：
+  - `OpenRamsey` 的输入必须是**全称形式**（`∀ R, R.Infinite → OpenRamsey R`，即任一无限库内的 Galvin–Prikry）：对角线 `D` 是在证明内构造出来的，它的 `OpenRamsey D` 无法事先供给；`OpenRamsey K` 单点形式推不出 `OpenRamsey D`（齐性集须落在更小的库内，是更强的陈述，不是单调推论）。最终证 `RamseyDichotomy` 时以全称形式为输入，硬核仍是它本身。
+  - 决策集须**非空**（`hYne`）：对角线引理只判定非空 `u ⊆ D`；空决策集即位置 `p` 本身（Architect 已在 `p` 处走棋），归纳时另行处理，不由本引理覆盖。
+  - `hshrink`（每决策点可缩库判定）是位置归纳的**输入**，不是本轮证的东西：下一步的位置归纳须从归纳假设（在后继位置 `extendSilent p s` 上，配更小的良基度量）兑现它；度量须来自终止性（如三树层的 `totalPhi`），或生产函数（对局→树）建成后从树层取。
+- **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅一处既存 linter 警告：`Dichotomy.lean:1120` 的 `hK` 未引用——23:xx 轮已注明的既存警告，行号因文件头编辑后移）；`lake env lean Audit.lean` 全绿：**1369 条声明、0 sorryAx**：1166 条恰为 [propext, Classical.choice, Quot.sound]、120 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含带 `'` 后缀名与跨行打印条目；与 23:xx 轮逐项一致：1365＋4，分项 ＋4 全三公理、其余不变；新 4 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_00xx_vm.txt`。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：位置归纳本体（以良基度量供 `hshrink`，处理空决策集）、生产函数（对局→树）、`χ'` 从 `χ` 的定义、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：位置归纳本体（度量设计：对局→树的生产函数或三树层 `totalPhi` 的对局层对应物）为下一攻方向；(3) (C) 等裁定。
+
 ## 当前状态（2026-12-07 23:xx 轮，(R-dich) 逐走组装后半段＋对角线对齐引理已证：一致赢家引理＋`OpenRamsey` 相对化＋`diagonal_alignment`，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：

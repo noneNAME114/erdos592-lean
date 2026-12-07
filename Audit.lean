@@ -1609,3 +1609,20 @@ import Erdos592.Dichotomy
 -- element); see the design record in PROGRESS.md. Expected: exactly
 -- [propext, Classical.choice, Quot.sound] or a subset.
 #print axioms Erdos592.diagonal_alignment
+
+-- Axiom audit for (R-dich) step 8 (2026-12-08 00:xx): the
+-- per-position determination `determined_of_locally_determined` —
+-- locally shrinkable determination at every decision point above `p`
+-- (the position induction's input) plus the diagonal alignment plus
+-- thin Nash–Williams inside the diagonal gives determination at `p`
+-- itself on one infinite `H' ⊆ K`. Supporting pieces:
+-- `DeterminedAt` (determination at a position, reservoir constraining
+-- only the values beyond the position), `determinedAt_mono`
+-- (monotone in the reservoir), and `vals_subset_prefix_union_tail`
+-- (in an `H`-big play, post-decision-point values lie in the tail
+-- beyond `max s`, which is what makes the diagonal tail usable).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.DeterminedAt
+#print axioms Erdos592.determinedAt_mono
+#print axioms Erdos592.vals_subset_prefix_union_tail
+#print axioms Erdos592.determined_of_locally_determined

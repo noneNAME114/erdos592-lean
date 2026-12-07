@@ -112,22 +112,36 @@ on the tail of `D` beyond `max u`. The restriction to `u ⊆ D` is
 essential (then `max u` is a diagonal element, so `u` is handled at
 the stage where that element is chosen; the thesis sketch's plain
 enumeration diagonal does not align the tail with the decision
-point's reservoir — see the design record in PROGRESS.md). What
-remains for `RamseyDichotomy` is: feeding the diagonal lemma — the
-shrink hypothesis at each decision point comes from the position
-induction (enumerating a declaration block and applying the induction
-hypothesis with shrinking reservoirs); the well-foundedness of the
-game tree that the induction recurses on (positions extend, so the
-measure must come from termination, as `totalPhi` does at the
-three-tree level); the pair-game-to-tree production function (the
-`outcome` / `Good` parameters above are its interface: `outcome q`
-is the colour of the pair the completed play `q` builds); the
-decision-set colouring `χ'` from `χ` (it needs the production
-function); the bridge from the `H`-indexed dichotomy to the
-assembly's `hDich` hypothesis (winning-on-`H` to `IsWinningArchitect`
-needs the mixed chain built with values in `H`, and `BuilderWinsOn` to
-`BuilderBranch` needs the §8 construction); and discharging the
-assembly's `hDich` together with the Builder branch (R-build).
+point's reservoir — see the design record in PROGRESS.md). The
+diagonal feeding is done too (section `PositionDetermination`,
+2026-12-08 00:xx round): `DeterminedAt` (determination at a
+position, with the reservoir constraining only the values beyond the
+position), `vals_subset_prefix_union_tail` (in an `H`-big play the
+values written after a decision point lie in the tail beyond its
+maximum), and `determined_of_locally_determined` — locally
+shrinkable determination at every (nonempty) decision point above
+`p` plus the diagonal alignment plus thin Nash–Williams inside the
+diagonal gives determination at `p` itself on one infinite
+`H' ⊆ K`. The `OpenRamsey` input there is the universal form
+(`∀ R, R.Infinite → OpenRamsey R`, Galvin–Prikry inside any
+infinite reservoir), because the diagonal `D` is constructed inside
+the proof and its `OpenRamsey D` cannot be supplied in advance.
+What remains for `RamseyDichotomy` is: the position induction
+proper — supplying `determined_of_locally_determined`'s shrink
+hypothesis from the induction hypothesis at the later positions
+`extendSilent p s`, which needs the well-founded measure on
+positions (the game tree's well-foundedness must come from
+termination, as `totalPhi` does at the three-tree level; an empty
+decision set is the position `p` itself and is handled separately);
+the pair-game-to-tree production function (the `outcome` / `Good`
+parameters above are its interface: `outcome q` is the colour of
+the pair the completed play `q` builds); the decision-set colouring
+`χ'` from `χ` (it needs the production function); the bridge from
+the `H`-indexed dichotomy to the assembly's `hDich` hypothesis
+(winning-on-`H` to `IsWinningArchitect` needs the mixed chain built
+with values in `H`, and `BuilderWinsOn` to `BuilderBranch` needs
+the §8 construction); and discharging the assembly's `hDich`
+together with the Builder branch (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -2324,5 +2338,178 @@ theorem diagonal_alignment
     exact hmono u (st (m + 1)).1 (h '' Set.Ioi m) hdet_u htail_sub htail_inf
 
 end DiagonalAlignment
+
+section PositionDetermination
+
+/-- Determination of a position `p` on a reservoir `R`, relative to
+`outcome` / `Good`: either the Architect has a strategy winning from
+`p` onward for the good plays whose values beyond `p` lie in `R`, or
+every such good play has colour `0`. The reservoir constrains only
+the values *beyond* `p` (the values already written in `p` are
+allowed whatever they are): this is the form the diagonal tail
+produces — after a decision point `s`, the future values lie in the
+tail of the diagonal beyond `max s`, while the values of `s` itself
+are already fixed. -/
+def DeterminedAt {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    (p : GamePlay) (R : Set ℕ) : Prop :=
+  (∃ σ : ArchitectStrategy, ∀ q, Good q → p <+: q →
+    (GamePlay.vals q : Set ℕ) ⊆ (GamePlay.vals p : Set ℕ) ∪ R →
+    GamePlay.FollowsFrom σ p q → outcome q = 1) ∨
+  (∀ q, Good q → p <+: q →
+    (GamePlay.vals q : Set ℕ) ⊆ (GamePlay.vals p : Set ℕ) ∪ R → outcome q = 0)
+
+/-- Determination is monotone in the reservoir: allowing fewer future
+values means fewer plays to win on. -/
+theorem determinedAt_mono {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {R R' : Set ℕ}
+    (h : DeterminedAt (outcome := outcome) (Good := Good) p R) (hsub : R' ⊆ R) :
+    DeterminedAt (outcome := outcome) (Good := Good) p R' := by
+  rcases h with ⟨σ, hσ⟩ | hB
+  · left
+    exact ⟨σ, fun q hG hpq hvals hfol =>
+      hσ q hG hpq
+        (Set.Subset.trans hvals
+          (Set.union_subset_union (Set.Subset.refl _) hsub)) hfol⟩
+  · right
+    exact fun q hG hpq hvals =>
+      hB q hG hpq
+        (Set.Subset.trans hvals
+          (Set.union_subset_union (Set.Subset.refl _) hsub))
+
+/-- In an `H`-big play, the values written after a position all lie in
+the tail beyond the maximum of a nonempty decision set: every value
+of `q` outside the values of the silent extension `extendSilent p s`
+exceeds `max s` (it exceeds every value written earlier, and `max s`
+is itself written in the extension), and lies in `D` when the whole
+play's values do. This is what makes the diagonal tail usable for
+the per-move assembly. -/
+theorem vals_subset_prefix_union_tail {p : GamePlay} {s : Finset ℕ}
+    (hs : s.Nonempty) {q : GamePlay} (hq : q.IsHBig)
+    (hpq : extendSilent p s <+: q)
+    {D : Set ℕ} (hqD : (GamePlay.vals q : Set ℕ) ⊆ D) :
+    (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals (extendSilent p s) : Set ℕ) ∪ (D ∩ Set.Ioi (s.sup id)) := by
+  intro x hx
+  by_cases hxpre : x ∈ GamePlay.vals (extendSilent p s)
+  · exact Or.inl (Finset.mem_coe.mpr hxpre)
+  · right
+    refine ⟨hqD hx, Set.mem_Ioi.mpr ?_⟩
+    -- `x` is written in the suffix of `q` past the extension.
+    obtain ⟨r, hr, hxr⟩ := GamePlay.mem_vals.mp (Finset.mem_coe.mp hx)
+    obtain ⟨rest, hqr⟩ := hpq
+    have hr' : r ∈ extendSilent p s ++ rest := by
+      rw [hqr]
+      exact hr
+    have hr_rest : r ∈ rest := by
+      rcases List.mem_append.mp hr' with h | h
+      · exact absurd (GamePlay.mem_vals.mpr ⟨r, h, hxr⟩) hxpre
+      · exact h
+    -- The max of `s` is written in the extension, hence in an earlier round.
+    obtain ⟨a, ha, hsup⟩ := Finset.exists_mem_eq_sup s hs id
+    have hua : s.sup id = a := by simpa using hsup
+    have haVals : a ∈ GamePlay.vals (extendSilent p s) :=
+      GamePlay.vals_extendSilent ha
+    obtain ⟨r', hr', har'⟩ := GamePlay.mem_vals.mp haVals
+    -- Cross condition from `IsHBig`: suffix values exceed prefix values.
+    have hq' : IsHBig (q.map fun r => r.Δ) := hq
+    have hmap : (q.map fun r => r.Δ) =
+        ((extendSilent p s).map fun r => r.Δ) ++ (rest.map fun r => r.Δ) := by
+      rw [← hqr, List.map_append]
+    rw [hmap] at hq'
+    have hcross := (isHBig_append.mp hq').2.2
+    have hlt : a < x := hcross r'.Δ (List.mem_map.mpr ⟨r', hr', rfl⟩) r.Δ
+      (List.mem_map.mpr ⟨r, hr_rest, rfl⟩) a har' x hxr
+    rw [hua]
+    exact hlt
+
+/-- Per-position determination from locally shrinkable determination
+(the colouring + Ramsey + combination part of the position
+induction's per-move assembly, with the diagonal step folded in):
+if every decision point `s ∈ Y` above `p` is determined on some
+infinite sub-reservoir of any infinite reservoir (the induction
+hypothesis input, to be supplied by the position induction), then
+`p` itself is determined on one infinite `H' ⊆ K`: align the
+per-point reservoirs on one diagonal `D` (`diagonal_alignment`),
+then apply thin Nash–Williams inside `D`
+(`uniform_winner_of_local_winners`). The hypothesis `hGoodHBig` is
+what makes the diagonal tail usable: in an `H`-big play, the values
+written after a decision point exceed `max s`, so they lie in the
+tail of `D` beyond `max s` (`vals_subset_prefix_union_tail`). The
+reservoir form of `OpenRamsey` needed here is the universal one
+(`∀ R, R.Infinite → OpenRamsey R`, i.e. Galvin–Prikry inside any
+infinite reservoir): the diagonal `D` is constructed inside the
+proof, so its `OpenRamsey D` cannot be supplied in advance.
+Decision sets are required nonempty: the diagonal lemma only
+determines nonempty `u ⊆ D`, and an empty decision set would be the
+position `p` itself (the Architect already moves at `p`), which the
+induction handles separately. -/
+theorem determined_of_locally_determined
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)} (hY : Block Y)
+    (hYne : ∀ s ∈ Y, s.Nonempty)
+    {K : Set ℕ} (hK : K.Infinite)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ K → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hshrink : ∀ s ∈ Y, ∀ R : Set ℕ, R ⊆ K → R.Infinite →
+      ∃ R' : Set ℕ, R' ⊆ R ∧ R'.Infinite ∧
+        DeterminedAt (outcome := outcome) (Good := Good)
+          (extendSilent p s) R') :
+    ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      ((∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' →
+          p <+: q → GamePlay.FollowsFrom σ p q → outcome q = 1) ∨
+       (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' → p <+: q → outcome q = 0)) := by
+  classical
+  -- (1) Align the per-point reservoirs on one diagonal `D ⊆ K`.
+  obtain ⟨D, hDK, hDinf, hdet⟩ :=
+    diagonal_alignment (Y := Y)
+      (Det := fun s R => DeterminedAt (outcome := outcome) (Good := Good)
+        (extendSilent p s) R)
+      hK
+      (fun u R R' h hsub _ => determinedAt_mono h hsub)
+      hshrink
+  -- (2) The local determination on `D`, for every decision set.
+  have hlocal : ∀ s ∈ Y,
+      (∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ D →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) ∨
+      (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ D →
+        extendSilent p s <+: q → outcome q = 0) := by
+    intro s hs
+    by_cases hsD : (s : Set ℕ) ⊆ D
+    · -- `s ⊆ D`: the diagonal determines `s` on its tail; an `H`-big
+      -- play with values in `D` has its post-`s` values in that tail.
+      obtain hA | hB := hdet s hs (hYne s hs) hsD
+      · left
+        obtain ⟨σ, hσ⟩ := hA
+        exact ⟨σ, fun q hG hqD hsq hfol =>
+          hσ q hG hsq
+            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hqD)
+            hfol⟩
+      · right
+        exact fun q hG hqD hsq =>
+          hB q hG hsq
+            (vals_subset_prefix_union_tail (hYne s hs) (hGoodHBig q hG) hsq hqD)
+    · -- `s ⊄ D`: no play with values in `D` passes through
+      -- `extendSilent p s` (it already writes all of `s`), so the
+      -- Architect disjunct holds vacuously.
+      left
+      refine ⟨fun _ => (false, 0), fun q hG hqD hsq _ => ?_⟩
+      exfalso
+      have hsub : (s : Set ℕ) ⊆ D := by
+        intro x hx
+        exact hqD (Finset.mem_coe.mpr
+          (GamePlay.vals_mono_of_prefix hsq (GamePlay.vals_extendSilent hx)))
+      exact hsD hsub
+  -- (3) Thin Nash–Williams inside `D` gives one uniform winner at `p`.
+  obtain ⟨H', hH'D, hH'inf, hw⟩ :=
+    uniform_winner_of_local_winners (outcome := outcome) (Good := Good) (p := p) (Y := Y)
+      hY hDinf (hOR D hDinf)
+      (fun q hG hqD hpq => hfactor q hG (Set.Subset.trans hqD hDK) hpq)
+      hlocal
+  exact ⟨H', Set.Subset.trans hH'D hDK, hH'inf, hw⟩
+
+end PositionDetermination
 
 end Erdos592
