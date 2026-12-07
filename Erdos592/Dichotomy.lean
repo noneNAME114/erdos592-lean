@@ -85,16 +85,33 @@ Nash–Williams on the decision block, conditional on `OpenRamsey`);
 the dichotomy theorem itself is now stated as a `def`
 (`RamseyDichotomy`, section `FiniteCover`) and the finite-cover
 corollary is proved conditional on it (`finite_cover_corollary`).
-What remains is: proving `RamseyDichotomy` (the position induction,
-consuming `pairGame_dichotomy` at each Architect-turn position and
-`exists_diagonal` to merge the shrinking reservoirs); the
-decision-set colouring `χ'` from `χ` (it needs the pair-game-to-tree
-production function, not yet built); the bridge from the `H`-indexed
-dichotomy to the assembly's `hDich` hypothesis (winning-on-`H` to
-`IsWinningArchitect` needs the mixed chain built with values in `H`,
-and `BuilderWinsOn` to `BuilderBranch` needs the §8 construction);
-and discharging the assembly's `hDich` together with the Builder
-branch (R-build).
+The position induction's combination layer is done (section
+`PositionInduction`, 2026-12-07 22:xx round): declaration blocks
+(`DeclBlock`, generalizing `DecisionSet`, with the block lemma and
+the Ramsey step `declBlock_dichotomy`), the prefix toolkit
+(`extendSilent_prefix_iff`: silent extensions compare exactly as
+initial segments do, so distinct decision sets give incomparable
+positions), suffix-following (`GamePlay.FollowsFrom` with transfer),
+and the two strategy-combination lemmas
+(`combine_architect_winning` / `combine_builder_winning`, with the
+outcome of a completed play and the completed-play predicate as
+parameters). What remains for `RamseyDichotomy` is: the per-move
+assembly — enumerating a declaration block, applying the induction
+hypothesis at each decision point with shrinking reservoirs,
+diagonalizing (`exists_diagonal`), colouring by the (tail-independent)
+winner, and applying `declBlock_dichotomy` to get a uniform winner,
+then assembling across moves; the pair-game-to-tree production
+function (the `outcome` / `Good` parameters above are its interface:
+`outcome q` is the colour of the pair the completed play `q` builds);
+the well-foundedness of the game tree that the induction recurses
+on (positions extend, so the measure must come from termination, as
+`totalPhi` does at the three-tree level); the decision-set colouring
+`χ'` from `χ` (it needs the production function); the bridge from
+the `H`-indexed dichotomy to the assembly's `hDich` hypothesis
+(winning-on-`H` to `IsWinningArchitect` needs the mixed chain built
+with values in `H`, and `BuilderWinsOn` to `BuilderBranch` needs the
+§8 construction); and discharging the assembly's `hDich` together
+with the Builder branch (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -1525,5 +1542,354 @@ theorem finite_cover_corollary {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
       exact absurd ⟨G', T₁, T₂, T₃, hG'fund, hG'comp, hG'inv, hG'H, hread⟩ hplay
 
 end FiniteCover
+
+section PositionInduction
+
+/-! ### Prefix toolkit
+
+The strategy-combination argument below compares decision sets by
+comparing the silent plays they generate. These are the list lemmas
+it needs: prefixes of one list are comparable, taking is monotone in
+the prefix order, and a prefix of mapped lists is a prefix of the
+originals when the map is injective. -/
+
+/-- A prefix is recovered by taking its length. -/
+theorem isPrefix_take_eq {α : Type*} {a c : List α} (h : a <+: c) :
+    c.take a.length = a := by
+  obtain ⟨u, hu⟩ := h
+  rw [← hu, List.take_left]
+
+/-- Taking is monotone in the prefix order. -/
+theorem take_isPrefix_take {α : Type*} {c : List α} {m n : ℕ} (h : m ≤ n) :
+    c.take m <+: c.take n := by
+  refine ⟨(c.drop m).take (n - m), ?_⟩
+  by_cases hm : c.length ≤ m
+  · rw [List.take_of_length_le hm, List.take_of_length_le (le_trans hm h),
+      List.drop_eq_nil_of_le hm]
+    simp
+  · have hm' : m < c.length := Nat.lt_of_not_le hm
+    have hlen : (c.take m).length = m := by
+      rw [List.length_take]; exact min_eq_left (Nat.le_of_lt hm')
+    have htake : (c.take m).take n = c.take m :=
+      List.take_of_length_le (by rw [hlen]; exact h)
+    have key : c.take n = (c.take m ++ c.drop m).take n := by
+      rw [List.take_append_drop]
+    rw [key, List.take_append, hlen, htake]
+
+/-- Two prefixes of one list are comparable. (The `List ℕ` special
+case is `isPrefix_total_of_isPrefix` in `WGame.lean`; this is the
+generic form the game lists need.) -/
+theorem isPrefix_total_gen {α : Type*} {a b c : List α}
+    (ha : a <+: c) (hb : b <+: c) : a <+: b ∨ b <+: a := by
+  rcases le_total a.length b.length with h | h
+  · left
+    rw [← isPrefix_take_eq ha, ← isPrefix_take_eq hb]
+    exact take_isPrefix_take h
+  · right
+    rw [← isPrefix_take_eq ha, ← isPrefix_take_eq hb]
+    exact take_isPrefix_take h
+
+/-- A prefix of a list is a prefix of any long enough take of it. -/
+theorem isPrefix_take_of_le {α : Type*} {q₀ q : List α} {i : ℕ} (h : q₀ <+: q)
+    (hle : q₀.length ≤ i) (_hi : i ≤ q.length) : q₀ <+: q.take i := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨u.take (i - q₀.length), ?_⟩
+  conv_rhs => rw [← hu, List.take_append, List.take_of_length_le hle]
+
+/-- Mapping by an injective function is injective. -/
+theorem map_injective_of_injective {α β : Type*} {f : α → β}
+    (hf : Function.Injective f) : Function.Injective (List.map f) := by
+  intro l₁ l₂ h
+  induction l₁ generalizing l₂ with
+  | nil =>
+    cases l₂ with
+    | nil => rfl
+    | cons b l₂ => simp at h
+  | cons a l₁ ih =>
+    cases l₂ with
+    | nil => simp at h
+    | cons b l₂ =>
+      simp only [List.map_cons, List.cons.injEq] at h
+      obtain ⟨hab, htail⟩ := h
+      rw [hf hab, ih htail]
+
+/-- A prefix of mapped lists is a prefix of the originals, when the
+map is injective. -/
+theorem isPrefix_map_of_injective {α β : Type*} {f : α → β}
+    (hf : Function.Injective f) {l₁ l₂ : List α}
+    (h : l₁.map f <+: l₂.map f) : l₁ <+: l₂ := by
+  have hlen : l₁.length ≤ l₂.length := by
+    have hle := h.length_le
+    simpa using hle
+  have htake : l₂.take l₁.length = l₁ := by
+    apply map_injective_of_injective hf
+    rw [List.map_take]
+    have h2 := isPrefix_take_eq h
+    simpa using h2
+  rw [← htake]
+  exact ⟨l₂.drop l₁.length, List.take_append_drop _ _⟩
+
+/-- Inserting the same fresh minimum on both sides preserves initial
+segments (the freshness hypotheses are not needed: the gap condition
+itself excludes the inserted element). -/
+theorem isInitSeg_insert_both {A B : Finset ℕ} {m : ℕ} (h : IsInitSeg A B)
+    (hlt : ∀ y ∈ B, m < y) :
+    IsInitSeg (insert m A) (insert m B) := by
+  refine ⟨Finset.insert_subset_insert m h.1, fun x hx hxns y hy => ?_⟩
+  rcases Finset.mem_insert.mp hx with hxm | hxB
+  · rw [hxm] at hxns
+    exact absurd (Finset.mem_insert_self m A) hxns
+  · have hxA : x ∉ A := fun hxs => hxns (Finset.mem_insert_of_mem hxs)
+    rcases Finset.mem_insert.mp hy with hym | hyA
+    · rw [hym]
+      exact hlt x hxB
+    · exact h.2 x hxB hxA y hyA
+
+/-- The increasing enumerations respect initial segments, in the
+converse direction: a prefix of sorted lists is an initial segment.
+Induction on the cardinality, deleting the minimum at each step (the
+minimum of `s` is the minimum of `t`: the two sorted lists share
+their head). -/
+theorem isInitSeg_of_sort_prefix_aux : ∀ n : ℕ, ∀ s t : Finset ℕ,
+    s.card = n → (s.sort (· ≤ ·)) <+: (t.sort (· ≤ ·)) → IsInitSeg s t
+  | 0, s, _, hcard, _ => by
+    have hs : s = ∅ := Finset.card_eq_zero.mp hcard
+    subst hs
+    exact isInitSeg_empty _
+  | n + 1, s, t, hcard, hpre => by
+    have hsne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have htne : t.Nonempty := by
+      have hlen : (s.sort (· ≤ ·)).length = n + 1 := by
+        rw [Finset.length_sort]; omega
+      have hle := hpre.length_le
+      rw [Finset.length_sort, Finset.length_sort] at hle
+      exact Finset.card_pos.mp (by omega)
+    have hmin_eq : s.min' hsne = t.min' htne := by
+      have hpre' := hpre
+      rw [sort_insert_min' hsne, sort_insert_min' htne] at hpre'
+      exact (List.cons_prefix_cons.mp hpre').1
+    have hcard_erase : (s.erase (s.min' hsne)).card = n := by
+      rw [Finset.card_erase_of_mem (Finset.min'_mem s hsne)]
+      omega
+    have hseg_erase : IsInitSeg (s.erase (s.min' hsne)) (t.erase (s.min' hsne)) := by
+      apply isInitSeg_of_sort_prefix_aux n _ _ hcard_erase
+      have hpre' := hpre
+      rw [sort_insert_min' hsne, sort_insert_min' htne, ← hmin_eq] at hpre'
+      exact (List.cons_prefix_cons.mp hpre').2
+    have hseq : s = insert (s.min' hsne) (s.erase (s.min' hsne)) :=
+      (Finset.insert_erase (Finset.min'_mem s hsne)).symm
+    have hteq : t = insert (s.min' hsne) (t.erase (s.min' hsne)) := by
+      rw [hmin_eq, Finset.insert_erase (Finset.min'_mem t htne)]
+    rw [hseq, hteq]
+    apply isInitSeg_insert_both hseg_erase
+    intro y hy
+    rw [Finset.mem_erase] at hy
+    have hyne : y ≠ t.min' htne := by rw [hmin_eq] at hy; exact hy.1
+    have hle : t.min' htne ≤ y := Finset.min'_le t y hy.2
+    omega
+
+/-- The increasing enumerations respect initial segments, in the
+converse direction. -/
+theorem isInitSeg_of_sort_prefix {s t : Finset ℕ}
+    (h : (s.sort (· ≤ ·)) <+: (t.sort (· ≤ ·))) : IsInitSeg s t :=
+  isInitSeg_of_sort_prefix_aux s.card s t rfl h
+
+/-- Silent rounds are injective in their value: the label is the
+singleton of the value. -/
+theorem silentRound_injective : Function.Injective silentRound := by
+  intro a b h
+  have hΔ := congrArg GameRound.Δ h
+  simp only [silentRound_Δ] at hΔ
+  exact Finset.singleton_inj.mp hΔ
+
+/-- Silent extensions compare exactly as initial segments do: the
+converse of `extendSilent_prefix_of_isInitSeg`. Together they say
+distinct decision sets give incomparable positions — the fact the
+strategy-combination argument rests on. -/
+theorem extendSilent_prefix_iff {p : GamePlay} {s t : Finset ℕ} :
+    extendSilent p s <+: extendSilent p t ↔ IsInitSeg s t := by
+  constructor
+  · intro h
+    have hAB : ((s.sort (· ≤ ·)).map silentRound) <+:
+        ((t.sort (· ≤ ·)).map silentRound) := by
+      obtain ⟨u, hu⟩ := h
+      simp only [extendSilent, List.append_assoc] at hu
+      exact ⟨u, List.append_cancel_left hu⟩
+    have hsort : (s.sort (· ≤ ·)) <+: (t.sort (· ≤ ·)) :=
+      isPrefix_map_of_injective silentRound_injective hAB
+    exact isInitSeg_of_sort_prefix hsort
+  · exact extendSilent_prefix_of_isInitSeg
+
+/-! ### Declaration blocks
+
+The thesis's decision sets `Yₙ` are defined by the Architect's
+declaration (when he next moves, as a condition on the Builder's
+value-set), not by a strategy: the Architect's move `Mₙ` carries the
+declaration, and `Yₙ` is the set of value-sets at which it first
+fires. A `DeclBlock` is that notion — the finite sets at which a
+declaration first holds. `DecisionSet σ p` is the special case where
+the declaration is "`σ` moves at the silent extension". The block
+lemma and the Ramsey step below are the exact analogues of
+`pairGameBlock` / `pairGame_dichotomy` with the strategy-dependence
+factored out; the position induction consumes them at each
+Architect-turn position. -/
+
+/-- The decision sets of a declaration `P`: the finite value-sets at
+which `P` first holds — `P` holds at `s`, and at no proper initial
+segment of `s`. -/
+def DeclBlock (P : Finset ℕ → Prop) : Set (Finset ℕ) :=
+  { s | P s ∧ ∀ u, IsInitSeg u s → u ≠ s → ¬ P u }
+
+/-- The decision sets of a declaration form a block: a proper initial
+segment of a decision set would already be a position at which the
+declaration fires, contradicting minimality. -/
+theorem declBlock_isBlock (P : Finset ℕ → Prop) : Block (DeclBlock P) := by
+  intro s hs t ht hseg
+  by_contra hne
+  exact ht.2 s hseg hne hs.1
+
+/-- `DecisionSet` is the declaration block of "`σ` moves". -/
+theorem decisionSet_eq_declBlock (σ : ArchitectStrategy) (p : GamePlay) :
+    DecisionSet σ p = DeclBlock (fun s => (σ (extendSilent p s)).1 = true) :=
+  rfl
+
+/-- The dichotomy's Ramsey step for declaration blocks: thin
+Nash–Williams (via open Ramsey) on a declaration block gives an
+infinite set on which any prescribed colouring of decision sets is
+constant. -/
+theorem declBlock_dichotomy (hOR : OpenRamsey) (P : Finset ℕ → Prop)
+    (χ' : Finset ℕ → Fin 2) :
+    ∃ H : Set ℕ, H.Infinite ∧ ∃ c : Fin 2,
+      ∀ s ∈ DeclBlock P, (s : Set ℕ) ⊆ H → χ' s = c :=
+  nashWilliams_of_openRamsey (declBlock_isBlock P) hOR
+
+/-! ### Suffix following and strategy combination
+
+A local strategy (winning from one decision point onward) only has to
+agree with the combined strategy from its decision point onward, so
+the combination argument is stated with suffix-following
+(`FollowsFrom`) rather than full `Follows`. The two combination
+lemmas below are the two branches of the position induction's
+assembly step, with the outcome of a completed play (`outcome`) and
+the completed-play predicate (`Good`) as parameters — the interface
+the pair-game-to-tree production function will instantiate
+(`outcome q` = the colour of the pair the completed play `q` builds;
+`Good q` = `q` is a completed `H`-big play with values in `H`). -/
+
+/-- A play `q` follows `σ` from position `p` onward: every round at or
+after `p`'s length is the move `σ` prescribes on the play so far.
+The rounds before `p` are unconstrained — they are history `σ` did
+not choose. -/
+def GamePlay.FollowsFrom (σ : ArchitectStrategy) (p q : GamePlay) : Prop :=
+  ∀ i (h : i < q.length), p.length ≤ i →
+    ((q.get ⟨i, h⟩).movesArch, (q.get ⟨i, h⟩).d) = σ (q.take i)
+
+/-- Following from an earlier position implies following from a later
+one (fewer rounds constrained). -/
+theorem GamePlay.followsFrom_mono {σ : ArchitectStrategy} {p p' q : GamePlay}
+    (h : p'.length ≤ p.length) (hf : GamePlay.FollowsFrom σ p' q) :
+    GamePlay.FollowsFrom σ p q := by
+  intro i hi hpi
+  exact hf i hi (le_trans h hpi)
+
+/-- Transfer of suffix-following across strategies that agree from
+`q₀` onward: if `σ` and `τ` agree on every position extending `q₀`,
+and `q` follows `σ` from `p` (with `p` no later than `q₀`), then `q`
+follows `τ` from `q₀` onward. -/
+theorem GamePlay.followsFrom_transfer {σ τ : ArchitectStrategy}
+    {p q q₀ : GamePlay} (hp₀ : p.length ≤ q₀.length)
+    (h : GamePlay.FollowsFrom σ p q) (hq₀ : q₀ <+: q)
+    (hagree : ∀ r, q₀ <+: r → σ r = τ r) :
+    GamePlay.FollowsFrom τ q₀ q := by
+  intro i hi hqi
+  have hpre : q₀ <+: q.take i := isPrefix_take_of_le hq₀ hqi (Nat.le_of_lt hi)
+  have hpi : p.length ≤ i := le_trans hp₀ hqi
+  rw [← hagree _ hpre]
+  exact h i hi hpi
+
+/-- Strategy combination (Architect branch of the position induction):
+if every decision point `s ∈ Y` above `p` has a strategy winning
+from `extendSilent p s` onward, the local strategies combine into
+one strategy winning from `p` onward. Decision points above distinct
+`s` are incomparable (they form a block —
+`extendSilent_prefix_iff`), so the combined strategy is
+well-defined; a good play through `p` passes through exactly one
+decision point (`hfactor`), and follows the local strategy from
+there (`followsFrom_transfer`). -/
+theorem combine_architect_winning
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)} (hY : Block Y)
+    (hfactor : ∀ q, Good q → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hlocal : ∀ s ∈ Y, ∃ σ : ArchitectStrategy, ∀ q, Good q →
+      extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+      outcome q = 1) :
+    ∃ σ : ArchitectStrategy, ∀ q, Good q → p <+: q →
+      GamePlay.FollowsFrom σ p q → outcome q = 1 := by
+  classical
+  -- Rephrase the local hypothesis so `choose` gives a plain (non-dependent)
+  -- family of strategies, defined on all decision sets.
+  have hlocal' : ∀ s : Finset ℕ, ∃ σ : ArchitectStrategy, s ∈ Y → ∀ q, Good q →
+      extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+      outcome q = 1 := by
+    intro s
+    by_cases hs : s ∈ Y
+    · obtain ⟨σ, hσ⟩ := hlocal s hs
+      exact ⟨σ, fun _ => hσ⟩
+    · exact ⟨fun _ => (false, 0), fun h => absurd h hs⟩
+  choose σs hσs using hlocal'
+  have huniq : ∀ {q : GamePlay} {s t : Finset ℕ}, s ∈ Y → t ∈ Y →
+      extendSilent p s <+: q → extendSilent p t <+: q → s = t := by
+    intro q s t hs ht hsq htq
+    rcases isPrefix_total_gen hsq htq with h | h
+    · exact hY s hs t ht (extendSilent_prefix_iff.mp h)
+    · exact (hY t ht s hs (extendSilent_prefix_iff.mp h)).symm
+  refine ⟨fun q => if h : ∃ s ∈ Y, extendSilent p s <+: q
+      then σs (Classical.choose h) q else (false, 0), fun q hG hpq hfol => ?_⟩
+  obtain ⟨s, hs, hsq⟩ := hfactor q hG hpq
+  have hσq : ∀ r, extendSilent p s <+: r →
+      (if h : ∃ s ∈ Y, extendSilent p s <+: r
+        then σs (Classical.choose h) r else (false, 0)) = σs s r := by
+    intro r hr
+    have hpos : ∃ s ∈ Y, extendSilent p s <+: r := ⟨s, hs, hr⟩
+    rw [dif_pos hpos]
+    have hspec := Classical.choose_spec hpos
+    have hch : Classical.choose hpos = s :=
+      huniq hspec.1 hs hspec.2 hr
+    rw [hch]
+  have hfol_s : GamePlay.FollowsFrom (σs s) (extendSilent p s) q := by
+    intro i hi hqi
+    have hpre : extendSilent p s <+: q.take i :=
+      isPrefix_take_of_le hsq hqi (Nat.le_of_lt hi)
+    have hpi : p.length ≤ i := by
+      have hplen : p.length ≤ (extendSilent p s).length := by
+        simp only [extendSilent, List.length_append]
+        exact Nat.le_add_right _ _
+      exact le_trans hplen hqi
+    have hσ : (fun q => if h : ∃ s ∈ Y, extendSilent p s <+: q
+        then σs (Classical.choose h) q else (false, 0)) (q.take i)
+        = σs s (q.take i) := hσq (q.take i) hpre
+    exact (hfol i hi hpi).trans hσ
+  exact hσs s hs q hG hsq hfol_s
+
+/-- Strategy combination (Builder branch): if the Builder wins from
+every decision point `s ∈ Y` above `p` (every good play through
+`extendSilent p s` has colour `0`), the Builder wins from `p` — a
+good play through `p` passes through some decision point
+(`hfactor`). No strategy is combined here; the argument is the
+factorization alone. -/
+theorem combine_builder_winning
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)}
+    (hfactor : ∀ q, Good q → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hlocal : ∀ s ∈ Y, ∀ q, Good q →
+      extendSilent p s <+: q → outcome q = 0) :
+    ∀ q, Good q → p <+: q → outcome q = 0 := by
+  intro q hG hpq
+  obtain ⟨s, hs, hsq⟩ := hfactor q hG hpq
+  exact hlocal s hs q hG hsq
+
+end PositionInduction
 
 end Erdos592

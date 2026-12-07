@@ -1,5 +1,25 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 22:xx 轮，(R-dich) 位置归纳组合层已证：声明块＋前缀工具＋后缀跟随＋两条策略组合引理，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的组合层——新节 `PositionInduction`（`Erdos592/Dichotomy.lean`，`end FiniteCover` 之后），20 条新声明：
+  - **① 前缀工具**：`isPrefix_take_eq`（前缀由取长度恢复）、`take_isPrefix_take`（取在前缀序中单调）、`isPrefix_total_gen`（同一列表的两前缀可比；`WGame.lean` 的 `isPrefix_total_of_isPrefix` 仅为 `List ℕ` 特例）、`isPrefix_take_of_le`（前缀亦为充分长取的前缀）、`map_injective_of_injective`（单射的 `map` 单射）、`isPrefix_map_of_injective`（映射后前缀 ⇒ 原前缀）。
+  - **② 排序前缀 ⇔ 初始段**：`isInitSeg_insert_both`（两边同插新鲜最小元保初始段；新鲜性假设实为多余——缺口条件本身排除插入元）、`isInitSeg_of_sort_prefix_aux`／`isInitSeg_of_sort_prefix`（排序列表前缀 ⇒ 初始段：按基数归纳删最小元，两排序表共头；`sort_prefix_of_isInitSeg` 的逆向）、`silentRound_injective`（静默轮由值单射）、**`extendSilent_prefix_iff`**（静默扩张比较恰为初始段比较：`extendSilent p s <+: extendSilent p t ↔ IsInitSeg s t`——不同决策集给出不可比位置，策略组合的立足点）。
+  - **③ 声明块**：`DeclBlock P`（声明首次触发的有限值集：`P s` 且无真初始段满足 `P`——论文 `Yₙ` 的无策略形式：Architect 的走法 `Mₙ` 自带声明，`Yₙ` 是声明首次触发之集）＋`declBlock_isBlock`（声明块为 block，与 `pairGameBlock` 同一极小性论证）＋`decisionSet_eq_declBlock`（`DecisionSet σ p` 是"σ 走棋"的声明块，特例）＋`declBlock_dichotomy`（声明块上的 Ramsey 步：`nashWilliams_of_openRamsey` 的直接推论，与 `pairGame_dichotomy` 同形）。
+  - **④ 后缀跟随**：`GamePlay.FollowsFrom σ p q`（从位置 `p` 起跟随 `σ`：`p` 之后每轮皆为 `σ` 在当前前缀上的规定；`p` 之前为历史，不约束）＋`followsFrom_mono`（起点后移减弱约束）＋`followsFrom_transfer`（两策略自某位置起一致时后缀跟随可转移；用 `isPrefix_take_of_le` 取前缀）。
+  - **⑤ 策略组合引理（归纳组装步的两分支）**：**`combine_architect_winning`**（若每决策点 `s ∈ Y` 上皆有自 `extendSilent p s` 起赢的策略，则诸策略合成为自 `p` 起赢的策略：`Y` 为 block ⇒ 过同一对局的决策点唯一（`extendSilent_prefix_iff`＋前缀可比），组合策略按决策点分片定义（`Classical.choose`＋唯一性，`dite` 的值与见证选择无关）；好对局必过某决策点（`hfactor`），自该点起跟随局部策略（`followsFrom_transfer`）。`outcome`／`Good` 为参数：`outcome q` 为完成对局 `q` 所产对子的色，`Good q` 为完成态 `H`-big 对局——即生产函数的接口）＋**`combine_builder_winning`**（若 Builder 自每决策点皆赢，则自 `p` 赢：仅需因子分解，无需组合策略）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅 `Dichotomy.lean:892` 一处既存 `haveI` linter 警告——`Front` 节旧代码，本轮未动）；`lake env lean Audit.lean` 全绿：**1356 条声明、0 sorryAx**：1153 条恰为 [propext, Classical.choice, Quot.sound]、120 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（全量解析复核：多行正则，含带 `'` 后缀名与跨行打印条目；新 20 条分项：全三公理 ＋10、[propext, Quot.sound] ＋7、[propext] ＋2、零公理 ＋1，与 21:xx 轮逐项一致：1336＋20）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_22xx_vm.txt`（124,076 B）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `rcases ... with rfl` 对 `x = m` 形等式会 `subst` 消掉**右侧**变量 `m`（定理的绑定变量），其后引用 `m` 即"Unknown identifier"——要改写目标或假设用 `rw [hxm]`，不用 `rfl` 模式。
+  - `rw [h : a = b]` 与 `rw [← h]` 的方向：`rw [h]` 把目标里的 `a` 换成 `b`，`rw [← h]` 把 `b` 换成 `a`——`IsPrefix` 的定义是 `∃ t, l₁ ++ t = l₂`，`refine ⟨w, ?_⟩` 后的目标是 `l₁ ++ w = l₂`（左为 append、右为原列表），故在 `take`/`append` 引理上须分清对左（append 侧）还是右（take 侧）做 `conv`：`conv_lhs` 作用于 append 侧，`conv_rhs` 作用于 take 侧；`rw [← List.take_append_drop]` 会把目标里**所有** `c` 都换掉，必须先用 `have key : c.take n = (c.take m ++ c.drop m).take n` 定住再改写。
+  - `choose` 对 `∀ s ∈ Y, ∃ σ, ...` 给出的族是**依赖**的（`σs : (s) → s ∈ Y → ArchitectStrategy`）——要先把局部假设重述为 `∀ s, ∃ σ, s ∈ Y → ...` 再 `choose`，得非依赖族。
+  - `rw [dif_pos ⟨s, hs, hr⟩]` 中匿名构造子的类型推不出来——先 `have hpos : ∃ s ∈ Y, ... := ⟨s, hs, hr⟩` 再 `rw [dif_pos hpos]`；`Classical.choose ⟨...⟩` 同理须用已命名的 `hpos`。
+  - `isInitSeg_insert_both` 不需要新鲜性假设（`m ∉ A`／`m ∉ B`）：缺口条件本身排除插入元——已从陈述中删去，调用处只剩 `hlt` 一个子目标。
+  - `Finset.length_sort`、`List.take_of_length_le`、`List.drop_eq_nil_of_le`、`List.take_prefix`、`List.append_cancel_left`、`List.getElem_append_left/right`、`List.IsPrefix.trans`、`List.IsPrefix.length_le`、`List.IsPrefix.eq_of_length`、`List.cons_prefix_cons`、`List.take_left`、`List.take_append`、`List.map_take`、`List.take_append_drop`、`Finset.notMem_erase` 皆可用；`List.IsPrefix.take_eq`、`List.take_prefix_take`、`List.map_injective`、`Finset.sort_sorted`、`List.Sorted.rel_get_of_lt`、`List.sorted_cons`、`List.IsPrefix.of_append_left`、`List.prefix_append_left`、`List.IsPrefix.append_left`、`List.IsPrefix.antisymm` 在此钉死版皆不存在。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：位置归纳的逐走组装——枚举声明块、对每决策点以缩库施归纳假设、`exists_diagonal` 合并、按（尾无关的）胜者染色、`declBlock_dichotomy` 得一致胜者、再跨走法组装；生产函数（`outcome`／`Good` 的实例化：完成对局产对子）；对局树良基性（归纳所沿的序须来自终止性，如三树层的 `totalPhi`）；`χ'` 从 `χ` 的定义；`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：逐走组装（枚举 `DeclBlock`＋缩库归纳＋对角＋胜者染色＋`declBlock_dichotomy`）为下一攻方向；或先行生产函数（对局→树）的设计；(3) (C) 等裁定。
+- **PC 验证（待备用机复验推送）**：
+
 ## 当前状态（2026-12-07 21:xx 轮，(R-dich) 有限覆盖推论已证并落盘：二分法定理陈述＋逐次二分法＋推论，VM 与备用机双绿，远端 HEAD e085eb5）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 有限覆盖推论（论文 §2.3／原文推论）已兑现。新节 `FiniteCover`（`Erdos592/Dichotomy.lean`，`end PairGame` 之后），15 条新声明：

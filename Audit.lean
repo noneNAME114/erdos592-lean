@@ -1542,3 +1542,38 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.coverColoring_eq_zero_of_notMem
 #print axioms Erdos592.exists_determined_shrinking
 #print axioms Erdos592.finite_cover_corollary
+
+-- Axiom audit for (R-dich) step 5 (2026-12-07 22:xx): the position
+-- induction's combination layer — the prefix toolkit
+-- (`isPrefix_take_eq`, `take_isPrefix_take`, `isPrefix_total_gen`,
+-- `isPrefix_take_of_le`, `map_injective_of_injective`,
+-- `isPrefix_map_of_injective`), the sort-prefix converse
+-- (`isInitSeg_insert_both`, `isInitSeg_of_sort_prefix_aux`,
+-- `isInitSeg_of_sort_prefix`, `silentRound_injective`,
+-- `extendSilent_prefix_iff`), the declaration blocks
+-- (`DeclBlock`, `declBlock_isBlock`, `decisionSet_eq_declBlock`,
+-- `declBlock_dichotomy`), suffix following
+-- (`GamePlay.FollowsFrom`, `GamePlay.followsFrom_mono`,
+-- `GamePlay.followsFrom_transfer`), and the two strategy-combination
+-- lemmas (`combine_architect_winning`, `combine_builder_winning`).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.isPrefix_take_eq
+#print axioms Erdos592.take_isPrefix_take
+#print axioms Erdos592.isPrefix_total_gen
+#print axioms Erdos592.isPrefix_take_of_le
+#print axioms Erdos592.map_injective_of_injective
+#print axioms Erdos592.isPrefix_map_of_injective
+#print axioms Erdos592.isInitSeg_insert_both
+#print axioms Erdos592.isInitSeg_of_sort_prefix_aux
+#print axioms Erdos592.isInitSeg_of_sort_prefix
+#print axioms Erdos592.silentRound_injective
+#print axioms Erdos592.extendSilent_prefix_iff
+#print axioms Erdos592.DeclBlock
+#print axioms Erdos592.declBlock_isBlock
+#print axioms Erdos592.decisionSet_eq_declBlock
+#print axioms Erdos592.declBlock_dichotomy
+#print axioms Erdos592.GamePlay.FollowsFrom
+#print axioms Erdos592.GamePlay.followsFrom_mono
+#print axioms Erdos592.GamePlay.followsFrom_transfer
+#print axioms Erdos592.combine_architect_winning
+#print axioms Erdos592.combine_builder_winning
