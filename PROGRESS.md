@@ -14,7 +14,7 @@
   - `schedTreeVar_leaf_zero_zero_zero` 的一般 `k` 版不易 `rfl`——三变体逐个 `rfl` 即可（`fin_three_eq` 分情形）。
 - **阻塞（已证，精确陈述）**：(A′) 首叶轮在调度三元组上**不存在**，三条独立障碍：(1) 首轮后 bound `3`、树 0 指定 `[0, 0]`（4 子节点）——焦点步需 `3+1<4`、叶步需终端节点，两者皆无，故无第二轮；(2) 首叶终值 `0`、叶步需 `bound<0`，永不可兑现；(3) 同步化计数 `2,3,4` 与 `12,42,120` 皆不等，三树需 `15,46,125` 步，不可能同轮走完。**待裁定（设计决策，未尝试，需主 Muse／Lewis 裁定）**：(A) 数值再基作为 (A′) 的配套复活——叶值偏移到最大 bound 之上（首叶值 `> 63`，焦点步 commonMax 上界）＋首组加宽（`[0,0]` 子节点数 `> 4`，使 bound `3` 下 room 成立）＋三树总位置数等化（使同轮走完在计数上可能）；或 (C) 换树族。任一方向都改树族定义，本轮不自选。(R-dich) 的界守恒 winning σ 构造与本阻塞独立，可并行；(R-dich) 第二步（`NashWilliams` 本体）尚未开工。
 - **下一步**：等裁定；或按主 Muse 安排先行 (R-dich) 第二步（`NashWilliams` 本体：截面 `B⁽ⁿ⁾` 上的秩归纳）；后续工作：完整的无混合链计数定理（每轮每树 created card `+1`、链归纳、完备态 ⇒ 全部位置建成、`15 ≠ 46 ≠ 125`），以及任意首轮 bound `≥ 3` 的一般化（现版本条件为 `schedTripleTab`＋界守恒 σ）。
-- **PC 验证（待做，本轮）**：bundle 待打、待送备用机复验推送。
+- **PC 验证（续接点，本轮 13:xx）**：bundle（470,305 字节）已 scp 至备用机 `E:\leanwork\bundles\e592n.bundle`；机上 `git fetch`＋`git merge --ff-only` 已完成，自 `20fe3f1` 快进至 **`bb450aa`**（含 `9797013`＋`bb450aa`）。随后一次验证调用的结果被系统执行风险检查拦下（合并回显触发，与 11:xx 轮同类情形），本轮**未在机上执行 build／审计、未推送**。续接点（供主 Muse 按 2026-12-06 先例直接复验）：备用机 `D:\leanwork\erdos592-lean` 已在 `bb450aa`；待跑 `lake build`（日志 `E:\leanwork\logs\e592_build_13xx.txt`）与 `lake env lean Audit.lean`（日志 `E:\leanwork\logs\e592_audit_13xx.txt`），预期 build 全绿（1119 jobs）与审计 **1175 条声明、0 sorryAx**（分项 1017／96／37／1／24，与 VM `/tmp/e592_audit_13xx_vm.txt` 逐项一致）；全绿后**从 VM** 按配方推送 `9797013`＋`bb450aa`，`git ls-remote` 核实远端 HEAD。VM 预检已全绿（见上），本地 HEAD 为 `bb450aa`，工作树干净。
 
 ## 当前状态（2026-12-07 12:xx 轮，砖 7 第七块第二步·(A′) 叶轮＋混合链＋算账，PC 验证全绿，已推送，远端 HEAD 20fe3f1）
 
