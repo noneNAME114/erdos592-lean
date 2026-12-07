@@ -72,7 +72,7 @@
   **10:00 裁定 (A) 扩充版因此被取代（作为 (a) 的修复）**：叶值偏移＋宽度再基只治 room／新鲜度两个症状；计数阻塞证明：只要轮纪律是“每轮三步、后两步焦点”，任何非退化树族（叶数恒多于焦点步供给）都走不完。强制配套的 WLT／Blk／GoodPair 重审在 (a) 修复层面已无意义（偏移本身仍是合法的树族数值操作，但不再是出路）。
   **脱困方向（设计决策，未尝试，需裁定）**：(A′) 叶轮（每轮三树同叶步，轮界前缀处一次组合 σ-精修，保持每对局 +2 的长度会计）＋三元组同步化（等 level-two 后继数——WLT 靠叶表字典序，等总叶数——三树同轮走完）；(B) 放松轮纪律（允许一轮内多叶步或叶步不占轮位，改 `BalancedRound`——10:00 裁定禁用，非万不得已不动）；(C) 换树族（仅作后备）。(R-dich) 的界守恒 winning σ 构造仍与本阻塞独立，可并行。
 - **下一步**：等主 Muse／Lewis 对脱困方向 (A′)/(B)/(C) 的裁定；或按主 Muse 安排先行 (R-dich) 的界守恒 winning σ 构造（该方向不受本阻塞影响）。本轮不再沿 (R-σ)(a) 一般态硬推。
-- **PC 验证（本轮待执行）**：本地已 commit（见下）；按配方打 bundle 送备用机复验（`lake build`＋`lake env lean Audit.lean`），全绿后推送。上一班的 PROGRESS-only 提交 443d2f6 已在备用机合并（10:xx 轮初），但其 build／审计／推送被执行风险检查拦下，待主 Muse 按先例直接复验——本轮 bundle 含该提交，备用机复验时一并覆盖。
+- **PC 验证（已完成，2026-12-07 10:xx）**：bundle（438,340 字节）scp 至备用机 `D:\leanwork\e592.bundle`；机上 `git fetch`＋`git merge --ff-only` 至 2cf943c（自 443d2f6 快进）；`lake build` 全绿（1118 jobs，仅 linter 警告，无 error 行；日志 `E:\leanwork\logs\e592_build_10xx.txt`）；`lake env lean Audit.lean` 全绿：**1068 条声明、0 sorryAx**——915 条恰为 [propext, Classical.choice, Quot.sound]、93 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理，与 VM 逐项一致（日志 `E:\leanwork\logs\e592_audit_10xx.txt`，97,980 字节；注意：7 条带 `'` 后缀的旧声明名在 `#print axioms` 输出里印成双引号 `'name''`，朴素的 `'[^']+'` 正则会漏计——全量解析须处理此情形，正确总数为 1068 而非 1061）。SPCD 第二轮仍在跑（未碰、未等）。D: 余 4.75 GB，E: 余 55.7 GB。随后按配方**从 VM 推送**（备用机无 GitHub 凭证、其 remote 为 HTTPS，本轮在机上直接 push 失败于 wincredman／用户名提示——推送一律走 VM 侧 `GIT_SSH_COMMAND` 配方，不要在备用机上推），远端 HEAD 现为 **2cf943c**（`git ls-remote` 核实，`16a4faf..2cf943c`）。
 
 ## 当前状态（2026-12-07 08:xx 轮，砖 7 第六块第九步·界守恒 oracle 改述＋调度三元组首轮，PC 验证全绿，已推送，远端 HEAD 7398416）
 
