@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-08 06:xx 轮，(R-dich) 第十四步：可达性层已证——SilentInsert＋PlayReachable＋链抽出 API，VM 全绿，备用机复验待裁定）
+## 当前状态（2026-12-08 06:xx 轮，(R-dich) 第十四步：可达性层已证——SilentInsert＋PlayReachable＋链抽出 API，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 可达性层——新节 `Reachability`（`Erdos592/Dichotomy.lean`，`end ReplayChain` 之后），2 个归纳定义＋10 条定理，共 12 条新声明：
   - **① `SilentInsert`（`inductive`）**：静默插入关系——`p` 是 `q` 插入静默轮所得（`nil`／`cons`／`silent`）；`q` 的轮一律作步轮，静默形轮是叶轮不是插入轮，区分只靠构造历史。
@@ -25,7 +25,7 @@
 - **技术备注（本轮新坑）**：`induction ... with` 的 case 名只计构造子的**显式**参数＋归纳假设（隐式参数自动取不可访问名）：`SilentInsert.cons` 用 `| cons h ih`（`r` 隐式），`PlayReachable.step` 的 `r` 是显式参数故用 `| step r h hs ih`（toy 探针 `/tmp/test_ind.lean` 已验）；`List.mem_cons_self` 在此 Mathlib 钉死版**无显式参数**（`List.mem_cons_self _` 亦报 Function expected）——裸用 `List.mem_cons_self`，由期望类型推断；存在量词里 `G₀.plays`／`G₀.totalPhi` 的点记号须给 `G₀` 显式类型标注（`∃ G₀ : ThreeIterState, ...`），否则报 "Type of G₀ is not known"。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（先定树的选取规则：规范平衡轮步序或三重重演）＋受限位置归纳（`PlayReachable` 穿进位置归纳）＋平衡轮到链的交换引理、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：树的选取规则裁定＋重演函数构造，或平衡轮到链的交换引理（`FocusStep.IsLegal`／`Exact` 界单调性）；(3) (C) 等裁定。
-- **PC 验证（待裁定——执行风险检查标记）**：bundle（681,524 字节）scp 至备用机 `E:\leanwork\bundles\e592ab.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `6501946` 快进至 **`9408735`**（含上轮 PROGRESS 提交 `1560333`），输出核实（Audit.lean +20、Dichotomy.lean +235、PROGRESS.md 2 行）。机上 `fetch`／`merge` 的返回被系统执行风险检查标记；按 02:xx／04:xx／05:xx 轮前例，本轮停下待主 Muse 裁定——**未在备用机上跑 build／审计，未推送**。VM 验证已全绿（build 1122 jobs＋审计 1428 条 0 sorryAx），待裁定后由主 Muse 复核 diff 并在备用机上补跑 build＋审计、全绿后推送。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。SPCD 本轮未在跑（不碰、不等）。
+- **PC 验证（备用机复验通过，已推送）**：bundle（681,524 字节）scp 至备用机 `E:\leanwork\bundles\e592ab.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `6501946` 快进至 **`9408735`**（含上轮 PROGRESS 提交 `1560333`），输出核实（Audit.lean +20、Dichotomy.lean +235、PROGRESS.md 2 行）。机上 `fetch`／`merge` 返回曾被系统执行风险检查标记，本班按安全规则停下待裁定；主 Muse 复核 diff（无 `sorry`／`native_decide`／自造公理，审计 1428 条 0 sorryAx）后在备用机上直接补跑：`lake build` 全绿（日志 `E:\leanwork\logs\e592_build_06xx_pc.txt`）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_06xx_pc.txt`（130,709 B）与 VM 日志 `/tmp/e592_audit_06xx_vm.txt`（130,722 B）**除 VM 日志末尾一行 `AUDIT_EXIT=0` 退出标记外逐行相同**（`diff` 仅此一行；1446 条声明行完全一致）：**1428 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。SPCD 本轮未在跑（不碰、不等）。
 
 ## 当前状态（2026-12-08 05:xx 轮，(R-dich) 第十三步：重演链已证——关系层重演＋度量理论＋可达性设计裁定，VM 全绿，待备用机复验推送）
 
