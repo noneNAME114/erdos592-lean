@@ -1516,3 +1516,29 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.mem_decisionSet
 #print axioms Erdos592.pairGameBlock
 #print axioms Erdos592.pairGame_dichotomy
+
+-- Axiom audit for (R-dich) step 4 (2026-12-07 21:xx): the finite-cover
+-- corollary — the dichotomy theorem itself as a `def` (`RamseyDichotomy`,
+-- at the completed-state level: `IsWinningArchitectOn` / `BuilderWinsOn`,
+-- both monotone in the reservoir), the auxiliary colourings
+-- `coverColoring`, the successive-dichotomy lemma
+-- `exists_determined_shrinking`, and the corollary
+-- `finite_cover_corollary` (a winning `σ₀` on `H₀` plus a finite cover
+-- of the pairs gives an infinite `H ⊆ H₀` and a class with a strategy
+-- winning for `χᵢ` on `H`). Expected: exactly [propext,
+-- Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.PlaysIn
+#print axioms Erdos592.CompleteStateReadingFree
+#print axioms Erdos592.completeStateReading_free
+#print axioms Erdos592.IsWinningArchitectOn
+#print axioms Erdos592.isWinningArchitectOn_of_isWinningArchitect
+#print axioms Erdos592.isWinningArchitectOn_mono
+#print axioms Erdos592.BuilderWinsOn
+#print axioms Erdos592.builderWinsOn_mono
+#print axioms Erdos592.RamseyDichotomy
+#print axioms Erdos592.coverColoring
+#print axioms Erdos592.coverColoring_eq_one
+#print axioms Erdos592.coverColoring_eq_zero_of_chi_ne_one
+#print axioms Erdos592.coverColoring_eq_zero_of_notMem
+#print axioms Erdos592.exists_determined_shrinking
+#print axioms Erdos592.finite_cover_corollary

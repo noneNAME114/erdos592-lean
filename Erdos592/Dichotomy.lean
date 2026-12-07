@@ -37,6 +37,18 @@ combinatorial core that the induction consumes:
   (`pairGameBlock`), and thin Nash–Williams applied to it is the
   dichotomy's Ramsey step (`pairGame_dichotomy`, conditional on
   `OpenRamsey`).
+* `RamseyDichotomy` / `finite_cover_corollary`: the finite-cover
+  corollary (section `FiniteCover`, 2026-12-07 21:xx round) — the
+  dichotomy theorem itself as a `def` (`RamseyDichotomy`, at the
+  completed-state level: `IsWinningArchitectOn` / `BuilderWinsOn`,
+  both monotone in the reservoir), the auxiliary colourings
+  `coverColoring` (`χᵢ = 1` iff `χ = 1` and the pair lies in `Gᵢ`),
+  the successive-dichotomy lemma `exists_determined_shrinking`, and
+  the corollary: a winning `σ₀` on `H₀` plus a finite cover of the
+  pairs gives an infinite `H ⊆ H₀` and a class `Gᵢ` with a strategy
+  winning for `χᵢ` on `H`. The final contradiction needs a completed
+  `σ₀`-play on `H` if one exists, and is vacuous otherwise, so no
+  play-existence hypothesis is needed.
 
 Two design records (so no later round takes a wrong shortcut):
 
@@ -70,11 +82,19 @@ itself (or, equivalently, front refinement); the pair game and its
 block lemma are done (section `PairGame`), and the dichotomy's Ramsey
 step is done in interface form (`pairGame_dichotomy`: thin
 Nash–Williams on the decision block, conditional on `OpenRamsey`);
-what remains is the decision-set colouring `χ'` from `χ` (it needs the
-pair-game-to-tree production function, not yet built), the
-finite-cover corollary (refine a winning `σ` to a single class), and
-discharging the assembly's `hDich` together with the Builder branch
-(R-build).
+the dichotomy theorem itself is now stated as a `def`
+(`RamseyDichotomy`, section `FiniteCover`) and the finite-cover
+corollary is proved conditional on it (`finite_cover_corollary`).
+What remains is: proving `RamseyDichotomy` (the position induction,
+consuming `pairGame_dichotomy` at each Architect-turn position and
+`exists_diagonal` to merge the shrinking reservoirs); the
+decision-set colouring `χ'` from `χ` (it needs the pair-game-to-tree
+production function, not yet built); the bridge from the `H`-indexed
+dichotomy to the assembly's `hDich` hypothesis (winning-on-`H` to
+`IsWinningArchitect` needs the mixed chain built with values in `H`,
+and `BuilderWinsOn` to `BuilderBranch` needs the §8 construction);
+and discharging the assembly's `hDich` together with the Builder
+branch (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -1270,5 +1290,240 @@ theorem pairGame_dichotomy {σ : ArchitectStrategy} {p : GamePlay}
   nashWilliams_of_openRamsey (pairGameBlock σ p) hOR
 
 end PairGame
+
+section FiniteCover
+
+/-- The values written in a completed state's three pair plays all lie
+in `H`: "the Builder plays (sufficiently large) in `H`", at the
+completed-state level. The `H`-big part is already in the readings
+(`GamePlay.IsHBig`); this is the "in `H`" part. -/
+def PlaysIn (G' : IterState) (H : Set ℕ) : Prop :=
+  ∀ k : Fin 3, ∀ r ∈ G'.play.play.plays k, ∀ x ∈ r.Δ, x ∈ H
+
+/-- The σ-free reading of a completed state as three pairwise-good `W₃`
+trees: the same as `CompleteStateReading` minus the "follows `σ`"
+conjunct. This is the reading the Builder branch of the dichotomy
+consumes: "every large Builder play wins" is a statement about the
+pairs a completed state produces, whatever strategy the Architect
+followed (or none). -/
+def CompleteStateReadingFree (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (G' : IterState) (T₁ T₂ T₃ : W3Tree fund) : Prop :=
+  WLT T₁.1 T₂.1 ∧ WLT T₂.1 T₃.1 ∧
+  GoodPair fund T₁.1 T₂.1 ∧ GoodPair fund T₁.1 T₃.1 ∧ GoodPair fund T₂.1 T₃.1 ∧
+  ∀ k : Fin 3, GamePlay.IsHBig (G'.play.play.plays k)
+
+/-- A σ-reading is a free reading (drop the "follows `σ`" conjunct). -/
+theorem completeStateReading_free {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {G' : IterState} {σ : ArchitectStrategy} {T₁ T₂ T₃ : W3Tree fund}
+    (h : CompleteStateReading fund G' σ T₁ T₂ T₃) :
+    CompleteStateReadingFree fund G' T₁ T₂ T₃ := by
+  obtain ⟨h12, h23, hg12, hg13, hg23, hplays⟩ := h
+  exact ⟨h12, h23, hg12, hg13, hg23, fun k => (hplays k).2⟩
+
+/-- `σ` is winning for `χ` on `H` (completed-state form): every complete
+invariant state whose three pair plays are `H`-big and take all their
+values in `H`, and whose three trees can be read off following `σ`,
+yields the colour-`1` triangle. This is the `H`-indexed form of
+`IsWinningArchitect` that the dichotomy theorem produces; the
+un-indexed form is the special case "for every `H`" (see
+`isWinningArchitectOn_of_isWinningArchitect`). -/
+def IsWinningArchitectOn (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (H : Set ℕ) (σ : ArchitectStrategy) (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∀ (G' : IterState), G'.fund = fund → G'.play.Complete → G'.Inv →
+    PlaysIn G' H →
+    ∀ T₁ T₂ T₃ : W3Tree fund, CompleteStateReading fund G' σ T₁ T₂ T₃ →
+      χ s(T₁, T₂) = 1 ∧ χ s(T₁, T₃) = 1 ∧ χ s(T₂, T₃) = 1
+
+/-- The un-indexed winning notion implies the `H`-indexed one, for
+every `H` (the `H`-indexed form only quantifies over a subset of the
+completed states). -/
+theorem isWinningArchitectOn_of_isWinningArchitect
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} {H : Set ℕ}
+    {σ : ArchitectStrategy} {χ : Sym2 (W3Tree fund) → Fin 2}
+    (h : IsWinningArchitect fund σ χ) : IsWinningArchitectOn fund H σ χ := by
+  intro G' hfund hcomp hinv _ T₁ T₂ T₃ hread
+  exact h G' hfund hcomp hinv T₁ T₂ T₃ hread
+
+/-- Winning on a larger reservoir implies winning on a smaller one:
+plays in `H` are plays in `H'`. -/
+theorem isWinningArchitectOn_mono {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {H H' : Set ℕ} (h : H ⊆ H') {σ : ArchitectStrategy}
+    {χ : Sym2 (W3Tree fund) → Fin 2}
+    (hw : IsWinningArchitectOn fund H' σ χ) : IsWinningArchitectOn fund H σ χ := by
+  intro G' hfund hcomp hinv hH T₁ T₂ T₃ hread
+  exact hw G' hfund hcomp hinv (fun k r hr x hx => h (hH k r hr x hx)) T₁ T₂ T₃ hread
+
+/-- The Builder branch of the dichotomy on `H` (completed-state form):
+every complete invariant state whose three pair plays are `H`-big and
+take all their values in `H` reads off three pairs, all of colour `0`
+— every sufficiently large Builder play wins. Stated with the free
+reading, since no strategy is involved. -/
+def BuilderWinsOn (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (H : Set ℕ) (χ : Sym2 (W3Tree fund) → Fin 2) : Prop :=
+  ∀ (G' : IterState), G'.fund = fund → G'.play.Complete → G'.Inv →
+    PlaysIn G' H →
+    ∀ T₁ T₂ T₃ : W3Tree fund, CompleteStateReadingFree fund G' T₁ T₂ T₃ →
+      χ s(T₁, T₂) = 0 ∧ χ s(T₁, T₃) = 0 ∧ χ s(T₂, T₃) = 0
+
+/-- The Builder branch is monotone in the reservoir: plays in `H` are
+plays in `H'`. -/
+theorem builderWinsOn_mono {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {H H' : Set ℕ} (h : H ⊆ H') {χ : Sym2 (W3Tree fund) → Fin 2}
+    (hw : BuilderWinsOn fund H' χ) : BuilderWinsOn fund H χ := by
+  intro G' hfund hcomp hinv hH T₁ T₂ T₃ hread
+  exact hw G' hfund hcomp hinv (fun k r hr x hx => h (hH k r hr x hx)) T₁ T₂ T₃ hread
+
+/-- The Ramsey dichotomy (thesis § "A Ramsey Dichotomy", Theorem), as
+a `def` (not an axiom): for every colouring `χ` and every infinite
+reservoir `K`, there is an infinite `H ⊆ K` such that, when the
+Builder plays sufficiently large in `H`, either the Architect has a
+winning strategy `σ` or every sufficiently large Builder play wins.
+Its proof is the remaining hard core of (R-dich): the position
+induction whose Nash–Williams step is `pairGame_dichotomy` and whose
+diagonal step is `exists_diagonal`. Stated at the completed-state
+(three-tree) level, matching `IsWinningArchitect`; the pair-game-level
+form (over `GamePlay`, needing the pair-game-to-tree production
+function) is equivalent modulo that production function. -/
+def RamseyDichotomy (fund : Ordinal.{0} → ℕ → Ordinal.{0}) : Prop :=
+  ∀ (χ : Sym2 (W3Tree fund) → Fin 2) (K : Set ℕ), K.Infinite →
+    ∃ H : Set ℕ, H ⊆ K ∧ H.Infinite ∧
+      ((∃ σ : ArchitectStrategy, IsWinningArchitectOn fund H σ χ) ∨
+        BuilderWinsOn fund H χ)
+
+/-- The auxiliary colouring for the finite-cover corollary (thesis §
+"A Ramsey Dichotomy", Corollary): `χᵢ` is `1` exactly on the pairs of
+colour `1` lying in the class `Gᵢ`. An Architect strategy winning for
+`χᵢ` therefore wins for `χ` and always produces pairs in `Gᵢ`. -/
+noncomputable def coverColoring {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (χ : Sym2 (W3Tree fund) → Fin 2) (Gi : Set (Sym2 (W3Tree fund))) :
+    Sym2 (W3Tree fund) → Fin 2 :=
+  fun p => if χ p = 1 ∧ p ∈ Gi then (1 : Fin 2) else 0
+
+/-- `χᵢ` is `1` exactly on the colour-`1` pairs in `Gᵢ`. -/
+theorem coverColoring_eq_one {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {χ : Sym2 (W3Tree fund) → Fin 2} {Gi : Set (Sym2 (W3Tree fund))}
+    {p : Sym2 (W3Tree fund)} :
+    coverColoring χ Gi p = 1 ↔ χ p = 1 ∧ p ∈ Gi := by
+  show (if χ p = 1 ∧ p ∈ Gi then (1 : Fin 2) else 0) = 1 ↔ χ p = 1 ∧ p ∈ Gi
+  constructor
+  · intro h1
+    by_cases h : χ p = 1 ∧ p ∈ Gi
+    · exact h
+    · rw [if_neg h] at h1
+      exact absurd h1 (by decide)
+  · intro h
+    rw [if_pos h]
+
+/-- `χᵢ` is `0` on pairs of colour `≠ 1`. -/
+theorem coverColoring_eq_zero_of_chi_ne_one {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {χ : Sym2 (W3Tree fund) → Fin 2} {Gi : Set (Sym2 (W3Tree fund))}
+    {p : Sym2 (W3Tree fund)} (h : χ p ≠ 1) : coverColoring χ Gi p = 0 := by
+  show (if χ p = 1 ∧ p ∈ Gi then (1 : Fin 2) else 0) = 0
+  rw [if_neg (fun hcon => h hcon.1)]
+
+/-- `χᵢ` is `0` on pairs outside `Gᵢ`. -/
+theorem coverColoring_eq_zero_of_notMem {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    {χ : Sym2 (W3Tree fund) → Fin 2} {Gi : Set (Sym2 (W3Tree fund))}
+    {p : Sym2 (W3Tree fund)} (h : p ∉ Gi) : coverColoring χ Gi p = 0 := by
+  show (if χ p = 1 ∧ p ∈ Gi then (1 : Fin 2) else 0) = 0
+  rw [if_neg (fun hcon => h hcon.2)]
+
+/-- Successive dichotomy: applying the dichotomy to the first `m`
+colourings of a `Fin (n+1)`-indexed family, shrinking the reservoir
+at each step, gives one infinite `H` on which every one of the first
+`m` colourings is determined. Both branches of the dichotomy are
+monotone in the reservoir, so determinations survive shrinking. -/
+theorem exists_determined_shrinking {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hDich : RamseyDichotomy fund) {n : ℕ}
+    (χ : Fin (n + 1) → Sym2 (W3Tree fund) → Fin 2) :
+    ∀ (m : ℕ) (K : Set ℕ), K.Infinite →
+      ∃ H : Set ℕ, H ⊆ K ∧ H.Infinite ∧
+        ∀ i : Fin (n + 1), i.val < m →
+          (∃ σ : ArchitectStrategy, IsWinningArchitectOn fund H σ (χ i)) ∨
+            BuilderWinsOn fund H (χ i) := by
+  intro m
+  induction m with
+  | zero =>
+    intro K hK
+    exact ⟨K, Set.Subset.refl K, hK, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+  | succ m ih =>
+    intro K hK
+    obtain ⟨H', hH'K, hH'inf, hdet⟩ := ih K hK
+    by_cases hm : m < n + 1
+    · obtain ⟨H'', hH''H', hH''inf, hcase⟩ := hDich (χ ⟨m, hm⟩) H' hH'inf
+      refine ⟨H'', Set.Subset.trans hH''H' hH'K, hH''inf, fun i hi => ?_⟩
+      by_cases him : i.val = m
+      · have hi' : i = ⟨m, hm⟩ := Fin.ext him
+        rw [hi']
+        exact hcase
+      · have hilt : i.val < m := by omega
+        rcases hdet i hilt with ⟨σ, hσ⟩ | hb
+        · exact Or.inl ⟨σ, isWinningArchitectOn_mono hH''H' hσ⟩
+        · exact Or.inr (builderWinsOn_mono hH''H' hb)
+    · refine ⟨H', hH'K, hH'inf, fun i hi => ?_⟩
+      have hilt : i.val < m := by
+        have hlt : i.val < n + 1 := i.isLt
+        omega
+      exact hdet i hilt
+
+/-- The finite-cover corollary of the dichotomy (thesis § "A Ramsey
+Dichotomy", Corollary; paper §2.3): if the Architect has a winning
+strategy `σ₀` for `χ` on `H₀`, and the pairs are covered by finitely
+many classes `G₀, …, Gₙ`, then there is an infinite `H ⊆ H₀` and a
+class `Gᵢ` such that the Architect has a winning strategy on `H`
+guaranteeing the constructed pairs lie in `Gᵢ` — i.e. a strategy
+winning for the auxiliary colouring `χᵢ` (which is `1` exactly on
+colour-`1` pairs in `Gᵢ`). The proof applies the dichotomy to each
+`χᵢ` in succession (`exists_determined_shrinking`); if some `χᵢ`
+gives the Architect branch we are done, and if every `χᵢ` gives the
+Builder branch, a completed `σ₀`-play on `H` contradicts it (its
+first pair has colour `1` and lies in some `Gᵢ`, so `χᵢ` is `1` on
+it, against the Builder branch's `0`) — or, if no such completed
+`σ₀`-play exists on `H`, `σ₀` is vacuously winning for `χ₀` on `H`. -/
+theorem finite_cover_corollary {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hDich : RamseyDichotomy fund) {n : ℕ}
+    (G : Fin (n + 1) → Set (Sym2 (W3Tree fund)))
+    (hcover : ∀ p : Sym2 (W3Tree fund), ∃ i, p ∈ G i)
+    {H₀ : Set ℕ} (hH₀ : H₀.Infinite)
+    {σ₀ : ArchitectStrategy} {χ : Sym2 (W3Tree fund) → Fin 2}
+    (hwin : IsWinningArchitectOn fund H₀ σ₀ χ) :
+    ∃ H : Set ℕ, H ⊆ H₀ ∧ H.Infinite ∧
+      ∃ i : Fin (n + 1), ∃ σ : ArchitectStrategy,
+        IsWinningArchitectOn fund H σ (coverColoring χ (G i)) := by
+  classical
+  obtain ⟨H, hHH₀, hHinf, hdet⟩ :=
+    exists_determined_shrinking hDich (fun i => coverColoring χ (G i)) (n + 1) H₀ hH₀
+  have hdet' : ∀ i : Fin (n + 1),
+      (∃ σ : ArchitectStrategy, IsWinningArchitectOn fund H σ (coverColoring χ (G i))) ∨
+        BuilderWinsOn fund H (coverColoring χ (G i)) :=
+    fun i => hdet i i.isLt
+  by_cases hArch : ∃ i : Fin (n + 1), ∃ σ : ArchitectStrategy,
+      IsWinningArchitectOn fund H σ (coverColoring χ (G i))
+  · obtain ⟨i, σ, hσ⟩ := hArch
+    exact ⟨H, hHH₀, hHinf, i, σ, hσ⟩
+  · have hBuild : ∀ i : Fin (n + 1), BuilderWinsOn fund H (coverColoring χ (G i)) := by
+      intro i
+      rcases hdet' i with h | h
+      · exact absurd ⟨i, h⟩ hArch
+      · exact h
+    by_cases hplay : ∃ G' : IterState, ∃ T₁ T₂ T₃ : W3Tree fund,
+        G'.fund = fund ∧ G'.play.Complete ∧ G'.Inv ∧ PlaysIn G' H ∧
+          CompleteStateReading fund G' σ₀ T₁ T₂ T₃
+    · obtain ⟨G', T₁, T₂, T₃, hG'fund, hG'comp, hG'inv, hG'H, hread⟩ := hplay
+      have hH₀' : PlaysIn G' H₀ := fun k r hr x hx => hHH₀ (hG'H k r hr x hx)
+      obtain ⟨hc12, -, -⟩ := hwin G' hG'fund hG'comp hG'inv hH₀' T₁ T₂ T₃ hread
+      obtain ⟨i, hi⟩ := hcover s(T₁, T₂)
+      obtain ⟨h012, -, -⟩ :=
+        (hBuild i) G' hG'fund hG'comp hG'inv hG'H T₁ T₂ T₃
+          (completeStateReading_free hread)
+      have h1 : coverColoring χ (G i) s(T₁, T₂) = 1 :=
+        coverColoring_eq_one.mpr ⟨hc12, hi⟩
+      rw [h1] at h012
+      exact absurd h012 (by decide)
+    · refine ⟨H, hHH₀, hHinf, ⟨0, Nat.zero_lt_succ n⟩, σ₀, ?_⟩
+      intro G' hG'fund hG'comp hG'inv hG'H T₁ T₂ T₃ hread
+      exact absurd ⟨G', T₁, T₂, T₃, hG'fund, hG'comp, hG'inv, hG'H, hread⟩ hplay
+
+end FiniteCover
 
 end Erdos592
