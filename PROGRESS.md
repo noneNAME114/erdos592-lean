@@ -14,7 +14,7 @@
   - **⑤ 叶位置刻画**：`schedLeafPos`（sigma Finset `[0, j, k]`）、`mem_schedLeafPos`、`sum_range_getD_length`（`Finset.sum_range_succ'` 归纳）、`card_schedLeafPos`（card `=` 叶总数）、`schedTree_isLeaf_pos`（叶位置必为 `[0, j, k]` 且下标在界内；根标 3／`[0]` 标 2／`[0,j]` 标 1 皆以 `β+1` 形与 `ordinal_zero_ne_add_one` 排除，`≥ 4` 长位置用 `schedTree_atPath_none_of_long`）。
   - **⑥ 完备态计数与定理**：`getD_length_eq_getElem_length`、`complete_succLeafCounts`（完备态每树 succ `= i.val + 3`、叶 `=` 叶总数：succ 上界沿用 `createdSuccCount_le_schedTreeVar`，下界由全建成＋`schedTreeVar_succPositions_card`；叶双向由 `schedLeafPos` 的 card 夹逼）、**`no_mixedChain_to_complete_schedTriple`**（无混合链自调度初态达完备态：每树初值和 `0`、链和 `b + l`、完备态需 `15／46／125`，`omega` 矛盾）。
   - **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅既存 linter 警告）；`lake env lean Audit.lean` 全绿：**1305 条声明、0 sorryAx**（Audit.lean 新增 24 条 `#print axioms`，全部在列；分项与 18:xx 轮 1281 条之差为本次 24 条）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头自述句提及）。`StepLeafAt` 无表参数（`(G G' t)`），`created_subset_mixedRound`／`root_mem_created_of_mixedChain` 文件内已有（本轮曾重复写，已删）。
-- **PC 验证（待备用机复验推送）**：VM 预检全绿如上；待 bundle 送备用机复验后推送。
+- **PC 验证（已复验推送）**：VM 预检全绿如上；bundle（590,892 字节）scp 至备用机 `D:\leanwork\e592.bundle`；机上 `git fetch`＋`git merge --ff-only` 自 `967a889` 快进至 **`a355ed7`**（输出核实，含中间提交 0ec30ae、1fc8fd2）。机上 `lake build` **全绿（1122 jobs）**；机上 `lake env lean Audit.lean` **全绿，审计日志与 VM 日志 `cmp` 逐字节相同（119,693 B）：1305 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实为 **`a355ed7`**。审计日志存备用机 `E:\leanwork\logs\audit_20261207_19xx.txt`。D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。
 
 ## 当前状态（2026-12-07 18:xx 轮，(C) 首轮＋步／轮下标 API 已证，但链构造撞上真阻塞：S1 族的 bound 演化规则错了，第二轮走不通，待重设计计数族）
 
