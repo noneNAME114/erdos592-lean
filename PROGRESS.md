@@ -30,7 +30,7 @@
   - `Nat.max_le_max` 不存在；`max a c ≤ max b c` 由 `a ≤ b` 用 `omega`（`omega` 理解 `max`）或 `Nat.max_le.mpr ⟨…⟩` 证。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（先定树的选取规则：规范平衡轮步序或三重重演——本轮的 `balancedRound_replayChain` 已把"平衡轮即链"兑现，重演函数的诚实性可归于沿链走；树的选取仍是函数层面的选择）＋受限位置归纳（`PlayReachable` 穿进位置归纳）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。**新开放项 (R-σ)**：`MatchedAt` 的兑现——由 BoundRespecting σ 与 σ 匹配表证树表数据与 σ 生成数据六字段一致（本轮只立接口，未证）。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：受限位置归纳（`PlayReachable` 穿进 `determinedAt_of_position_induction`）或重演函数本体（树的选取规则裁定）；(3) (R-σ) `MatchedAt` 的兑现；(4) (C) 等裁定。
-- **PC 验证（待填）**：
+- **PC 验证（未进行——备用机调用被执行风险检查标记，本班按安全规则停下待裁定；VM 验证已全绿，推送暂缓）**：本地提交 **`462c8d7`**（Audit.lean +36、Dichotomy.lean +683、PROGRESS.md +32）已备好；bundle `/tmp/e592.bundle`（701,860 字节，`git bundle verify` 通过，含完整历史）已打出，尚未 scp。备用机连通性已确认（SSH 接通，机上仓库在 `9408735`，即 06:xx 轮状态，无本地改动），但本次核查备用机的调用返回被系统执行风险检查标记（输出在 `git status` 后截断，磁盘余量未读到），按 06:xx 轮前例与安全规则，本班**不**继续 scp／`git fetch`／`merge`／机上构建，停下待主 Muse 裁定。VM 预检已全绿（见上），可作为裁定依据；裁定后按工作流补跑机上 `lake build`＋审计、比对日志（VM 审计日志 `/tmp/e592_audit_07xx_vm.txt`，133,585 B），全绿后再推送。磁盘：备用机 D: 余量本次未读到（06:xx 轮为 4.4 GB，仍告急；E: 55.7 GB）。SPCD 本轮未见在跑（不碰、不等）。
 
 ## 当前状态（2026-12-08 06:xx 轮，(R-dich) 第十四步：可达性层已证——SilentInsert＋PlayReachable＋链抽出 API，VM 全绿，备用机复验通过已推送）
 
