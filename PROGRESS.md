@@ -1,6 +1,31 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-07 13:xx 轮，砖 7 第七块第三步·(A′) 首叶轮不存在（已证），PC 验证全绿，已推送，远端 HEAD 6aa57ed）
+## 当前状态（2026-12-07 14:xx–15:xx 轮，(R-dich) 第二步·前沿 Nash–Williams 已证，VM 验证全绿，待备用机复验推送）
+
+- **(R-dich) 第二步完成内容（本轮）**：前沿版 Nash–Williams 定理 `nashWilliams_of_front` **已证**（`Dichotomy.lean` 新节 `Front`，25 条新声明）。即：任何 block `B` 若为前沿（每无限集皆有初始段在 `B` 中），则对任何二染色 `χ`，存在无限 `H` 使 `χ` 在 `B ∩ [H]^<ω` 上为常数。这是 (R-dich) 第二步的前沿一半；薄 block 版仍待 Open Ramsey 归约（见下一步）。
+  - **① 文献核查（本轮，见文件头）**：薄版陈述即经典 Nash–Williams 定理——Todorcevic "Pre-compact families…" Thm 2.5（引 Nash-Williams [36]）：有限划分下薄族有无限齐性集；Prop 2.4：族为 Ramsey 当且仅当某限制为薄。二分法消费的是薄 block `Yₙ`，一般不是前沿（Builder 的一局可跳过库元素，行棋集不必是库的初始段），故前沿版不能直接代薄版。
+  - **② 秩归纳路线的纠正（本轮）**：11:xx 轮计划的"沿无初始段在 block 中的有限集之树做秩归纳"是错的——该树对薄族可非良基。反例：`B = {[0,k) ∪ {N_k} : k ≥ 1}`（`N_k` 严格增且 `> k`）为薄族，但每个 `[0,k)` 都是某元的真初始段，故 `ℕ` 为无限支。正确路线为本轮所走：前沿 NW 经截面融合＋树良基归纳；薄 NW 经 Open Ramsey 归约。
+  - **③ 前沿与截面（已证，`Front` 节基础）**：`IsFrontOn`／`IsFront`（每无限 `X ⊆ M` 有初始段在 `B` 中）、`sectionAt B s`（茎 `s` 之上的截面）、`NashWilliamsOn`（相对化 NW 陈述）、`sectionAt_empty`、`nashWilliams_iff_nashWilliamsOn_univ`、`Block.sectionAt`（block 的截面仍为 block）、`isFrontOn_section`（前沿的截面仍为前沿，须 `∅ ∉ B`）、平凡情形 `nashWilliamsOn_empty`／`nashWilliamsOn_of_subset_singleton_empty`／`nashWilliamsOn_of_mem_empty`。
+  - **④ 融合引理（已证）**：`fusStep`（一步融合：取 `sInf M` 为下一点，对其截面取齐性库与颜色）＋`fusStep_spec`、`fusSeq`（融合列）＋`fusSeq_invariants`（每库无限、位于 `s` 之上、含于 `M₀`、带颜色性质）＋`fusSeq_step_mono`／`fusSeq_mono`（库递减）＋`fusSeq_sInf_strictMono`（选取点严格增）＋`exists_infinite_colour`（二色鸽巢）＋主引理 `nashWilliamsOn_of_sections`（`s ∉ B` 时，各 `insert n s` 截面的 NW 蕴涵 `s` 截面的 NW；取 `t` 的最小元 `n = min t`，`t.erase n` 落入 `insert n s` 的截面，颜色由鸽巢定）。
+  - **⑤ 树良基归纳（已证）**：`TreeOf B`（`B` 的元的真初始段之树）＋`isStrictOrder_initSeg`（真初始段扩张为严格序）＋`no_chain_of_front`（前沿 block 的树中无无限升链：链之并为无限集，前沿给其在 `B` 中的初始段，薄性导出矛盾——经对角选取的单射列证并无限）＋`tree_wellFoundedOn`（经 `Set.wellFoundedOn_iff_no_descending_seq`）＋主定理 `nashWilliams_of_front`（`hwf.fix` 归纳：`s ∈ B` 时截面 ⊆ `{∅}` 平凡；`s ∉ B` 时融合，各 `insert n s` 要么在树中（归纳假设）要么截面 ⊆ `{∅}`（平凡）；`s = ∅`＋`sectionAt_empty` 得定理）。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅旧 linter 警告＋一处无害的 `haveI` 风格警告）；`lake env lean Audit.lean` 全绿：**1200 条声明、0 sorryAx**：1042 条恰为 [propext, Classical.choice, Quot.sound]、96 条 [propext, Quot.sound]、37 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核，含跨行条目）；新 25 条皆恰为三条标准公理（与 13:xx 轮逐项一致：1175＋25，分项 ＋25／其余不变）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `Nat.sInf` 这个常量**不存在**——`Set ℕ` 的下确界就是泛型 `sInf`（`Mathlib.Order.Lattice.Nat` 提供 `Nat.sInf_mem` 等定理，定理名带 `Nat.` 前缀，常量本身不带）。
+  - doc comment（`/-- -/`）后不能直接跟 `open Classical in`——解析器报错；本文件顶部已有 `open Classical`，融合定义无需再加。
+  - `obtain ⟨…⟩ := h` 会**清除**原假设 `h`（本版 `rcases` 行为）——后用 `h` 时须先存副本或由分量重建（`nashWilliams_of_front` 的 `hu` 一案）。
+  - `Set.mem_union.mp`、`Set.mem_singleton_iff`、`Set.eq_of_mem_singleton` 在此 Mathlib 钉死版不存在——`Set` 的并成员直接 `rcases` 析构；单元素集成员与 `=` 定义相等（`have h' : y = n := h` 可直接通过）。
+  - `rcases … with rfl | …` 处理 `y = n` 时可能消去 `n` 本身（右侧变量）——改显式 `rw [hyeq] at hy`；`subst` 同理，勿对定理的隐式参数用。
+  - `StrictMono` 的点记法（`.injOn`／`.lt_iff_lt`）会先把类型展开成 `∀` 而失效——改显式 `StrictMono.injective`／`StrictMono.lt_iff_lt` 应用；`Set.InjOn` 的点记法（`.mono`）则可用。
+  - `apply hwf.fix` 无法合一（结论为 `?C ?x` 的高阶合一）——改 `refine hwf.fix (fun s ih M hM hMsub => ?_)`，用 lambda 绑定把合一变模式合一。
+  - `choose` 会把 `∃` 之前的所有绑定（含假设）都收进选择函数——`∀ y, y ∈ t → ∃ n, …` 得 `n : (y : ℕ) → y ∈ t → ℕ`；要 `n : ℕ → ℕ` 须写成 `∀ y, ∃ n, y ∈ t → …`。
+  - `Finset.min'_le` 的签名是 `(s) (x) (H2 : x ∈ s)`（`s` 显式，`H` 不出现）——结果是关于 `t.min' ⟨y, hy⟩` 的，由证明无关性与 `t.min' htne'` 定义相等。
+  - `Finset.sup`／`Finset.le_sup` 可用；`Set.infinite_of_injective_forall_mem` 在 `Mathlib.Data.Set.Finite.Basic`（已导入）；`Set.wellFoundedOn_iff_no_descending_seq` 在 `Mathlib.Order.WellFoundedSet`（本轮新导入）。
+  - `IsStrictOrder` 的 `where` 语法可用：`irrefl _a ha := …`／`trans _a _b _c hab hbc := …`（未用绑定须加 `_` 前缀，否则 linter 警告）。
+  - 新导入（`Dichotomy.lean`）：`Mathlib.Data.Finset.Lattice.Lemmas`、`Mathlib.Data.Finset.Max`、`Mathlib.Order.Interval.Set.LinearOrder`、`Mathlib.Order.Lattice.Nat`、`Mathlib.Order.WellFoundedSet`。
+- **阻塞（待裁定，未变）**：(A) vs (C) 仍待 Lewis／主 Muse 裁定（(A′) 首叶轮不存在的三条障碍已证，见 13:xx 轮记录）。(R-dich) 与该裁定独立，继续推进。
+- **下一步**：(1) 薄 NW 经 Open Ramsey 归约——把 Open Ramsey 陈述为 `def`（不是公理），证 `OpenRamsey → NashWilliams B χ`（`U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` 为 Ellentuck 开集；齐性 `H` 的两情形分别给颜色 0／1；`s ∈ B, s ⊆ H` 时把 `s` 扩成无限 `X ⊆ H` 使 `s ⊏ X`，薄性保证初始段唯一），使 Open Ramsey 成为薄 NW 唯一剩余硬核；(2) 其后：对局位置归纳（pair-game）接 (R-dich) 总装；(3) 完整的无混合链计数定理与任意首轮 bound `≥ 3` 的一般化（13:xx 轮遗留）。
+- **PC 验证（待本轮收尾执行）**：VM 预检已过；按工作流打 bundle 送备用机复验（build＋审计），全绿后推送。
+
 
 - **砖 7 第七块第三步完成内容（本轮）**：(A′) 的首叶轮在调度三元组上**不存在**——已证的数学／设计阻塞（(b) 类），不是未证。新节 `FirstLeafRound`（12 条新声明），三条彼此独立的障碍逐条兑现：
   - **① Room（已证）**：首轮后不存在任何第二轮。`tree0_facts_of_stepLeafAt_ne`（叶步版搬运引理，`TableStepAt` 版的镜像：bound 只涨、树 0 的 build 与 ambient tree 不动）＋`no_stepLeafAt_of_tree0_stuck`（指定 `[0, 0]` 为 level-one 节点、非终端，故无叶步）＋`no_leafRound_of_tree0_stuck`（叶轮必步树 0，三位置情形逐条杀死）＋`no_mixedRound_of_tree0_stuck`（平衡臂沿用 `no_balancedRound_of_tree0_stuck`，叶臂为新证）＋主定理 `no_mixedRound_after_first_balanced`（以 `balancedRound_of_boundRespecting_initial_data` 的首轮数据：bound `3`、树 0 指定 `[0, 0]`、节点 `levelOne [0,1,2,3]`；条件为 `T.tab = schedTripleTab`＋`T.σ.BoundRespecting`，即项目实际走的路线）。混合链因此在首轮后停摆——首个叶轮不存在，任何第二轮也不存在。

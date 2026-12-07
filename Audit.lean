@@ -1326,3 +1326,34 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.schedTriple_levelTwo_counts
 #print axioms Erdos592.schedTriple_totalLeaves
 #print axioms Erdos592.schedTriple_sync_fails
+
+-- Axiom audit for brick 7 part 7 step 2 (continued): the front
+-- Nash–Williams theorem — fronts, sections, the fusion lemma
+-- (`nashWilliamsOn_of_sections`), and the well-founded induction on
+-- the tree of a front block (`nashWilliams_of_front`).
+-- Expected: exactly [propext, Classical.choice, Quot.sound] or a subset.
+#print axioms Erdos592.IsFrontOn
+#print axioms Erdos592.IsFront
+#print axioms Erdos592.sectionAt
+#print axioms Erdos592.NashWilliamsOn
+#print axioms Erdos592.sectionAt_empty
+#print axioms Erdos592.nashWilliams_iff_nashWilliamsOn_univ
+#print axioms Erdos592.Block.sectionAt
+#print axioms Erdos592.isFrontOn_section
+#print axioms Erdos592.nashWilliamsOn_empty
+#print axioms Erdos592.nashWilliamsOn_of_subset_singleton_empty
+#print axioms Erdos592.nashWilliamsOn_of_mem_empty
+#print axioms Erdos592.fusStep
+#print axioms Erdos592.fusStep_spec
+#print axioms Erdos592.fusSeq
+#print axioms Erdos592.fusSeq_invariants
+#print axioms Erdos592.fusSeq_step_mono
+#print axioms Erdos592.fusSeq_mono
+#print axioms Erdos592.fusSeq_sInf_strictMono
+#print axioms Erdos592.exists_infinite_colour
+#print axioms Erdos592.nashWilliamsOn_of_sections
+#print axioms Erdos592.TreeOf
+#print axioms Erdos592.isStrictOrder_initSeg
+#print axioms Erdos592.no_chain_of_front
+#print axioms Erdos592.tree_wellFoundedOn
+#print axioms Erdos592.nashWilliams_of_front

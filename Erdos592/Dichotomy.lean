@@ -56,14 +56,50 @@ without proof); then the position induction (the dichotomy theorem
 itself, on the pair game); then the finite-cover corollary (refine a
 winning `σ` to a single class); then discharge the assembly's `hDich`
 together with the Builder branch (R-build).
+
+Literature check (2026-12-07 14:xx round): the thesis's thin-only
+statement of Nash–Williams IS the classical theorem — Todorcevic
+("Pre-compact families of finite sets", Thm 2.5, citing Nash-Williams
+[36]): a finite partition of a *thin* family has an infinite
+homogeneous set; equivalently (Prop 2.4) a family is Ramsey iff some
+restriction of it is thin. No front/barrier hypothesis is needed for
+the theorem as stated, and the dichotomy consumes it for the thin
+blocks `Yₙ` (which are in general NOT fronts: a Builder play may skip
+elements of the reservoir, so its played set need not be an initial
+segment of the reservoir).
+
+Correction to the 11:xx plan: rank induction on the tree
+`{s : no initial segment of s is in B}` does NOT work for thin
+families in general — that tree can be ill-founded. Counterexample:
+`B = {[0,k) ∪ {N_k} : k ≥ 1}` with `N_k` strictly increasing and
+`N_k > k` is thin (two members are comparable only if equal: a
+member's elements below its spike determine `k`), yet every initial
+segment `[0,k)` of `ℕ` is a proper initial segment of a member, so
+`ℕ` is an infinite branch. The proof therefore goes through fronts
+(the tree of a front IS well-founded: an infinite branch would give an
+infinite set with no initial segment in the block, and its first
+initial segment in the block would contradict thinness) plus a
+front-refinement step (thin `B` has an infinite subset on which it is
+a front or empty), or equivalently through Ellentuck-open sets and the
+Galvin–Prikry fusion for open sets. This file builds the front route:
+`IsFront` with its section lemma, the fusion step
+(`nashWilliamsOn_of_sections`: Nash–Williams for all sections implies
+Nash–Williams for the whole family), and the well-founded induction
+wrapping them into `nashWilliams_of_front`. The remaining step for
+thin `NashWilliams` is front refinement, recorded in PROGRESS.md.
 -/
 
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Lattice.Lemmas
+import Mathlib.Data.Finset.Max
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Order.Interval.Finset.Basic
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.Interval.Set.LinearOrder
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Order.Monotone.Basic
+import Mathlib.Order.WellFoundedSet
 
 open Classical
 
@@ -313,5 +349,580 @@ theorem exists_diagonal {H : ℕ → Set ℕ} (hH : ∀ n, (H n).Infinite)
   ⟨diagSet H hH, diagSet_infinite H hH, fun n => diagSet_tail_subset hH hdec n⟩
 
 end Diagonal
+
+section Front
+
+/-- A family `B` is a front on `M` if every infinite `X ⊆ M` has an
+initial segment in `B` (Todorcevic's front; Nash–Williams [36] proves
+fronts are Ramsey). The initial segment is stated in the same form as
+`IsInitSeg` but with an infinite host set. -/
+def IsFrontOn (B : Set (Finset ℕ)) (M : Set ℕ) : Prop :=
+  ∀ X : Set ℕ, X ⊆ M → X.Infinite →
+    ∃ s ∈ B, (s : Set ℕ) ⊆ X ∧ ∀ x ∈ X, x ∉ s → ∀ y ∈ s, y < x
+
+/-- A family is a front (on `ℕ`) if every infinite set of naturals has
+an initial segment in it. -/
+def IsFront (B : Set (Finset ℕ)) : Prop := IsFrontOn B Set.univ
+
+/-- The section of `B` above a finite stem `s`: the sets `t` (all of whose
+elements exceed those of `s`) with `s ∪ t ∈ B`. For `s = ∅` this is `B`
+itself; for `s = {n}` it is the section of `Block.section`. Sections are
+what the Nash–Williams induction consumes. -/
+def sectionAt (B : Set (Finset ℕ)) (s : Finset ℕ) : Set (Finset ℕ) :=
+  {t : Finset ℕ | s ∪ t ∈ B ∧ ∀ y ∈ t, ∀ x ∈ s, x < y}
+
+/-- Nash–Williams relativized to an infinite reservoir `M`: there is an
+infinite `H ⊆ M` on which `χ` is constant on `B ∩ [H]^<ω`. -/
+def NashWilliamsOn (B : Set (Finset ℕ)) (χ : Finset ℕ → Fin 2) (M : Set ℕ) : Prop :=
+  ∃ H : Set ℕ, H ⊆ M ∧ H.Infinite ∧ ∃ c : Fin 2,
+    ∀ s ∈ B, (s : Set ℕ) ⊆ H → χ s = c
+
+/-- The section above the empty stem is the family itself. -/
+theorem sectionAt_empty (B : Set (Finset ℕ)) : sectionAt B ∅ = B := by
+  ext t
+  simp [sectionAt]
+
+/-- The unrelativized `NashWilliams` is the relativized version on `ℕ`. -/
+theorem nashWilliams_iff_nashWilliamsOn_univ (B : Set (Finset ℕ))
+    (χ : Finset ℕ → Fin 2) : NashWilliams B χ ↔ NashWilliamsOn B χ Set.univ := by
+  constructor
+  · rintro ⟨H, hHinf, c, hc⟩
+    exact ⟨H, Set.subset_univ H, hHinf, c, hc⟩
+  · rintro ⟨H, _, hHinf, c, hc⟩
+    exact ⟨H, hHinf, c, hc⟩
+
+/-- Sections of a block are blocks (the general-stem form of
+`Block.section`). -/
+theorem Block.sectionAt {B : Set (Finset ℕ)} (hB : Block B) (s : Finset ℕ) :
+    Block (sectionAt B s) := by
+  intro a ha b hb hseg
+  obtain ⟨haB, haAbove⟩ := ha
+  obtain ⟨hbB, hbAbove⟩ := hb
+  have hseg' : IsInitSeg (s ∪ a) (s ∪ b) := by
+    refine ⟨Finset.union_subset_union (Finset.Subset.refl s) hseg.1, fun x hx hxn y hy => ?_⟩
+    rcases Finset.mem_union.mp hx with hxs | hxb
+    · exact absurd (Finset.mem_union_left a hxs) hxn
+    · have hxna : x ∉ a := fun hxa => hxn (Finset.mem_union_right s hxa)
+      rcases Finset.mem_union.mp hy with hys | hya
+      · exact hbAbove x hxb y hys
+      · exact hseg.2 x hxb hxna y hya
+  have heq := hB _ haB _ hbB hseg'
+  apply Finset.Subset.antisymm
+  · intro y hy
+    have hyU : y ∈ s ∪ a := Finset.mem_union_right s hy
+    rw [heq] at hyU
+    rcases Finset.mem_union.mp hyU with hys | hyb
+    · exact absurd (haAbove y hy y hys) (lt_irrefl y)
+    · exact hyb
+  · intro y hy
+    have hyU : y ∈ s ∪ b := Finset.mem_union_right s hy
+    rw [← heq] at hyU
+    rcases Finset.mem_union.mp hyU with hys | hya
+    · exact absurd (hbAbove y hy y hys) (lt_irrefl y)
+    · exact hya
+
+/-- Sections of a front are fronts (on the reservoir above the stem):
+if `B` is a front on `M` and `∅ ∉ B`, then the section above `n ∈ M`
+is a front on `{m ∈ M | n < m}`. The point is that an initial segment
+`t ∈ B` of `{n} ∪ X` must contain `n`: otherwise `t ⊆ X` and `n`
+(witnessing the initial-segment property) forces every element of `t`
+below `n`, while `t ⊆ X` forces every element above `n`. -/
+theorem isFrontOn_section {B : Set (Finset ℕ)} {M : Set ℕ}
+    (hF : IsFrontOn B M) (h0 : ∅ ∉ B) {n : ℕ} (hn : n ∈ M) :
+    IsFrontOn (sectionAt B {n}) {m ∈ M | n < m} := by
+  intro X hXM hXinf
+  have hXsub : X ⊆ M := fun x hx => (hXM hx).1
+  have hUnX : ({n} ∪ X).Infinite := by
+    apply Set.Infinite.mono _ hXinf
+    intro x hx
+    exact Set.mem_union_right _ hx
+  have hUnXsub : ({n} : Set ℕ) ∪ X ⊆ M := by
+    intro x hx
+    rcases hx with hxn | hxX
+    · have hxn' : x = n := hxn
+      rw [hxn']
+      exact hn
+    · exact hXsub hxX
+  obtain ⟨t, htB, htSub, htInit⟩ := hF ({n} ∪ X) hUnXsub hUnX
+  have hnt : n ∈ t := by
+    by_contra hnt
+    have htX : (t : Set ℕ) ⊆ X := by
+      intro y hy
+      have hyU : y ∈ ({n} : Set ℕ) ∪ X := htSub hy
+      rcases hyU with hyeq | hyX
+      · have hyeq' : y = n := hyeq
+        rw [hyeq'] at hy
+        exact absurd hy hnt
+      · exact hyX
+    have htempty : t = ∅ := by
+      apply Finset.eq_empty_of_forall_notMem
+      intro y hy
+      have hylt : y < n := htInit n (Set.mem_union_left X rfl) hnt y hy
+      have hygt : n < y := by
+        have hyX : y ∈ X := htX hy
+        exact (hXM hyX).2
+      exact absurd (lt_trans hylt hygt) (lt_irrefl y)
+    exact h0 (htempty ▸ htB)
+  have hmem : t.erase n ∈ sectionAt B {n} := by
+    refine ⟨?_, ?_⟩
+    · rw [Finset.singleton_union, Finset.insert_erase hnt]
+      exact htB
+    · intro y hy x hx
+      rw [Finset.mem_singleton] at hx
+      rw [hx]
+      obtain ⟨hyne, hyT⟩ := Finset.mem_erase.mp hy
+      have hyU : y ∈ ({n} : Set ℕ) ∪ X := htSub hyT
+      rcases hyU with hyeq | hyX
+      · have hyeq' : y = n := hyeq
+        exact absurd hyeq' hyne
+      · exact (hXM hyX).2
+  have hsub : (↑(t.erase n) : Set ℕ) ⊆ X := by
+    intro y hy
+    obtain ⟨hyne, hyT⟩ := Finset.mem_erase.mp (Finset.mem_coe.mp hy)
+    have hyU : y ∈ ({n} : Set ℕ) ∪ X := htSub hyT
+    rcases hyU with hyeq | hyX
+    · have hyeq' : y = n := hyeq
+      exact absurd hyeq' hyne
+    · exact hyX
+  have hinit : ∀ x ∈ X, x ∉ (↑(t.erase n) : Set ℕ) → ∀ y ∈ (↑(t.erase n) : Set ℕ),
+      y < x := by
+    intro x hx hxn y hy
+    obtain ⟨hyne, hyT⟩ := Finset.mem_erase.mp (Finset.mem_coe.mp hy)
+    have hxnT : x ∉ t := by
+      intro hxt
+      apply hxn
+      rw [Finset.mem_coe]
+      exact Finset.mem_erase.mpr ⟨(hXM hx).2.ne', hxt⟩
+    have hxU : x ∈ ({n} : Set ℕ) ∪ X := Set.mem_union_right _ hx
+    exact htInit x hxU hxnT y hyT
+  exact ⟨t.erase n, hmem, hsub, hinit⟩
+
+/-- Nash–Williams holds vacuously for the empty family. -/
+theorem nashWilliamsOn_empty (χ : Finset ℕ → Fin 2) (M : Set ℕ) (hM : M.Infinite) :
+    NashWilliamsOn ∅ χ M :=
+  ⟨M, Set.Subset.refl M, hM, 0, fun s hs => absurd hs (Set.notMem_empty s)⟩
+
+/-- Nash–Williams holds when the family has at most the empty set as a
+member: then the colouring is constant on the (at most one) member. -/
+theorem nashWilliamsOn_of_subset_singleton_empty {B : Set (Finset ℕ)}
+    (χ : Finset ℕ → Fin 2) (M : Set ℕ) (hM : M.Infinite) (hB : B ⊆ {∅}) :
+    NashWilliamsOn B χ M := by
+  refine ⟨M, Set.Subset.refl M, hM, χ ∅, fun s hs _ => ?_⟩
+  have : s = ∅ := by
+    have h := hB hs
+    rwa [Set.mem_singleton_iff] at h
+  rw [this]
+
+/-- If `∅ ∈ B` and `B` is a block, then `B = {∅}` (the empty set is an
+initial segment of everything), so Nash–Williams is trivial. -/
+theorem nashWilliamsOn_of_mem_empty {B : Set (Finset ℕ)} (hB : Block B)
+    (χ : Finset ℕ → Fin 2) (M : Set ℕ) (hM : M.Infinite) (h0 : ∅ ∈ B) :
+    NashWilliamsOn B χ M := by
+  apply nashWilliamsOn_of_subset_singleton_empty χ M hM
+  intro s hs
+  rw [Set.mem_singleton_iff]
+  by_contra hne
+  have hseg : IsInitSeg ∅ s := isInitSeg_empty s
+  have := hB ∅ h0 s hs hseg
+  exact hne this.symm
+
+/-- One fusion step: from the section hypothesis above `n = sInf M`,
+extract the next homogeneous reservoir and its colour. -/
+noncomputable def fusStep {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    (M : Set ℕ) : Set ℕ × Fin 2 :=
+  if h : M.Infinite ∧ M ⊆ {m | ∀ x ∈ s, x < m} then
+    let n := sInf M
+    let e : ∃ H : Set ℕ, H ⊆ M ∩ Set.Ioi n ∧ H.Infinite ∧ ∃ c : Fin 2,
+        ∀ t ∈ sectionAt B (insert n s), (t : Set ℕ) ⊆ H →
+          χ (insert n s ∪ t) = c :=
+      hsec n (fun x hx => h.2 (Nat.sInf_mem h.1.nonempty) x hx)
+        (M ∩ Set.Ioi n)
+        (by
+          have hfin : (Set.Iic n : Set ℕ).Finite := by
+            rw [← Finset.coe_Iic]
+            exact Finset.finite_toSet _
+          have hsd := h.1.sdiff hfin
+          rwa [Set.sdiff_eq, Set.compl_Iic] at hsd)
+        (by
+          intro m hm
+          obtain ⟨hmM, hmn⟩ := hm
+          intro x hx
+          rcases Finset.mem_insert.mp hx with rfl | hxs
+          · exact hmn
+          · exact h.2 hmM x hxs)
+    (e.choose, e.choose_spec.2.2.choose)
+  else (M, 0)
+
+/-- Specification of one fusion step. -/
+theorem fusStep_spec {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    {M : Set ℕ} (hM : M.Infinite ∧ M ⊆ {m | ∀ x ∈ s, x < m}) :
+    (fusStep hsec M).1 ⊆ M ∩ Set.Ioi (sInf M) ∧ (fusStep hsec M).1.Infinite ∧
+    (∀ t ∈ sectionAt B (insert (sInf M) s), (t : Set ℕ) ⊆ (fusStep hsec M).1 →
+      χ (insert (sInf M) s ∪ t) = (fusStep hsec M).2) := by
+  have hex : ∃ H : Set ℕ, H ⊆ M ∩ Set.Ioi (sInf M) ∧ H.Infinite ∧ ∃ c : Fin 2,
+      ∀ t ∈ sectionAt B (insert (sInf M) s), (t : Set ℕ) ⊆ H →
+        χ (insert (sInf M) s ∪ t) = c := by
+    exact hsec (sInf M) (fun x hx => hM.2 (Nat.sInf_mem hM.1.nonempty) x hx)
+      (M ∩ Set.Ioi (sInf M))
+      (by
+        have hfin : (Set.Iic (sInf M) : Set ℕ).Finite := by
+          rw [← Finset.coe_Iic]
+          exact Finset.finite_toSet _
+        have hsd := hM.1.sdiff hfin
+        rwa [Set.sdiff_eq, Set.compl_Iic] at hsd)
+      (by
+        intro m hm
+        obtain ⟨hmM, hmn⟩ := hm
+        intro x hx
+        rcases Finset.mem_insert.mp hx with rfl | hxs
+        · exact hmn
+        · exact hM.2 hmM x hxs)
+  unfold fusStep
+  rw [dif_pos hM]
+  show hex.choose ⊆ M ∩ Set.Ioi (sInf M) ∧ hex.choose.Infinite ∧
+    (∀ t ∈ sectionAt B (insert (sInf M) s), (t : Set ℕ) ⊆ hex.choose →
+      χ (insert (sInf M) s ∪ t) = hex.choose_spec.2.2.choose)
+  exact ⟨hex.choose_spec.1, hex.choose_spec.2.1,
+    fun t ht hsub => hex.choose_spec.2.2.choose_spec t ht hsub⟩
+
+/-- The fusion sequence: `fusSeq hsec M₀ j` is the `j`-th reservoir
+(with its colour) produced by iterating `fusStep`. -/
+noncomputable def fusSeq {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    (M₀ : Set ℕ) : ℕ → Set ℕ × Fin 2
+  | 0 => (M₀, 0)
+  | j + 1 => fusStep hsec (fusSeq hsec M₀ j).1
+
+/-- Invariants of the fusion sequence: every reservoir is infinite,
+lies above `s`, lies inside `M₀`, and carries the colour property for
+its section. -/
+theorem fusSeq_invariants {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    {M₀ : Set ℕ} (hM₀ : M₀.Infinite) (hM₀sub : M₀ ⊆ {m | ∀ x ∈ s, x < m}) (j : ℕ) :
+    (fusSeq hsec M₀ j).1.Infinite ∧ (fusSeq hsec M₀ j).1 ⊆ {m | ∀ x ∈ s, x < m} ∧
+    (fusSeq hsec M₀ j).1 ⊆ M₀ ∧
+    (∀ t ∈ sectionAt B (insert (sInf (fusSeq hsec M₀ j).1) s),
+      (t : Set ℕ) ⊆ (fusSeq hsec M₀ (j + 1)).1 →
+      χ (insert (sInf (fusSeq hsec M₀ j).1) s ∪ t) = (fusSeq hsec M₀ (j + 1)).2) := by
+  induction j with
+  | zero =>
+    refine ⟨hM₀, hM₀sub, Set.Subset.refl M₀, ?_⟩
+    exact (fusStep_spec hsec ⟨hM₀, hM₀sub⟩).2.2
+  | succ j ih =>
+    obtain ⟨ihinf, ihsub, ihM₀, -⟩ := ih
+    obtain ⟨hstepSub, hstepInf, -⟩ := fusStep_spec hsec ⟨ihinf, ihsub⟩
+    have hinv1 : (fusSeq hsec M₀ (j + 1)).1.Infinite ∧
+        (fusSeq hsec M₀ (j + 1)).1 ⊆ {m | ∀ x ∈ s, x < m} ∧
+        (fusSeq hsec M₀ (j + 1)).1 ⊆ M₀ :=
+      ⟨hstepInf, fun m hm => ihsub (hstepSub hm).1, fun m hm => ihM₀ (hstepSub hm).1⟩
+    have hcol := (fusStep_spec hsec ⟨hinv1.1, hinv1.2.1⟩).2.2
+    exact ⟨hinv1.1, hinv1.2.1, hinv1.2.2, hcol⟩
+
+/-- One step of the fusion sequence shrinks the reservoir. -/
+theorem fusSeq_step_mono {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    {M₀ : Set ℕ} (hM₀ : M₀.Infinite) (hM₀sub : M₀ ⊆ {m | ∀ x ∈ s, x < m}) (j : ℕ) :
+    (fusSeq hsec M₀ (j + 1)).1 ⊆ (fusSeq hsec M₀ j).1 := by
+  have hinv := fusSeq_invariants hsec hM₀ hM₀sub j
+  intro m hm
+  exact ((fusStep_spec hsec ⟨hinv.1, hinv.2.1⟩).1 hm).1
+
+/-- The fusion reservoirs are decreasing. -/
+theorem fusSeq_mono {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    {M₀ : Set ℕ} (hM₀ : M₀.Infinite) (hM₀sub : M₀ ⊆ {m | ∀ x ∈ s, x < m})
+    {i j : ℕ} (hij : j ≤ i) :
+    (fusSeq hsec M₀ i).1 ⊆ (fusSeq hsec M₀ j).1 := by
+  induction i, hij using Nat.le_induction with
+  | base => exact Set.Subset.refl _
+  | succ i hij ih => exact Set.Subset.trans (fusSeq_step_mono hsec hM₀ hM₀sub i) ih
+
+/-- The chosen points `sInf (fusSeq j).1` are strictly increasing. -/
+theorem fusSeq_sInf_strictMono {B : Set (Finset ℕ)} {χ : Finset ℕ → Fin 2} {s : Finset ℕ}
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M)
+    {M₀ : Set ℕ} (hM₀ : M₀.Infinite) (hM₀sub : M₀ ⊆ {m | ∀ x ∈ s, x < m}) :
+    StrictMono (fun j => sInf (fusSeq hsec M₀ j).1) := by
+  apply strictMono_nat_of_lt_succ
+  intro j
+  have hinv_j := fusSeq_invariants hsec hM₀ hM₀sub j
+  have hinv := fusSeq_invariants hsec hM₀ hM₀sub (j + 1)
+  have hmem : sInf (fusSeq hsec M₀ (j + 1)).1 ∈ (fusSeq hsec M₀ (j + 1)).1 :=
+    Nat.sInf_mem hinv.1.nonempty
+  have habove : (fusSeq hsec M₀ (j + 1)).1 ⊆ Set.Ioi (sInf (fusSeq hsec M₀ j).1) := by
+    intro m hm
+    exact ((fusStep_spec hsec ⟨hinv_j.1, hinv_j.2.1⟩).1 hm).2
+  exact habove hmem
+
+/-- Pigeonhole on two colours: one colour class is infinite. -/
+theorem exists_infinite_colour {g : ℕ → Fin 2} :
+    ∃ c : Fin 2, {j | g j = c}.Infinite := by
+  by_contra hcon
+  have h0 : {j | g j = 0}.Finite := by
+    by_contra hfin
+    exact hcon ⟨0, hfin⟩
+  have h1 : {j | g j = 1}.Finite := by
+    by_contra hfin
+    exact hcon ⟨1, hfin⟩
+  have hunion : (Set.univ : Set ℕ) = {j | g j = 0} ∪ {j | g j = 1} := by
+    ext j
+    constructor
+    · intro _
+      by_cases h : g j = 0
+      · exact Set.mem_union_left _ h
+      · exact Set.mem_union_right _ (Fin.eq_one_of_ne_zero _ h)
+    · intro _
+      trivial
+  have hfin : (Set.univ : Set ℕ).Finite := by
+    rw [hunion]
+    exact h0.union h1
+  exact Set.infinite_univ hfin
+
+/-- Fusion step of the front Nash–Williams theorem: NW for all sections
+above `insert n s` implies NW for the section above `s` (when `s ∉ B`). -/
+theorem nashWilliamsOn_of_sections {B : Set (Finset ℕ)} (_hB : Block B)
+    {χ : Finset ℕ → Fin 2} {s : Finset ℕ} (hsB : s ∉ B) {M₀ : Set ℕ}
+    (hM₀ : M₀.Infinite) (hM₀sub : M₀ ⊆ {m | ∀ x ∈ s, x < m})
+    (hsec : ∀ n, (∀ x ∈ s, x < n) → ∀ M, M.Infinite →
+      M ⊆ {m | ∀ x ∈ insert n s, x < m} →
+      NashWilliamsOn (sectionAt B (insert n s)) (fun t => χ (insert n s ∪ t)) M) :
+    NashWilliamsOn (sectionAt B s) (fun t => χ (s ∪ t)) M₀ := by
+  obtain ⟨c, hcJ⟩ := exists_infinite_colour (g := fun j => (fusSeq hsec M₀ (j + 1)).2)
+  show ∃ H : Set ℕ, H ⊆ M₀ ∧ H.Infinite ∧ ∃ c : Fin 2,
+    ∀ t ∈ sectionAt B s, (t : Set ℕ) ⊆ H → χ (s ∪ t) = c
+  refine ⟨(fun j => sInf (fusSeq hsec M₀ j).1) '' {j | (fusSeq hsec M₀ (j + 1)).2 = c},
+    ?_, ?_, c, ?_⟩
+  · intro y hy
+    obtain ⟨j, hjJ, rfl⟩ := hy
+    exact (fusSeq_invariants hsec hM₀ hM₀sub j).2.2.1
+      (Nat.sInf_mem (fusSeq_invariants hsec hM₀ hM₀sub j).1.nonempty)
+  · have hinj : Set.InjOn (fun j => sInf (fusSeq hsec M₀ j).1)
+        {j | (fusSeq hsec M₀ (j + 1)).2 = c} := by
+      intro a _ b _ hab
+      exact StrictMono.injective (fusSeq_sInf_strictMono hsec hM₀ hM₀sub) hab
+    exact (Set.infinite_image_iff hinj).mpr hcJ
+  · intro t ht htH
+    have htne : t ≠ ∅ := by
+      intro hte
+      apply hsB
+      have hmem : s ∪ t ∈ B := ht.1
+      rwa [hte, Finset.union_empty] at hmem
+    have htne' : t.Nonempty := Finset.nonempty_iff_ne_empty.mpr htne
+    set n := t.min' htne' with hn_def
+    have hnmem : n ∈ t := Finset.min'_mem t htne'
+    have hnle : ∀ y ∈ t, n ≤ y := fun y hy => Finset.min'_le t y hy
+    have hnnotin : n ∉ s := by
+      intro hns
+      have hlt : n < n := ht.2 n hnmem n hns
+      exact lt_irrefl n hlt
+    have hninH : n ∈ (fun j => sInf (fusSeq hsec M₀ j).1) ''
+        {j | (fusSeq hsec M₀ (j + 1)).2 = c} :=
+      htH (Finset.mem_coe.mpr hnmem)
+    obtain ⟨j, hjJ, hnj⟩ := hninH
+    have hnj' : sInf (fusSeq hsec M₀ j).1 = n := hnj
+    have hsec_mem : t.erase n ∈ sectionAt B (insert (sInf (fusSeq hsec M₀ j).1) s) := by
+      rw [hnj']
+      refine ⟨?_, ?_⟩
+      · have heq : insert n s ∪ t.erase n = s ∪ t := by
+          rw [Finset.insert_union, ← Finset.union_insert, Finset.insert_erase hnmem]
+        rw [heq]
+        exact ht.1
+      · intro y hy x hx
+        obtain ⟨hyne, hyT⟩ := Finset.mem_erase.mp hy
+        rcases Finset.mem_insert.mp hx with rfl | hxs
+        · exact lt_of_le_of_ne (hnle y hyT) (Ne.symm hyne)
+        · exact ht.2 y hyT x hxs
+    have hsub' : (↑(t.erase n) : Set ℕ) ⊆ (fusSeq hsec M₀ (j + 1)).1 := by
+      intro y hy
+      have hyT : y ∈ t := (Finset.mem_erase.mp (Finset.mem_coe.mp hy)).2
+      have hyne : y ≠ n := (Finset.mem_erase.mp (Finset.mem_coe.mp hy)).1
+      have hyH : y ∈ (fun j => sInf (fusSeq hsec M₀ j).1) ''
+          {j | (fusSeq hsec M₀ (j + 1)).2 = c} :=
+        htH (Finset.mem_coe.mpr hyT)
+      obtain ⟨i, hiJ, hyi⟩ := hyH
+      have hlt : n < y := lt_of_le_of_ne (hnle y hyT) (Ne.symm hyne)
+      have hji : j < i := by
+        have hyi' : sInf (fusSeq hsec M₀ i).1 = y := hyi
+        have h1 : sInf (fusSeq hsec M₀ j).1 < sInf (fusSeq hsec M₀ i).1 := by
+          rw [hnj', hyi']
+          exact hlt
+        exact (StrictMono.lt_iff_lt (fusSeq_sInf_strictMono hsec hM₀ hM₀sub)).mp h1
+      have hmem_i : sInf (fusSeq hsec M₀ i).1 ∈ (fusSeq hsec M₀ i).1 :=
+        Nat.sInf_mem (fusSeq_invariants hsec hM₀ hM₀sub i).1.nonempty
+      have hmono : (fusSeq hsec M₀ i).1 ⊆ (fusSeq hsec M₀ (j + 1)).1 :=
+        fusSeq_mono hsec hM₀ hM₀sub (Nat.succ_le_of_lt hji)
+      rw [← hyi]
+      exact hmono hmem_i
+    have hcol := (fusSeq_invariants hsec hM₀ hM₀sub j).2.2.2 (t.erase n) hsec_mem hsub'
+    have heq : insert n s ∪ t.erase n = s ∪ t := by
+      rw [Finset.insert_union, ← Finset.union_insert, Finset.insert_erase hnmem]
+    rw [hnj'] at hcol
+    rw [heq] at hcol
+    rw [hcol]
+    exact hjJ
+
+/-- The tree of a block: the proper initial segments of its members. -/
+def TreeOf (B : Set (Finset ℕ)) : Set (Finset ℕ) :=
+  {s | ∃ t ∈ B, IsInitSeg s t ∧ s ≠ t}
+
+/-- Proper initial-segment extension is a strict order on finite sets. -/
+theorem isStrictOrder_initSeg : IsStrictOrder (Finset ℕ)
+    (fun u s => IsInitSeg s u ∧ s ≠ u) where
+  irrefl _a ha := ha.2 rfl
+  trans _a _b _c hab hbc :=
+    ⟨isInitSeg_trans hbc.1 hab.1, fun hac =>
+      hab.2 (isInitSeg_antisymm (hac ▸ hbc.1) hab.1).symm⟩
+
+/-- No infinite ascending chain of initial segments can live in the
+tree of a front block: its union would be an infinite set whose
+front-given initial segment in `B` contradicts thinness. -/
+theorem no_chain_of_front {B : Set (Finset ℕ)} (hB : Block B) (hF : IsFront B)
+    (f : ℕ → Finset ℕ)
+    (hchain : ∀ n, IsInitSeg (f n) (f (n + 1)) ∧ f n ≠ f (n + 1))
+    (hmem : ∀ n, ∃ t ∈ B, IsInitSeg (f n) t ∧ f n ≠ t) : False := by
+  have hmono : ∀ {n m}, n ≤ m → IsInitSeg (f n) (f m) := by
+    intro n m hnm
+    induction m, hnm using Nat.le_induction with
+    | base => exact isInitSeg_refl _
+    | succ m hnm ih => exact isInitSeg_trans ih (hchain m).1
+  have hne : ∀ n, ∃ x, x ∈ f (n + 1) ∧ x ∉ f n := by
+    intro n
+    exact Finset.exists_of_ssubset (isInitSeg_ssubset_of_ne (hchain n).1 (hchain n).2)
+  choose x hx using hne
+  have hxinj : Function.Injective x := by
+    intro a b hab
+    by_contra hne_ab
+    rcases lt_or_gt_of_ne hne_ab with hlt | hgt
+    · have hmem1 : x a ∈ f b := (hmono (Nat.succ_le_of_lt hlt)).1 (hx a).1
+      exact (hx b).2 (hab ▸ hmem1)
+    · have hmem1 : x b ∈ f a := (hmono (Nat.succ_le_of_lt hgt)).1 (hx b).1
+      exact (hx a).2 (hab.symm ▸ hmem1)
+  have hXinf : (⋃ n, (f n : Set ℕ)).Infinite := by
+    apply Set.infinite_of_injective_forall_mem hxinj
+    intro n
+    exact Set.mem_iUnion.mpr ⟨n + 1, Finset.mem_coe.mpr (hx n).1⟩
+  obtain ⟨t, htB, htSub, htInit⟩ := hF (⋃ n, (f n : Set ℕ)) (Set.subset_univ _) hXinf
+  obtain ⟨i, hi⟩ : ∃ i, (t : Set ℕ) ⊆ (f i : Set ℕ) ∧ 1 ≤ i := by
+    have hchoice : ∀ y, ∃ n, y ∈ t → y ∈ f n := by
+      intro y
+      by_cases hy : y ∈ t
+      · obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (htSub (Finset.mem_coe.mpr hy))
+        exact ⟨n, fun _ => hn⟩
+      · exact ⟨0, fun h => absurd h hy⟩
+    choose n hn using hchoice
+    refine ⟨t.sup n + 1, ?_, Nat.le_add_left 1 _⟩
+    intro y hy
+    have hyF : y ∈ t := Finset.mem_coe.mp hy
+    have hle : n y ≤ t.sup n + 1 := le_trans (Finset.le_sup hyF) (Nat.le_succ _)
+    exact Finset.mem_coe.mpr ((hmono hle).1 (hn y hyF))
+  obtain ⟨t', ht'B, ht'seg, ht'ne⟩ := hmem i
+  have hseg_t_fi : IsInitSeg t (f i) := by
+    refine ⟨hi.1, fun x hxT hxt y hy => ?_⟩
+    exact htInit x (Set.mem_iUnion.mpr ⟨i, Finset.mem_coe.mpr hxT⟩) hxt y hy
+  have hseg_t : IsInitSeg t t' := isInitSeg_trans hseg_t_fi ht'seg
+  have hteq : t = t' := hB t htB t' ht'B hseg_t
+  have hfi_eq : f i = t := isInitSeg_antisymm (hteq.symm ▸ ht'seg) hseg_t_fi
+  exact ht'ne (hfi_eq.trans hteq)
+
+/-- The tree of a front block is well-founded under proper
+initial-segment extension. -/
+theorem tree_wellFoundedOn {B : Set (Finset ℕ)} (hB : Block B) (hF : IsFront B) :
+    (TreeOf B).WellFoundedOn (fun u s => IsInitSeg s u ∧ s ≠ u) := by
+  haveI : IsStrictOrder (Finset ℕ) (fun u s => IsInitSeg s u ∧ s ≠ u) :=
+    isStrictOrder_initSeg
+  rw [Set.wellFoundedOn_iff_no_descending_seq]
+  rintro f hfs
+  exact no_chain_of_front hB hF (fun n => f n)
+    (fun n => f.map_rel_iff.mpr (Nat.lt_succ_self n)) hfs
+
+/-- Nash–Williams for fronts: every front is Ramsey. -/
+theorem nashWilliams_of_front {B : Set (Finset ℕ)} (hB : Block B) (hF : IsFront B)
+    {χ : Finset ℕ → Fin 2} : NashWilliams B χ := by
+  have hwf : WellFounded (fun u s : Finset ℕ =>
+      (IsInitSeg s u ∧ s ≠ u) ∧ u ∈ TreeOf B ∧ s ∈ TreeOf B) := by
+    have h := tree_wellFoundedOn hB hF
+    rwa [Set.wellFoundedOn_iff] at h
+  have hQ : ∀ s : Finset ℕ, ∀ M : Set ℕ, M.Infinite →
+      M ⊆ {m | ∀ x ∈ s, x < m} →
+      NashWilliamsOn (sectionAt B s) (fun t => χ (s ∪ t)) M := by
+    refine hwf.fix (fun s ih M hM hMsub => ?_)
+    by_cases hsB : s ∈ B
+    · refine nashWilliamsOn_of_subset_singleton_empty _ M hM ?_
+      intro t ht
+      rw [Set.mem_singleton_iff]
+      have hmem : s ∪ t ∈ B := ht.1
+      have hseg : IsInitSeg s (s ∪ t) :=
+        ⟨Finset.subset_union_left,
+          fun x hx hxn y hy => ht.2 x (Finset.mem_union.mp hx |>.resolve_left hxn) y hy⟩
+      have heq : s ∪ t = s := (hB s hsB (s ∪ t) hmem hseg).symm
+      by_contra hne
+      obtain ⟨y, hy⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      have hyS : y ∈ s := by
+        have h1 : y ∈ s ∪ t := Finset.mem_union_right s hy
+        rwa [heq] at h1
+      exact lt_irrefl y (ht.2 y hy y hyS)
+    · refine nashWilliamsOn_of_sections hB hsB hM hMsub ?_
+      intro n hn M' hM' hM'sub
+      by_cases hu : insert n s ∈ TreeOf B
+      · obtain ⟨t', ht'B, ht'seg, ht'ne⟩ := hu
+        have hseg_s_u : IsInitSeg s (insert n s) :=
+          isInitSeg_insert_right (isInitSeg_refl s) hn
+        have hs_ne_u : s ≠ insert n s := by
+          intro hseq
+          have hnS : n ∈ s := hseq.symm ▸ Finset.mem_insert_self n s
+          exact lt_irrefl n (hn n hnS)
+        have hsT : s ∈ TreeOf B := by
+          refine ⟨t', ht'B, isInitSeg_trans hseg_s_u ht'seg, ?_⟩
+          intro hseq
+          have hnT : n ∈ t' := ht'seg.1 (Finset.mem_insert_self n s)
+          have hnS : n ∈ s := hseq.symm ▸ hnT
+          exact lt_irrefl n (hn n hnS)
+        exact ih (insert n s) ⟨⟨hseg_s_u, hs_ne_u⟩, ⟨t', ht'B, ht'seg, ht'ne⟩, hsT⟩
+          M' hM' hM'sub
+      · refine nashWilliamsOn_of_subset_singleton_empty _ M' hM' ?_
+        intro t ht
+        rw [Set.mem_singleton_iff]
+        by_contra hne
+        obtain ⟨y, hy⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+        have hyU : y ∉ insert n s := by
+          intro hyU
+          rcases Finset.mem_insert.mp hyU with hyeq | hyS
+          · rw [hyeq] at hy
+            exact lt_irrefl n (ht.2 n hy n (Finset.mem_insert_self n s))
+          · exact lt_irrefl y (ht.2 y hy y (Finset.mem_insert.mpr (Or.inr hyS)))
+        have hseg : IsInitSeg (insert n s) (insert n s ∪ t) := by
+          refine ⟨Finset.subset_union_left, fun x hx hxn z hz => ?_⟩
+          have hxT : x ∈ t := (Finset.mem_union.mp hx).resolve_left hxn
+          exact ht.2 x hxT z hz
+        have hne' : insert n s ≠ insert n s ∪ t := by
+          intro heq
+          exact hyU (heq.symm ▸ Finset.mem_union_right _ hy)
+        exact hu ⟨insert n s ∪ t, ht.1, hseg, hne'⟩
+  have h0 := hQ ∅ Set.univ Set.infinite_univ
+    (fun m _ x hx => absurd hx (Finset.notMem_empty x))
+  rw [sectionAt_empty] at h0
+  obtain ⟨H, hHsub, hHinf, c, hcol⟩ := h0
+  refine ⟨H, hHinf, c, ?_⟩
+  intro s hs hsH
+  have h := hcol s hs hsH
+  simp only [Finset.empty_union] at h
+  exact h
+
+end Front
 
 end Erdos592
