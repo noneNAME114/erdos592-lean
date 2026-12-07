@@ -1,5 +1,23 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 12:xx 轮，砖 7 第七块第二步·(A′) 叶轮＋混合链＋算账，VM 全绿，待 PC 验证）
+
+- **砖 7 第七块第二步完成内容（本轮）**：(A′) 的轮结构陈述＋计数先行验证——新节 `LeafRounds`（62 条新声明），按 2026-12-07 11:14 裁定的起步序：先立轮结构，再算账确认叶供给 ≥ 完备态需求，然后再证调度三元组上的首轮与链相容性。
+  - **① 组合精修（已证）**：`ArchitectStrategy.refineSilentLeaf`——在轮界三对局与它们的一轮／二轮叶轮扩张处使 σ 沉默（`(false, 0)`），其余处与 σ 一致；`apply_boundary`／`apply_ext`／`apply_ext₂`／`apply_of_ne`；`GamePlay.follows_refineSilentLeaf`（轮界等长时精修保持跟随——精修点长度为 L、L+1、L+2，皆非当前对局的真前缀，纯长度论证）；`boundRespecting_refineSilentLeaf`（保界守恒）。设计要点：不能沿用 `TableStep` 的逐叶步精修——首树叶步后一对局已长一轮，边界对局在全静默情形下会成为其真前缀，逐次精修会破坏已记轮次的跟随性；故精修只在轮界做一次，覆盖一轮与二轮扩张（第二步的沉默由一轮扩张供，第三步由一轮／二轮扩张供，无需分哪棵树先走）。
+  - **② 表固定叶步（已证，`StepLeafAt`）**：树标叶步、表不动；`threeInv`／`region_tree`／`fund`／`plays_length`（两相关对局 +1）／`follows`（σ 在两当前前缀处沉默时，经 `stepLeaf_follows`）／`totalPhi_decrease`／计数（焦点 +0、叶 +1）／`created_subset`／`plays_shape`（旧对局或旧对局＋一叶轮）。
+  - **③ 叶轮（已证，`LeafRound`）**：三树各一叶步＋轮界一次组合精修（模板不动，只精修 σ）；`plays_length`（每对局 +2，与平衡轮同会计，经 `touched_count_eq_two`）、`threeInv`、`region_tree`、`fund`、`totalPhi_decrease`、`boundRespecting`、计数（焦点 +0、叶 +3）、`created_subset`；`leafRound_follows`（轮界等长＋旧 σ 跟随 ⇒ 精修后 σ 跟随：先 `follows_refineSilentLeaf` 得轮界跟随，再逐叶步以 `stepLeafAt_follows` 接回，沉默性由 `plays_shape` 的三形态——边界／一轮扩张／二轮扩张——逐条供）。
+  - **④ 混合链（已证，`MixedRound`／`MixedChain`）**：平衡轮或叶轮；`plays_length`（+2）、`threeInv`、`region_tree`、`fund`、`length_eq`、`separated`、`follows`（平衡臂以等长供分离、叶臂直接取等长）、`created_subset`、`totalPhi_decrease`、`boundRespecting`；链级 API 与平衡链同形（`threeInv`／`length_eq`／`separated`／`follows`／`region_tree`／`fund`／`root_mem_created`），另有条件完备定理 `exists_mixedChain_to_complete`（混合 oracle ⇒ 有限混合链至完备态，Φ 良基归纳）。
+  - **⑤ 算账（已证，count-first）**：`MixedChainCounted b l`（计数的混合链归纳定义）＋`countMixedChainCounted`（`b` 平衡轮、`l` 叶轮 ⇒ 焦点 ≥ +2b、叶 ≤ +b+3l）；主定理 `mixedChainCounted_complete_needs_leafRound`——调度初态出发到完备态的混合链必有 `b ≤ 6` 且 `l ≥ 1`（焦点预算 12 ⇒ 2b ≤ 12；完备态叶 ≥ 8 ⇒ 8 ≤ b+3l，b ≤ 6 时 l = 0 不够）；`leafRound_counts_feasible`——(6, 1) 在算术上可行（2·6 = 12、6+3 = 9 ≥ 8）。计数阻塞至此不再封路。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1119 jobs，仅旧 linter 警告，均在 `Assembly.lean`）；`lake env lean Audit.lean` 全绿：**1163 条声明、0 sorryAx**：1009 条恰为 [propext, Classical.choice, Quot.sound]、94 条 [propext, Quot.sound]、35 条 [propext]、1 条 [Quot.sound]、24 条零公理（全量解析复核，含 7 条带 `'` 后缀的旧声明名）；新 62 条中 61 条恰为三条标准公理、1 条（`leafRound_counts_feasible`，纯算术）恰为 [propext, Quot.sound]；与 11:xx 轮逐项一致（1101＋62，分项 ＋61／＋1，其余不变）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头自述句提及）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - doc comment（`/-- -/`）后不能直接跟 `open Classical in`——解析器会把 doc 挂在 `open` 上报错；`open Classical in` 须放在 doc comment 之前。
+  - `norm_num` 在本文件的 import 闭包里未注册（此前无人用过）——纯算术小目标改 `omega`（`by decide` 亦可）。
+  - `rw [...]` 末尾自动 rfl 会关掉 `G.leaf + 1 + 1 + 1 = G.leaf + 3` 这类定义等式——其后不要再跟 `omega`（"No goals"）。
+  - `refineSilentLeaf` 的条件含 `∃ n : ℕ`，须 `open Classical in`（`Classical.propDecidable` 为 scoped 实例）；`unfold`＋`rw [if_pos ...]` 的写法与 `refineSilent` 的先例一致。
+  - `MixedChainCounted` 的归纳：`induction h with | balanced hchain hround ih`——构造子的隐式参（b l T₁ T₂ G₁ G₂）由归纳自动泛化，case 参数顺序为构造子参数＋归纳假设。
+- **下一步**：(A′) 第三步：调度三元组上的首轮与链相容性——在调度初态后找一可叶步态、证首个叶轮存在（指定叶位、新鲜度、room 逐条兑现），再证混合链沿途的叶轮存在性（SchedInv＋room 沿轮保持）；并行：三元组同步化（等 level-two 后继数——WLT 靠叶表字典序、等总叶数——三树同轮走完）逐条落实或逐条证伪；(R-dich) 第二步继续（`NashWilliams` 本体）。(b) 的 `tsal3_of_threeTreeReading` 目前仍消费平衡链，混合链就绪后可改消费混合链（小改动，待 (a) 的 oracle 兑现时一并做）。
+- **PC 验证（本轮待执行）**：VM 预检已全绿；待按工作流打 bundle 送备用机复验（build＋审计），全绿后推送并补记本节。SPCD 第二轮本轮 tasklist 未见 python／lean／lake 进程（未在跑或不在该进程名下；不碰、不等）。D: 余 4.4 GB，E: 余 51.9 GB（本轮实测）。
+
 ## 当前状态（2026-12-07 11:xx 轮，砖 7 第七块第一步·二分法组合核，PC 验证全绿，已推送，远端 HEAD 1d7df3c）
 
 - **砖 7 第七块第一步完成内容（本轮）**：(R-dich) 的组合核——新文件

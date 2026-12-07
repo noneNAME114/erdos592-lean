@@ -286,6 +286,27 @@ What is NOT done here (named open items, to be discharged one by one):
   lists, equal total leaf counts so the trees also finish together).
   (R-σ)(a) is therefore blocked as stated; (R-dich) still owes a
   bound-respecting winning σ.
+  Built since (2026-12-07 12:xx round): the (A′) leaf-round discipline
+  (section `LeafRounds`) — the combined boundary refinement
+  (`ArchitectStrategy.refineSilentLeaf`, silencing σ at the three
+  boundary plays and their one- and two-leaf-round extensions, proved
+  following-preserving at equal-length boundaries by length alone),
+  the table-fixed leaf step (`ThreeIterState.StepLeafAt`), the leaf
+  round (`ThreeIterState.LeafRound`: three leaf steps, one per tree,
+  one combined refinement, +2 per pair play, σ-following, Φ-decreasing,
+  bound-respecting-preserving), the mixed chain (`MixedChain`,
+  interleaving balanced and leaf rounds, with the same invariant /
+  length / separation / following / Φ / completion API as the balanced
+  chain), and the count-first check
+  (`mixedChainCounted_complete_needs_leafRound`): any mixed chain from
+  the scheduled initial state to a complete state uses at most six
+  balanced rounds and at least one leaf round — and (6, 1) is
+  arithmetically feasible (`leafRound_counts_feasible`), so the
+  counting obstruction no longer blocks the route. What remains of
+  (R-σ) (a): exhibiting a leaf round from a reachable state (designated
+  leaves, freshness, room) and the triple synchronisation (equal
+  level-two successor counts, WLT by leaf-list lex order, equal total
+  leaf counts); (R-dich) still owes a bound-respecting winning σ.
   (b) is now done in conditional form: `tsal3_of_threeTreeReading`
   takes the completed balanced chain (with a winning final-table σ)
   as its hypothesis; the assembly theorems
@@ -4701,6 +4722,801 @@ theorem schedTriple_boundRespecting_oracle_false_of_counting
     ⟨T', G', hchain, hcomp⟩
 
 end CountingObstruction
+
+section LeafRounds
+
+/- The (A′) leaf-round discipline (2026-12-07 12:xx round, brick 7 part 7
+step 2): the counting obstruction (section `CountingObstruction`) kills
+the balanced-round discipline as a route to a complete state — each
+balanced round takes at least two focus steps and at most one leaf step,
+so at most six rounds pass before the twelve focus positions run out,
+creating at most six leaves against the eight a complete state needs.
+The fix is a second round kind in which all three trees leaf-step in
+one round, with a single combined σ-refinement at the round-boundary
+prefixes, preserving the +2-per-play length accounting (each pair play
+is touched by exactly its two trees' leaf steps, as in a balanced
+round). Mixed chains interleave balanced rounds and leaf rounds; the
+count-first check is `mixedChainCounted_complete_needs_leafRound`
+below: any mixed chain from the scheduled initial state to a complete
+state uses at most six balanced rounds and at least one leaf round —
+and the numbers (6, 1) are arithmetically feasible (`2 * 6 = 12`
+focus positions, `6 + 3 * 1 = 9 ≥ 8` leaves), so the counting
+obstruction no longer blocks the route. What the counting does NOT
+supply is the steps themselves: whether a leaf round exists from a
+given state (designated leaves, freshness, room) is the next phase
+(first round + chain compatibility on the scheduled triple), as is the
+triple synchronisation (equal level-two successor counts, WLT carried
+by the lex order of the leaf lists, equal total leaf counts).
+
+Design notes:
+* The refinement cannot be the per-step `refineSilent` of `TableStep`:
+  after the first tree's leaf step, one pair play is already one round
+  longer, so a second refinement at the (possibly coincident) boundary
+  play would break the already-recorded rounds' σ-following in the
+  all-silent case — the boundary play is then a strict prefix of the
+  extended play. Instead σ is refined ONCE, before any step, at the
+  three boundary plays and at every extension of them by one or two
+  leaf rounds (`refineSilentLeaf`); at the boundary all plays have
+  equal length, so no refined point is a strict prefix of any current
+  play and the refinement preserves following by length alone.
+* A leaf step appends `leafRound n` with the stepping tree's own
+  terminal value `n`, so the one-round extensions are quantified over
+  all `n`; the two-round extensions cover the play shared by the first
+  two stepping trees, which has two rounds appended before the third
+  step. Refining at the two-round extensions is harmless for following
+  (they are never strict prefixes of a boundary play) and makes the
+  third step's silence uniform — no case analysis on which tree of the
+  pair stepped first.
+* The leaf round keeps the table's template fixed and only refines
+  its σ; the three leaf steps themselves are table-fixed steps
+  (`StepLeafAt`). -/
+
+open Classical in
+/-- The combined σ-refinement at a round boundary: σ silenced at the
+three boundary pair plays and at every extension of them by one or two
+leaf rounds. The refinement only ever answers `(false, 0)` at the
+refined prefixes and agrees with σ everywhere else. -/
+noncomputable def ArchitectStrategy.refineSilentLeaf (σ : ArchitectStrategy)
+    (ps : Fin 3 → GamePlay) : ArchitectStrategy :=
+  fun p => if (∃ k, p = ps k) ∨ (∃ k n, p = ps k ++ [leafRound n]) ∨
+      (∃ k n₁ n₂, p = ps k ++ [leafRound n₁, leafRound n₂])
+    then (false, 0) else σ p
+
+/-- The combined refinement is silent at every boundary play. -/
+theorem ArchitectStrategy.refineSilentLeaf_apply_boundary {σ : ArchitectStrategy}
+    {ps : Fin 3 → GamePlay} (k : Fin 3) :
+    σ.refineSilentLeaf ps (ps k) = (false, 0) := by
+  unfold ArchitectStrategy.refineSilentLeaf
+  rw [if_pos (Or.inl ⟨k, rfl⟩)]
+
+/-- The combined refinement is silent at every one-leaf-round extension
+of a boundary play. -/
+theorem ArchitectStrategy.refineSilentLeaf_apply_ext {σ : ArchitectStrategy}
+    {ps : Fin 3 → GamePlay} (k : Fin 3) (n : ℕ) :
+    σ.refineSilentLeaf ps (ps k ++ [leafRound n]) = (false, 0) := by
+  unfold ArchitectStrategy.refineSilentLeaf
+  rw [if_pos (Or.inr (Or.inl ⟨k, n, rfl⟩))]
+
+/-- The combined refinement is silent at every two-leaf-round extension
+of a boundary play. -/
+theorem ArchitectStrategy.refineSilentLeaf_apply_ext₂ {σ : ArchitectStrategy}
+    {ps : Fin 3 → GamePlay} (k : Fin 3) (n₁ n₂ : ℕ) :
+    σ.refineSilentLeaf ps (ps k ++ [leafRound n₁, leafRound n₂]) = (false, 0) := by
+  unfold ArchitectStrategy.refineSilentLeaf
+  rw [if_pos (Or.inr (Or.inr ⟨k, n₁, n₂, rfl⟩))]
+
+/-- The combined refinement agrees with σ away from the boundary plays
+and their one- and two-leaf-round extensions. -/
+theorem ArchitectStrategy.refineSilentLeaf_apply_of_ne {σ : ArchitectStrategy}
+    {ps : Fin 3 → GamePlay} {p : GamePlay}
+    (h₁ : ∀ k, p ≠ ps k)
+    (h₂ : ∀ k n, p ≠ ps k ++ [leafRound n])
+    (h₃ : ∀ k n₁ n₂, p ≠ ps k ++ [leafRound n₁, leafRound n₂]) :
+    σ.refineSilentLeaf ps p = σ p := by
+  have hneg : ¬ ((∃ k, p = ps k) ∨ (∃ k n, p = ps k ++ [leafRound n]) ∨
+      (∃ k n₁ n₂, p = ps k ++ [leafRound n₁, leafRound n₂])) := by
+    rintro (⟨k, hk⟩ | ⟨k, n, hk⟩ | ⟨k, n₁, n₂, hk⟩)
+    · exact h₁ k hk
+    · exact h₂ k n hk
+    · exact h₃ k n₁ n₂ hk
+  unfold ArchitectStrategy.refineSilentLeaf
+  rw [if_neg hneg]
+
+/-- Refining σ at the boundary plays (and their leaf-round extensions)
+preserves following of a play, when every boundary play has the same
+length as the play: no refined point is a strict prefix of the play —
+a strict prefix is strictly shorter, while the refined points have
+length `L`, `L + 1` or `L + 2`. -/
+theorem GamePlay.follows_refineSilentLeaf {σ : ArchitectStrategy}
+    {ps : Fin 3 → GamePlay} {p : GamePlay}
+    (h : GamePlay.Follows σ p)
+    (hlen : ∀ k, (ps k).length = p.length) :
+    GamePlay.Follows (σ.refineSilentLeaf ps) p := by
+  intro i hi
+  have htake : (p.take i).length = i := by
+    rw [List.length_take]
+    exact min_eq_left hi.le
+  have hne : σ.refineSilentLeaf ps (p.take i) = σ (p.take i) := by
+    apply ArchitectStrategy.refineSilentLeaf_apply_of_ne
+    · intro k hk
+      have hl := congrArg List.length hk
+      rw [htake, hlen k] at hl
+      omega
+    · intro k n hk
+      have hl := congrArg List.length hk
+      rw [htake, List.length_append, List.length_singleton, hlen k] at hl
+      omega
+    · intro k n₁ n₂ hk
+      have hl := congrArg List.length hk
+      have hlen2 : (ps k ++ [leafRound n₁, leafRound n₂]).length = p.length + 2 := by
+        rw [List.length_append, hlen k]
+        rfl
+      rw [htake, hlen2] at hl
+      omega
+  rw [hne]
+  exact h i hi
+
+/-- The combined refinement preserves bound-respecting: it only ever
+answers `(false, 0)` at the refined prefixes and agrees with σ
+everywhere else. -/
+theorem ArchitectStrategy.boundRespecting_refineSilentLeaf {σ : ArchitectStrategy}
+    (hσ : σ.BoundRespecting) (ps : Fin 3 → GamePlay) :
+    (σ.refineSilentLeaf ps).BoundRespecting := by
+  intro p hp
+  by_cases h : (∃ k, p = ps k) ∨ (∃ k n, p = ps k ++ [leafRound n]) ∨
+      (∃ k n₁ n₂, p = ps k ++ [leafRound n₁, leafRound n₂])
+  · have h0 : σ.refineSilentLeaf ps p = (false, 0) := by
+      unfold ArchitectStrategy.refineSilentLeaf
+      rw [if_pos h]
+    rw [h0] at hp
+    simp at hp
+  · rw [ArchitectStrategy.refineSilentLeaf_apply_of_ne
+      (fun k hk => h (Or.inl ⟨k, hk⟩))
+      (fun k n hk => h (Or.inr (Or.inl ⟨k, n, hk⟩)))
+      (fun k n₁ n₂ hk => h (Or.inr (Or.inr ⟨k, n₁, n₂, hk⟩)))] at hp ⊢
+    exact hσ p hp
+
+/-- One leaf step of the three-tree iteration at a specified tree `t`,
+with the table held fixed: the leaf round is silent, so the step needs
+no table data — the σ-refinement for the round is made once, at the
+round boundary, not per step (see `LeafRound`). -/
+def ThreeIterState.StepLeafAt (G G' : ThreeIterState) (t : Fin 3) : Prop :=
+  ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A tree-indexed fixed-table leaf step preserves the three-tree
+invariants. -/
+theorem ThreeIterState.stepLeafAt_threeInv {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) : G'.ThreeInv := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_threeInv hstep
+
+/-- A tree-indexed fixed-table leaf step keeps the ambient tree of
+every tree. -/
+theorem ThreeIterState.stepLeafAt_region_tree {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_region_tree G t p n nq hG hfresh i
+
+/-- A tree-indexed fixed-table leaf step keeps the fundamental sequence
+of every tree. -/
+theorem ThreeIterState.stepLeafAt_fund {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_fund G t p n nq hG hfresh i
+
+/-- A tree-indexed fixed-table leaf step appends one round to each of
+the two pair plays through `t` and leaves the third play untouched. -/
+theorem ThreeIterState.stepLeafAt_plays_length {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepLeaf_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · rw [if_pos hk1, if_pos (Or.inl hk1)]
+    simp
+  · by_cases hk2 : k = treeGamePair t 1
+    · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+      simp
+    · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+      simp
+
+/-- A tree-indexed fixed-table leaf step keeps every pair play
+σ-following, when σ prescribes the silent move `(false, 0)` on the
+two pair prefixes through the stepping tree. -/
+theorem ThreeIterState.stepLeafAt_follows {σ : ArchitectStrategy}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hleaf : σ (G.plays (treeGamePair t 0)) = (false, 0) ∧
+      σ (G.plays (treeGamePair t 1)) = (false, 0)) :
+    ∀ k, GamePlay.Follows σ (G'.plays k) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_follows hfol hleaf
+
+/-- A tree-indexed fixed-table leaf step strictly decreases the total
+Φ. -/
+theorem ThreeIterState.stepLeafAt_totalPhi_decrease {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_totalPhi_decrease hstep
+
+/-- A tree-indexed fixed-table leaf step creates no focus position. -/
+theorem ThreeIterState.countFocusCreated_stepLeafAt {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) :
+    G'.countFocusCreated = G.countFocusCreated := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.countFocusCreated_stepLeaf hstep
+
+/-- A tree-indexed fixed-table leaf step creates one more leaf
+position. -/
+theorem ThreeIterState.countLeafCreated_stepLeafAt {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) :
+    G'.countLeafCreated = G.countLeafCreated + 1 := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.countLeafCreated_stepLeaf hstep
+
+/-- A tree-indexed fixed-table leaf step only grows every tree's
+created set. -/
+theorem ThreeIterState.created_subset_stepLeafAt {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (i : Fin 3) :
+    (G.trees i).build.created ⊆ (G'.trees i).build.created := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  by_cases hi : i = t
+  · subst hi
+    rw [ThreeIterState.stepLeaf_build_of_eq, IterState.leafStep_build]
+    exact Finset.subset_insert _ _
+  · rw [ThreeIterState.stepLeaf_build_of_ne hi]
+
+/-- After one fixed-table leaf step, each pair play is the old play or
+the old play extended by one leaf round. -/
+theorem ThreeIterState.stepLeafAt_plays_shape {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepLeafAt G G' t) (k : Fin 3) :
+    G'.plays k = G.plays k ∨
+      (∃ n, G'.plays k = G.plays k ++ [leafRound n]) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepLeaf_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · rw [if_pos hk1]
+    exact Or.inr ⟨n, rfl⟩
+  · by_cases hk2 : k = treeGamePair t 1
+    · rw [if_neg hk1, if_pos hk2]
+      exact Or.inr ⟨n, rfl⟩
+    · rw [if_neg hk1, if_neg hk2]
+      exact Or.inl rfl
+
+/-- One leaf round of the three-tree iteration: three fixed-table leaf
+steps, one per tree, in any order — with a single combined
+σ-refinement made once, at the round-boundary prefixes, before any
+step (`refineSilentLeaf`). The table's template is unchanged; only
+its σ is refined. This is the (A′) round kind that repairs the
+counting obstruction: it creates three leaves and no focus position,
+against a balanced round's at most one leaf and at least two focus
+steps. -/
+def ThreeIterState.LeafRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ∃ (t₁ t₂ t₃ : Fin 3) (G₁ G₂ : ThreeIterState),
+    t₁ ≠ t₂ ∧ t₁ ≠ t₃ ∧ t₂ ≠ t₃ ∧
+    T' = ⟨T.σ.refineSilentLeaf (fun k => G.plays k), T.tab⟩ ∧
+    ThreeIterState.StepLeafAt G G₁ t₁ ∧
+    ThreeIterState.StepLeafAt G₁ G₂ t₂ ∧
+    ThreeIterState.StepLeafAt G₂ G' t₃
+
+/-- A leaf round appends exactly two rounds to every pair play: each
+play is touched by precisely the two leaf steps of its two trees. -/
+theorem ThreeIterState.leafRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, h₁₂, h₁₃, h₂₃, hT', hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.stepLeafAt_plays_length hstep₃,
+    ThreeIterState.stepLeafAt_plays_length hstep₂,
+    ThreeIterState.stepLeafAt_plays_length hstep₁]
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  omega
+
+/-- A leaf round preserves the three-tree invariants. -/
+theorem ThreeIterState.leafRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') :
+    G'.ThreeInv := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  exact ThreeIterState.stepLeafAt_threeInv hstep₃
+
+/-- A leaf round keeps the ambient tree of every tree. -/
+theorem ThreeIterState.leafRound_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.stepLeafAt_region_tree hstep₃,
+    ThreeIterState.stepLeafAt_region_tree hstep₂,
+    ThreeIterState.stepLeafAt_region_tree hstep₁]
+
+/-- A leaf round keeps the fundamental sequence of every tree. -/
+theorem ThreeIterState.leafRound_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.stepLeafAt_fund hstep₃,
+    ThreeIterState.stepLeafAt_fund hstep₂,
+    ThreeIterState.stepLeafAt_fund hstep₁]
+
+/-- A leaf round strictly decreases the total Φ: each of its three
+leaf steps does. -/
+theorem ThreeIterState.leafRound_totalPhi_decrease {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  exact (ThreeIterState.stepLeafAt_totalPhi_decrease hstep₃).trans
+    ((ThreeIterState.stepLeafAt_totalPhi_decrease hstep₂).trans
+      (ThreeIterState.stepLeafAt_totalPhi_decrease hstep₁))
+
+/-- A leaf round preserves bound-respecting: its only σ change is the
+combined refinement, which preserves it. -/
+theorem ThreeIterState.leafRound_boundRespecting {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G')
+    (hσ : T.σ.BoundRespecting) : T'.σ.BoundRespecting := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, hT', -, -, -⟩ := h
+  subst hT'
+  exact ArchitectStrategy.boundRespecting_refineSilentLeaf hσ _
+
+/-- A leaf round creates no focus position. -/
+theorem ThreeIterState.countFocusCreated_leafRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.LeafRound T T' G G') :
+    G'.countFocusCreated = G.countFocusCreated := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.countFocusCreated_stepLeafAt hstep₃,
+    ThreeIterState.countFocusCreated_stepLeafAt hstep₂,
+    ThreeIterState.countFocusCreated_stepLeafAt hstep₁]
+
+/-- A leaf round creates exactly three leaf positions, one per tree. -/
+theorem ThreeIterState.countLeafCreated_leafRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.LeafRound T T' G G') :
+    G'.countLeafCreated = G.countLeafCreated + 3 := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.countLeafCreated_stepLeafAt hstep₃,
+    ThreeIterState.countLeafCreated_stepLeafAt hstep₂,
+    ThreeIterState.countLeafCreated_stepLeafAt hstep₁]
+
+/-- A leaf round only grows every tree's created set. -/
+theorem ThreeIterState.created_subset_leafRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G') (i : Fin 3) :
+    (G.trees i).build.created ⊆ (G'.trees i).build.created := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  exact (ThreeIterState.created_subset_stepLeafAt hstep₁ i).trans
+    ((ThreeIterState.created_subset_stepLeafAt hstep₂ i).trans
+      (ThreeIterState.created_subset_stepLeafAt hstep₃ i))
+
+/-- A leaf round keeps every pair play following the (refined) table's
+σ, when the plays follow the old σ and the round starts with equal
+pair-play lengths: the combined refinement is made once at the
+boundary, where equal lengths make it following-preserving, and each
+of the three leaf steps then finds the refined σ silent at its two
+current prefixes — the boundary plays, their one-leaf-round
+extensions, or (for the third step) their two-leaf-round extensions. -/
+theorem ThreeIterState.leafRound_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.LeafRound T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, hT', hstep₁, hstep₂, hstep₃⟩ := h
+  subst hT'
+  -- Step 0: the boundary plays follow the refined σ.
+  have hfol0 : ∀ k, GamePlay.Follows
+      (T.σ.refineSilentLeaf (fun k => G.plays k)) (G.plays k) := by
+    intro k
+    exact GamePlay.follows_refineSilentLeaf (hfol k) (fun j => hlen j k)
+  -- Silence at the boundary plays.
+  have hsil0 : ∀ k, T.σ.refineSilentLeaf (fun k => G.plays k) (G.plays k) =
+      (false, 0) := fun k =>
+    ArchitectStrategy.refineSilentLeaf_apply_boundary k
+  -- Step 1: the first leaf step.
+  have hfol1 : ∀ k, GamePlay.Follows
+      (T.σ.refineSilentLeaf (fun k => G.plays k)) (G₁.plays k) :=
+    ThreeIterState.stepLeafAt_follows hstep₁ hfol0 ⟨hsil0 _, hsil0 _⟩
+  -- Silence at the plays after one leaf step: boundary or one
+  -- extension.
+  have hsil1 : ∀ k, T.σ.refineSilentLeaf (fun k => G.plays k) (G₁.plays k) =
+      (false, 0) := by
+    intro k
+    rcases ThreeIterState.stepLeafAt_plays_shape hstep₁ k with hshape | ⟨n, hshape⟩
+    · rw [hshape]
+      exact hsil0 k
+    · rw [hshape]
+      exact ArchitectStrategy.refineSilentLeaf_apply_ext k n
+  -- Step 2: the second leaf step.
+  have hfol2 : ∀ k, GamePlay.Follows
+      (T.σ.refineSilentLeaf (fun k => G.plays k)) (G₂.plays k) :=
+    ThreeIterState.stepLeafAt_follows hstep₂ hfol1 ⟨hsil1 _, hsil1 _⟩
+  -- Silence at the plays after two leaf steps: boundary, one
+  -- extension, or two extensions.
+  have hsil2 : ∀ k, T.σ.refineSilentLeaf (fun k => G.plays k) (G₂.plays k) =
+      (false, 0) := by
+    intro k
+    rcases ThreeIterState.stepLeafAt_plays_shape hstep₂ k with h2 | ⟨n₂, h2⟩
+    · rcases ThreeIterState.stepLeafAt_plays_shape hstep₁ k with h1 | ⟨n₁, h1⟩
+      · rw [h2, h1]
+        exact hsil0 k
+      · rw [h2, h1]
+        exact ArchitectStrategy.refineSilentLeaf_apply_ext k n₁
+    · rcases ThreeIterState.stepLeafAt_plays_shape hstep₁ k with h1 | ⟨n₁, h1⟩
+      · rw [h2, h1]
+        exact ArchitectStrategy.refineSilentLeaf_apply_ext k n₂
+      · rw [h2, h1, List.append_assoc]
+        show T.σ.refineSilentLeaf (fun k => G.plays k)
+            (G.plays k ++ [leafRound n₁, leafRound n₂]) = (false, 0)
+        exact ArchitectStrategy.refineSilentLeaf_apply_ext₂ k n₁ n₂
+  -- Step 3: the third leaf step.
+  exact ThreeIterState.stepLeafAt_follows hstep₃ hfol2 ⟨hsil2 _, hsil2 _⟩
+
+/-- One mixed round of the three-tree iteration: a balanced round or a
+leaf round. -/
+def ThreeIterState.MixedRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ThreeIterState.BalancedRound T T' G G' ∨ ThreeIterState.LeafRound T T' G G'
+
+/-- A mixed round appends exactly two rounds to every pair play. -/
+theorem ThreeIterState.mixedRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_plays_length hbal k
+  · exact ThreeIterState.leafRound_plays_length hleaf k
+
+/-- A mixed round preserves the three-tree invariants. -/
+theorem ThreeIterState.mixedRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') :
+    G'.ThreeInv := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_threeInv hbal
+  · exact ThreeIterState.leafRound_threeInv hleaf
+
+/-- A mixed round keeps the ambient tree of every tree. -/
+theorem ThreeIterState.mixedRound_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_region_tree hbal i
+  · exact ThreeIterState.leafRound_region_tree hleaf i
+
+/-- A mixed round keeps the fundamental sequence of every tree. -/
+theorem ThreeIterState.mixedRound_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_fund hbal i
+  · exact ThreeIterState.leafRound_fund hleaf i
+
+/-- A mixed round preserves equal pair-play lengths. -/
+theorem ThreeIterState.mixedRound_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length := by
+  intro k₁ k₂
+  rw [ThreeIterState.mixedRound_plays_length h,
+    ThreeIterState.mixedRound_plays_length h, hlen k₁ k₂]
+
+/-- A mixed round ends separated, when it starts with equal pair-play
+lengths. -/
+theorem ThreeIterState.mixedRound_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.mixedRound_length_eq h hlen)
+
+/-- A mixed round keeps every pair play following the (possibly
+refined) table's σ, when the plays follow the old σ and the round
+starts with equal pair-play lengths: the balanced arm discharges its
+separation hypothesis from the equal lengths, the leaf arm takes the
+lengths directly. -/
+theorem ThreeIterState.mixedRound_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_follows hbal hfol
+      (ThreeIterState.prefix_sep_of_plays_length_eq hlen)
+  · exact ThreeIterState.leafRound_follows hleaf hfol hlen
+
+/-- A mixed round only grows every tree's created set. -/
+theorem ThreeIterState.created_subset_mixedRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') (i : Fin 3) :
+    (G.trees i).build.created ⊆ (G'.trees i).build.created := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.created_subset_balancedRound hbal i
+  · exact ThreeIterState.created_subset_leafRound hleaf i
+
+/-- A mixed round strictly decreases the total Φ. -/
+theorem ThreeIterState.mixedRound_totalPhi_decrease {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G') :
+    Multiset.IsDershowitzMannaLT G'.totalPhi G.totalPhi := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_totalPhi_decrease hbal
+  · exact ThreeIterState.leafRound_totalPhi_decrease hleaf
+
+/-- A mixed round preserves bound-respecting. -/
+theorem ThreeIterState.mixedRound_boundRespecting {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedRound T T' G G')
+    (hσ : T.σ.BoundRespecting) : T'.σ.BoundRespecting := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.balancedRound_boundRespecting hbal hσ
+  · exact ThreeIterState.leafRound_boundRespecting hleaf hσ
+
+/-- The mixed-round relation on table/state pairs, for chaining. -/
+abbrev ThreeIterState.MixedRoundPair (X Y : SigmaGenTable × ThreeIterState) :
+    Prop :=
+  ThreeIterState.MixedRound X.1 Y.1 X.2 Y.2
+
+/-- A mixed chain of the three-tree iteration: a (possibly empty)
+sequence of mixed rounds — balanced rounds and leaf rounds — from
+`(T, G)` to `(T', G')`. -/
+abbrev ThreeIterState.MixedChain (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  Relation.ReflTransGen ThreeIterState.MixedRoundPair (T, G) (T', G')
+
+/-- A mixed chain preserves the three-tree invariants (the initial
+state's invariants are the only input; every step carries its own
+`ThreeInv` hypothesis internally). Proved on pair variables so the
+`ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.mixedChain_threeInv_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y)
+    (hG : X.2.ThreeInv) : Y.2.ThreeInv := by
+  induction h with
+  | refl => exact hG
+  | tail _ hstep _ => exact ThreeIterState.mixedRound_threeInv hstep
+
+theorem ThreeIterState.mixedChain_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G')
+    (hG : G.ThreeInv) : G'.ThreeInv :=
+  ThreeIterState.mixedChain_threeInv_aux h hG
+
+/-- A mixed chain preserves equal pair-play lengths. Proved on pair
+variables so the `ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.mixedChain_length_eq_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y)
+    (hlen : ∀ k₁ k₂ : Fin 3, (X.2.plays k₁).length = (X.2.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (Y.2.plays k₁).length = (Y.2.plays k₂).length := by
+  induction h with
+  | refl => exact hlen
+  | tail _ hstep ih => exact ThreeIterState.mixedRound_length_eq hstep ih
+
+theorem ThreeIterState.mixedChain_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length :=
+  ThreeIterState.mixedChain_length_eq_aux h hlen
+
+/-- Every round boundary along a mixed chain is separated, when the
+chain starts with equal pair-play lengths: equal lengths are
+preserved along the chain, and equal lengths give separation. -/
+theorem ThreeIterState.mixedChain_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.mixedChain_length_eq h hlen)
+
+/-- A mixed chain keeps every pair play following the final table's
+σ, when the plays follow the initial σ and the chain starts with
+equal pair-play lengths: separation and equal lengths at every round
+boundary are supplied by the discipline itself, so no per-state
+hypothesis remains. Proved on pair variables so the `ReflTransGen`
+induction sees a variable index. -/
+theorem ThreeIterState.mixedChain_follows_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y)
+    (hfol : ∀ k, GamePlay.Follows X.1.σ (X.2.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (X.2.plays k₁).length = (X.2.plays k₂).length) :
+    ∀ k, GamePlay.Follows Y.1.σ (Y.2.plays k) := by
+  induction h with
+  | refl => exact hfol
+  | tail hchain hstep ih =>
+    exact ThreeIterState.mixedRound_follows hstep ih
+      (ThreeIterState.mixedChain_length_eq hchain hlen)
+
+theorem ThreeIterState.mixedChain_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k))
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) :=
+  ThreeIterState.mixedChain_follows_aux h hfol hlen
+
+/-- A mixed chain keeps the ambient tree of every tree. Proved on
+pair variables so the `ReflTransGen` induction sees a variable
+index. -/
+theorem ThreeIterState.mixedChain_region_tree_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y) (i : Fin 3) :
+    (Y.2.trees i).region.tree = (X.2.trees i).region.tree := by
+  induction h with
+  | refl => rfl
+  | tail hchain hstep ih =>
+    exact (ThreeIterState.mixedRound_region_tree hstep i).trans ih
+
+theorem ThreeIterState.mixedChain_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree :=
+  ThreeIterState.mixedChain_region_tree_aux h i
+
+/-- A mixed chain keeps the fundamental sequence of every tree.
+Proved on pair variables so the `ReflTransGen` induction sees a
+variable index. -/
+theorem ThreeIterState.mixedChain_fund_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y) (i : Fin 3) :
+    (Y.2.trees i).fund = (X.2.trees i).fund := by
+  induction h with
+  | refl => rfl
+  | tail hchain hstep ih =>
+    exact (ThreeIterState.mixedRound_fund hstep i).trans ih
+
+theorem ThreeIterState.mixedChain_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund :=
+  ThreeIterState.mixedChain_fund_aux h i
+
+/-- The root stays created along a mixed chain. Proved on pair
+variables so the `ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.root_mem_created_of_mixedChain_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.MixedRoundPair X Y) (i : Fin 3)
+    (h0 : [] ∈ (X.2.trees i).build.created) : [] ∈ (Y.2.trees i).build.created := by
+  induction h with
+  | refl => exact h0
+  | tail hchain hstep ih =>
+    exact ThreeIterState.created_subset_mixedRound hstep i ih
+
+/-- The root stays created along a mixed chain. -/
+theorem ThreeIterState.root_mem_created_of_mixedChain {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.MixedChain T T' G G') (i : Fin 3)
+    (h0 : [] ∈ (G.trees i).build.created) : [] ∈ (G'.trees i).build.created :=
+  ThreeIterState.root_mem_created_of_mixedChain_aux h i h0
+
+/-- The three-tree completion, conditional on a mixed-round oracle:
+from any invariant three-tree state there is a finite mixed chain
+ending in a complete invariant state — the total Φ strictly
+decreases along every mixed round in the Dershowitz–Manna order, so
+the chain terminates. This is the mixed-discipline analogue of
+`exists_balancedChain_to_complete`; discharging its oracle is the
+remaining work of (R-σ) (a), see the file header. -/
+theorem ThreeIterState.exists_mixedChain_to_complete_aux
+    (oracle : ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.MixedRound T T' G G' ∧ G'.ThreeInv)
+    (M : Multiset Ordinal.{0}) :
+    ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → G.totalPhi = M →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.MixedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv := by
+  refine dm_wellFounded.induction
+    (C := fun M => ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv →
+      G.totalPhi = M → ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.MixedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv) M ?_
+  intro M ih T G hG hphi
+  rcases Classical.em G.Complete with hcomp | hcomp
+  · exact ⟨T, G, Relation.ReflTransGen.refl, hcomp, hG⟩
+  · obtain ⟨T₂, G₂, hround, hG₂⟩ := oracle T G hG hcomp
+    have hdec : Multiset.IsDershowitzMannaLT G₂.totalPhi M := by
+      rw [← hphi]
+      exact ThreeIterState.mixedRound_totalPhi_decrease hround
+    obtain ⟨T', G', hchain, hcomp', hG'⟩ := ih G₂.totalPhi hdec T₂ G₂ hG₂ rfl
+    exact ⟨T', G', Relation.ReflTransGen.head hround hchain, hcomp', hG'⟩
+
+/-- The three-tree completion, conditional on a mixed-round oracle:
+from any invariant three-tree state there is a finite mixed chain
+ending in a complete invariant state. -/
+theorem ThreeIterState.exists_mixedChain_to_complete
+    (oracle : ∀ (T : SigmaGenTable) (G : ThreeIterState), G.ThreeInv → ¬ G.Complete →
+      ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+        ThreeIterState.MixedRound T T' G G' ∧ G'.ThreeInv)
+    (T : SigmaGenTable) (G : ThreeIterState) (hG : G.ThreeInv) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.MixedChain T T' G G' ∧ G'.Complete ∧ G'.ThreeInv :=
+  ThreeIterState.exists_mixedChain_to_complete_aux oracle G.totalPhi T G hG rfl
+
+/-- A mixed chain counted by its numbers of balanced rounds (`b`) and
+leaf rounds (`l`): the bookkeeping the count-first check needs. -/
+inductive ThreeIterState.MixedChainCounted :
+    ℕ → ℕ → SigmaGenTable → SigmaGenTable → ThreeIterState → ThreeIterState → Prop where
+  | refl (T : SigmaGenTable) (G : ThreeIterState) :
+      MixedChainCounted 0 0 T T G G
+  | balanced {b l : ℕ} {T T₁ T₂ : SigmaGenTable} {G G₁ G₂ : ThreeIterState} :
+      MixedChainCounted b l T T₁ G G₁ → ThreeIterState.BalancedRound T₁ T₂ G₁ G₂ →
+        MixedChainCounted (b + 1) l T T₂ G G₂
+  | leaf {b l : ℕ} {T T₁ T₂ : SigmaGenTable} {G G₁ G₂ : ThreeIterState} :
+      MixedChainCounted b l T T₁ G G₁ → ThreeIterState.LeafRound T₁ T₂ G₁ G₂ →
+        MixedChainCounted b (l + 1) T T₂ G G₂
+
+/-- Every counted mixed chain is a mixed chain. -/
+theorem ThreeIterState.mixedChainCounted_to_mixedChain {b l : ℕ}
+    {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.MixedChainCounted b l T T' G G') :
+    ThreeIterState.MixedChain T T' G G' := by
+  induction h with
+  | refl T G => exact Relation.ReflTransGen.refl
+  | balanced hchain hround ih =>
+    exact Relation.ReflTransGen.tail ih (Or.inl hround)
+  | leaf hchain hround ih =>
+    exact Relation.ReflTransGen.tail ih (Or.inr hround)
+
+/-- Along a counted mixed chain of `b` balanced rounds and `l` leaf
+rounds, the focus count grows by at least `2b` and the leaf count by
+at most `b + 3l`. -/
+theorem ThreeIterState.countMixedChainCounted {b l : ℕ}
+    {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.MixedChainCounted b l T T' G G') :
+    G.countFocusCreated + 2 * b ≤ G'.countFocusCreated ∧
+      G'.countLeafCreated ≤ G.countLeafCreated + b + 3 * l := by
+  induction h with
+  | refl T G =>
+    exact ⟨by omega, by omega⟩
+  | balanced hchain hround ih =>
+    obtain ⟨hF, hL⟩ := ih
+    have hF2 := ThreeIterState.countFocusCreated_balancedRound hround
+    have hL2 := ThreeIterState.countLeafCreated_balancedRound hround
+    constructor <;> omega
+  | leaf hchain hround ih =>
+    obtain ⟨hF, hL⟩ := ih
+    have hF2 := ThreeIterState.countFocusCreated_leafRound hround
+    have hL2 := ThreeIterState.countLeafCreated_leafRound hround
+    constructor <;> omega
+
+/-- The count-first check for (A′): any mixed chain from the scheduled
+initial state to a complete state uses at most six balanced rounds and
+at least one leaf round. The counting obstruction's arithmetic
+(`2n ≤ 12` focus, `n` leaves) is replaced by `2b ≤ 12` focus and
+`b + 3l` leaves — with `b ≤ 6` the eight leaves a complete state
+needs force `l ≥ 1`. -/
+theorem mixedChainCounted_complete_needs_leafRound
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {b l : ℕ} {T T' : SigmaGenTable} {G' : ThreeIterState}
+    (h : ThreeIterState.MixedChainCounted b l T T'
+      (schedTripleInitial fund hfund) G')
+    (hcomp : G'.Complete) :
+    b ≤ 6 ∧ 1 ≤ l := by
+  obtain ⟨hF, hL⟩ := ThreeIterState.countMixedChainCounted h
+  have hchain : ThreeIterState.MixedChain T T' (schedTripleInitial fund hfund) G' :=
+    ThreeIterState.mixedChainCounted_to_mixedChain h
+  have htree : ∀ i, (G'.trees i).region.tree = schedTreeVar i.val := by
+    intro i
+    rw [ThreeIterState.mixedChain_region_tree hchain i]
+    exact schedTripleInitial_trees_region_tree hfund i
+  have hroot : [] ∈ (G'.trees 2).build.created :=
+    ThreeIterState.root_mem_created_of_mixedChain hchain 2 (by
+      rw [schedTripleInitial_trees_created hfund 2]
+      exact Finset.mem_singleton_self [])
+  have hF0 : (schedTripleInitial fund hfund).countFocusCreated = 0 :=
+    ThreeIterState.countFocusCreated_schedTripleInitial hfund
+  have hL0 : (schedTripleInitial fund hfund).countLeafCreated = 0 :=
+    ThreeIterState.countLeafCreated_schedTripleInitial hfund
+  have hFle : G'.countFocusCreated ≤ 12 :=
+    ThreeIterState.countFocusCreated_le_twelve htree
+  have hGinv : G'.ThreeInv :=
+    ThreeIterState.mixedChain_threeInv hchain (schedTripleInitial_threeInv hfund)
+  have hge8 : 8 ≤ G'.countLeafCreated :=
+    ThreeIterState.complete_leafCreated_ge_eight hGinv hcomp htree hroot
+  rw [hF0] at hF
+  rw [hL0] at hL
+  constructor <;> omega
+
+/-- The count-first arithmetic is feasible: six balanced rounds and
+one leaf round fit the focus budget (`2 * 6 = 12`) and supply enough
+leaves (`6 + 3 = 9 ≥ 8`). -/
+theorem leafRound_counts_feasible : ∃ b l : ℕ, 2 * b ≤ 12 ∧ 8 ≤ b + 3 * l :=
+  ⟨6, 1, by omega, by omega⟩
+
+end LeafRounds
 
 section FundPreservation
 
