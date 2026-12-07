@@ -35,8 +35,8 @@ combinatorial core that the induction consumes:
   the decision sets (`DecisionSet`: the finite value sets carrying a
   position to the first point at which `σ` moves again) form a block
   (`pairGameBlock`), and thin Nash–Williams applied to it is the
-  dichotomy's Ramsey step (`pairGame_dichotomy`, conditional on
-  `OpenRamsey`).
+  dichotomy's Ramsey step (`pairGame_dichotomy`, conditional on the
+  relative `OpenRamsey K`, with the homogeneous set inside `K`).
 * `RamseyDichotomy` / `finite_cover_corollary`: the finite-cover
   corollary (section `FiniteCover`, 2026-12-07 21:xx round) — the
   dichotomy theorem itself as a `def` (`RamseyDichotomy`, at the
@@ -81,7 +81,8 @@ section `OpenRamsey`), so the remaining hard core is `OpenRamsey`
 itself (or, equivalently, front refinement); the pair game and its
 block lemma are done (section `PairGame`), and the dichotomy's Ramsey
 step is done in interface form (`pairGame_dichotomy`: thin
-Nash–Williams on the decision block, conditional on `OpenRamsey`);
+Nash–Williams on the decision block, conditional on the relative
+`OpenRamsey K`, homogeneous set inside `K`);
 the dichotomy theorem itself is now stated as a `def`
 (`RamseyDichotomy`, section `FiniteCover`) and the finite-cover
 corollary is proved conditional on it (`finite_cover_corollary`).
@@ -95,23 +96,31 @@ positions), suffix-following (`GamePlay.FollowsFrom` with transfer),
 and the two strategy-combination lemmas
 (`combine_architect_winning` / `combine_builder_winning`, with the
 outcome of a completed play and the completed-play predicate as
-parameters). What remains for `RamseyDichotomy` is: the per-move
-assembly — enumerating a declaration block, applying the induction
-hypothesis at each decision point with shrinking reservoirs,
-diagonalizing (`exists_diagonal`), colouring by the (tail-independent)
-winner, and applying `declBlock_dichotomy` to get a uniform winner,
-then assembling across moves; the pair-game-to-tree production
-function (the `outcome` / `Good` parameters above are its interface:
-`outcome q` is the colour of the pair the completed play `q` builds);
-the well-foundedness of the game tree that the induction recurses
-on (positions extend, so the measure must come from termination, as
-`totalPhi` does at the three-tree level); the decision-set colouring
-`χ'` from `χ` (it needs the production function); the bridge from
-the `H`-indexed dichotomy to the assembly's `hDich` hypothesis
-(winning-on-`H` to `IsWinningArchitect` needs the mixed chain built
-with values in `H`, and `BuilderWinsOn` to `BuilderBranch` needs the
-§8 construction); and discharging the assembly's `hDich` together
-with the Builder branch (R-build).
+parameters). The colouring + Ramsey + combination part of the per-move
+assembly is done (section `UniformWinner`, 2026-12-07 23:xx round):
+the values of a play (`GamePlay.vals`, with the decision set among the
+values of its silent extension) and `uniform_winner_of_local_winners`
+— colouring each decision set by its winner and applying thin
+Nash–Williams inside the reservoir (relative `OpenRamsey H`) gives one
+infinite `H' ⊆ H` and one uniform winner, via the two combination
+lemmas. What remains for `RamseyDichotomy` is: the per-move assembly's
+first half — enumerating a declaration block, applying the induction
+hypothesis at each decision point with shrinking reservoirs, and
+diagonalizing with the correct reservoir alignment (the thesis sketch's
+plain enumeration diagonal does not align the tail with the
+decision point's reservoir; see the design record in PROGRESS.md for
+the simultaneous reservoir/diagonal construction that does); the
+well-foundedness of the game tree that the induction recurses on
+(positions extend, so the measure must come from termination, as
+`totalPhi` does at the three-tree level); the pair-game-to-tree
+production function (the `outcome` / `Good` parameters above are its
+interface: `outcome q` is the colour of the pair the completed play
+`q` builds); the decision-set colouring `χ'` from `χ` (it needs the
+production function); the bridge from the `H`-indexed dichotomy to the
+assembly's `hDich` hypothesis (winning-on-`H` to `IsWinningArchitect`
+needs the mixed chain built with values in `H`, and `BuilderWinsOn` to
+`BuilderBranch` needs the §8 construction); and discharging the
+assembly's `hDich` together with the Builder branch (R-build).
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -142,13 +151,20 @@ Galvin–Prikry fusion for open sets. This file builds the front route:
 (`nashWilliamsOn_of_sections`: Nash–Williams for all sections implies
 Nash–Williams for the whole family), and the well-founded induction
 wrapping them into `nashWilliams_of_front`. The 15:xx round adds the
-equivalent open route (section `OpenRamsey`): `OpenRamsey` — the
-Galvin–Prikry theorem for Ellentuck-open sets, as a `def` — implies
-`NashWilliams` for every block (`nashWilliams_of_openRamsey`, via the
-open set `U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` and the extension
-lemma `exists_infinite_initSegOf_extension`). The remaining step for
-thin `NashWilliams` is therefore `OpenRamsey` itself (or, equivalently,
-front refinement), recorded in PROGRESS.md.
+equivalent open route (section `OpenRamsey`): `OpenRamsey K` — the
+Galvin–Prikry theorem for Ellentuck-open sets, relativized to an
+infinite reservoir `K`, as a `def` — implies `NashWilliamsOn` for every
+block (`nashWilliams_of_openRamsey`, via the open set
+`U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` and the extension lemma
+`exists_infinite_initSegOf_extension`). The relativization (2026-12-07
+23:xx round) is not cosmetic: the absolute form returns a homogeneous
+set that need not lie in the reservoir the game is played on, so it
+cannot feed the per-move assembly, whose local winners are statements
+about plays with values in the reservoir; the relative form is also
+the standard Galvin–Prikry theorem (the fusion proof works inside any
+infinite set). The remaining step for thin `NashWilliams` is therefore
+`OpenRamsey K` itself (or, equivalently, front refinement), recorded in
+PROGRESS.md.
 -/
 
 import Mathlib.Data.Finset.Basic
@@ -1006,13 +1022,17 @@ def EllentuckOpen (U : Set (Set ℕ)) : Prop :=
     ∀ Y : Set ℕ, Y.Infinite → IsInitSegOf s Y → Y ∈ U
 
 /-- The Galvin–Prikry open Ramsey theorem, as a `def` (not an axiom):
-every Ellentuck-open `U ⊆ [ℕ]^ω` has an infinite homogeneous set `H`,
-i.e. either `[H]^ω ⊆ U` or `[H]^ω ∩ U = ∅`. Its proof is the
-remaining hard core of thin Nash–Williams; the reduction below shows
-it implies `NashWilliams` for every block. -/
-def OpenRamsey : Prop :=
+every Ellentuck-open `U ⊆ [ℕ]^ω` has an infinite homogeneous set `H`
+inside any prescribed infinite reservoir `K`, i.e. either `[H]^ω ⊆ U`
+or `[H]^ω ∩ U = ∅`. The relativization to `K` is essential: the
+dichotomy's Ramsey step must return its homogeneous set inside the
+reservoir the game is played on (the absolute form is the case
+`K = Set.univ`). Its proof is the remaining hard core of thin
+Nash–Williams; the reduction below shows it implies `NashWilliamsOn`
+for every block. -/
+def OpenRamsey (K : Set ℕ) : Prop :=
   ∀ U : Set (Set ℕ), EllentuckOpen U →
-    ∃ H : Set ℕ, H.Infinite ∧
+    ∃ H : Set ℕ, H ⊆ K ∧ H.Infinite ∧
       ((∀ X : Set ℕ, X.Infinite → X ⊆ H → X ∈ U) ∨
        (∀ X : Set ℕ, X.Infinite → X ⊆ H → X ∉ U))
 
@@ -1066,7 +1086,8 @@ theorem initSegOf_total {s t : Finset ℕ} {X : Set ℕ}
     refine ⟨htsub, fun x hxs hxt y hy => ?_⟩
     exact ht.2 x (hs.1 hxs) hxt y hy
 
-/-- Open Ramsey implies Nash–Williams for every block: apply it to
+/-- Open Ramsey implies Nash–Williams for every block, inside any
+prescribed infinite reservoir: apply it to
 `U₀ = {X : ∃ s ∈ B, s ⊏ X ∧ χ s = 0}` (Ellentuck-open, with the same
 witness `s` for every `Y` above `s`). On the homogeneous side
 `[H]^ω ⊆ U₀`, a member `s ∈ B` below `H` extends to an `X ⊆ H` with
@@ -1075,15 +1096,16 @@ thinness (`initSegOf_total` + `Block`) forces `s = t`, so `χ s = 0`.
 On the disjoint side, the same extension shows `χ s ≠ 0` (else `X`
 would be in `U₀`), hence `χ s = 1`. -/
 theorem nashWilliams_of_openRamsey {B : Set (Finset ℕ)} (hB : Block B)
-    (hOR : OpenRamsey) {χ : Finset ℕ → Fin 2} : NashWilliams B χ := by
+    {K : Set ℕ} (hK : K.Infinite) (hOR : OpenRamsey K)
+    {χ : Finset ℕ → Fin 2} : NashWilliamsOn B χ K := by
   have hopen : EllentuckOpen {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} := by
     intro X hX _
     obtain ⟨s, hsB, hsX, hχ⟩ := hX
     exact ⟨s, hsX, fun Y _ hsY => ⟨s, hsB, hsY, hχ⟩⟩
-  obtain ⟨H, hHinf, hcase⟩ :=
+  obtain ⟨H, hHsub, hHinf, hcase⟩ :=
     hOR {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} hopen
   rcases hcase with hsub | hdisj
-  · refine ⟨H, hHinf, 0, fun s hsB hsH => ?_⟩
+  · refine ⟨H, hHsub, hHinf, 0, fun s hsB hsH => ?_⟩
     obtain ⟨X, hXinf, hXH, hsX⟩ := exists_infinite_initSegOf_extension hHinf hsH
     obtain ⟨t, htB, htX, hχt⟩ := hsub X hXinf hXH
     rcases initSegOf_total hsX htX with hseg | hseg
@@ -1093,7 +1115,7 @@ theorem nashWilliams_of_openRamsey {B : Set (Finset ℕ)} (hB : Block B)
     · have heq : t = s := hB t htB s hsB hseg
       rw [← heq]
       exact hχt
-  · refine ⟨H, hHinf, 1, fun s hsB hsH => ?_⟩
+  · refine ⟨H, hHsub, hHinf, 1, fun s hsB hsH => ?_⟩
     obtain ⟨X, hXinf, hXH, hsX⟩ := exists_infinite_initSegOf_extension hHinf hsH
     have hXU : X ∉ {X : Set ℕ | ∃ s ∈ B, IsInitSegOf s X ∧ χ s = 0} :=
       hdisj X hXinf hXH
@@ -1295,16 +1317,17 @@ theorem pairGameBlock (σ : ArchitectStrategy) (p : GamePlay) :
 
 /-- The dichotomy's Ramsey step, in interface form: applying thin
 Nash–Williams (via open Ramsey) to the decision block gives an infinite
-`H` on which any prescribed colouring `χ'` of decision sets is
-constant. The remaining input to the dichotomy is the colouring itself:
-`χ'` must be the colour of the pair eventually built from the decision
-point, which needs the pair-game-to-tree production function (not yet
-built); once it is, this theorem is the Ramsey step of the dichotomy. -/
+`H` inside any prescribed infinite reservoir `K` on which any prescribed
+colouring `χ'` of decision sets is constant. The remaining input to the
+dichotomy is the colouring itself: `χ'` must be the colour of the pair
+eventually built from the decision point, which needs the pair-game-to-tree
+production function (not yet built); once it is, this theorem is the
+Ramsey step of the dichotomy. -/
 theorem pairGame_dichotomy {σ : ArchitectStrategy} {p : GamePlay}
-    (hOR : OpenRamsey) (χ' : Finset ℕ → Fin 2) :
-    ∃ H : Set ℕ, H.Infinite ∧ ∃ c : Fin 2,
+    {K : Set ℕ} (hK : K.Infinite) (hOR : OpenRamsey K) (χ' : Finset ℕ → Fin 2) :
+    ∃ H : Set ℕ, H ⊆ K ∧ H.Infinite ∧ ∃ c : Fin 2,
       ∀ s ∈ DecisionSet σ p, (s : Set ℕ) ⊆ H → χ' s = c :=
-  nashWilliams_of_openRamsey (pairGameBlock σ p) hOR
+  nashWilliams_of_openRamsey (pairGameBlock σ p) hK hOR
 
 end PairGame
 
@@ -1755,13 +1778,13 @@ theorem decisionSet_eq_declBlock (σ : ArchitectStrategy) (p : GamePlay) :
 
 /-- The dichotomy's Ramsey step for declaration blocks: thin
 Nash–Williams (via open Ramsey) on a declaration block gives an
-infinite set on which any prescribed colouring of decision sets is
-constant. -/
-theorem declBlock_dichotomy (hOR : OpenRamsey) (P : Finset ℕ → Prop)
-    (χ' : Finset ℕ → Fin 2) :
-    ∃ H : Set ℕ, H.Infinite ∧ ∃ c : Fin 2,
+infinite set inside any prescribed infinite reservoir `K` on which any
+prescribed colouring of decision sets is constant. -/
+theorem declBlock_dichotomy {K : Set ℕ} (hK : K.Infinite) (hOR : OpenRamsey K)
+    (P : Finset ℕ → Prop) (χ' : Finset ℕ → Fin 2) :
+    ∃ H : Set ℕ, H ⊆ K ∧ H.Infinite ∧ ∃ c : Fin 2,
       ∀ s ∈ DeclBlock P, (s : Set ℕ) ⊆ H → χ' s = c :=
-  nashWilliams_of_openRamsey (declBlock_isBlock P) hOR
+  nashWilliams_of_openRamsey (declBlock_isBlock P) hK hOR
 
 /-! ### Suffix following and strategy combination
 
@@ -1891,5 +1914,188 @@ theorem combine_builder_winning
   exact hlocal s hs q hG hsq
 
 end PositionInduction
+
+section UniformWinner
+
+/-- The set of values written in a play: the union of the `Δ` labels of
+its rounds. A decision set `s` is exactly the values of the silent
+extension `extendSilent p s` beyond `p`, so a play's values determine
+which decision points it passes through. -/
+def GamePlay.vals (q : GamePlay) : Finset ℕ :=
+  q.foldr (fun r acc => r.Δ ∪ acc) ∅
+
+/-- The empty play writes no values. -/
+theorem GamePlay.vals_nil : GamePlay.vals ([] : GamePlay) = ∅ :=
+  rfl
+
+/-- The values of a cons are the head round's label plus the tail's values. -/
+theorem GamePlay.vals_cons (r : GameRound) (q : GamePlay) :
+    GamePlay.vals (r :: q) = r.Δ ∪ GamePlay.vals q :=
+  rfl
+
+/-- Values distribute over append. -/
+theorem GamePlay.vals_append (p q : GamePlay) :
+    GamePlay.vals (p ++ q) = GamePlay.vals p ∪ GamePlay.vals q := by
+  induction p with
+  | nil =>
+    show GamePlay.vals q = ∅ ∪ GamePlay.vals q
+    rw [Finset.empty_union]
+  | cons r p ih =>
+    simp only [List.cons_append, GamePlay.vals_cons, ih, Finset.union_assoc]
+
+/-- Membership in the values is membership in some round's label. -/
+theorem GamePlay.mem_vals {q : GamePlay} {x : ℕ} :
+    x ∈ GamePlay.vals q ↔ ∃ r ∈ q, x ∈ r.Δ := by
+  induction q with
+  | nil =>
+    show x ∈ (∅ : Finset ℕ) ↔ ∃ r ∈ ([] : GamePlay), x ∈ r.Δ
+    simp
+  | cons r q ih =>
+    rw [GamePlay.vals_cons, Finset.mem_union, ih]
+    constructor
+    · rintro (hx | ⟨r', hr', hx⟩)
+      · exact ⟨r, List.mem_cons.mpr (Or.inl rfl), hx⟩
+      · exact ⟨r', List.mem_cons.mpr (Or.inr hr'), hx⟩
+    · rintro ⟨r', hr', hx⟩
+      rcases List.mem_cons.mp hr' with rfl | hr'
+      · exact Or.inl hx
+      · exact Or.inr ⟨r', hr', hx⟩
+
+/-- Values grow along prefixes. -/
+theorem GamePlay.vals_mono_of_prefix {p q : GamePlay} (h : p <+: q) :
+    GamePlay.vals p ⊆ GamePlay.vals q := by
+  obtain ⟨u, hu⟩ := h
+  rw [← hu, GamePlay.vals_append]
+  exact Finset.subset_union_left
+
+/-- The decision set `s` is among the values of its silent extension:
+every `k ∈ s` is the label of the silent round `silentRound k`. -/
+theorem GamePlay.vals_extendSilent {p : GamePlay} {s : Finset ℕ} :
+    s ⊆ GamePlay.vals (extendSilent p s) := by
+  intro k hk
+  have hkmem : silentRound k ∈ (s.sort (· ≤ ·)).map silentRound :=
+    List.mem_map.mpr ⟨k, (Finset.mem_sort (· ≤ ·)).mpr hk, rfl⟩
+  have hΔ : k ∈ (silentRound k).Δ := by
+    rw [silentRound_Δ]
+    exact Finset.mem_singleton_self k
+  have hmem : k ∈ GamePlay.vals ((s.sort (· ≤ ·)).map silentRound) :=
+    GamePlay.mem_vals.mpr ⟨silentRound k, hkmem, hΔ⟩
+  have happ : GamePlay.vals (extendSilent p s) =
+      GamePlay.vals p ∪ GamePlay.vals ((s.sort (· ≤ ·)).map silentRound) :=
+    GamePlay.vals_append p _
+  rw [happ]
+  exact Finset.mem_union.mpr (Or.inr hmem)
+
+/-- Uniform winner from locally determined decision points (the
+colouring + Ramsey + combination part of the per-move assembly): if
+every decision point `s ∈ Y` above `p` is determined for the `Good`
+plays whose values lie in `H` — the Architect wins from
+`extendSilent p s` onward, or the Builder wins from there — then,
+colouring each decision set by its winner and applying thin
+Nash–Williams inside `H`, one infinite `H' ⊆ H` and one uniform winner
+emerge: either the Architect wins from `p` onward for the `Good` plays
+with values in `H'`, or the Builder wins from `p` for those plays. The
+factorization hypothesis (`hfactor`) is the "every good play passes
+through a decision point" input; the reservoir merging (diagonal) that
+produces a common `H` from per-point reservoirs is a separate step. -/
+theorem uniform_winner_of_local_winners
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {p : GamePlay} {Y : Set (Finset ℕ)} (hY : Block Y)
+    {H : Set ℕ} (hH : H.Infinite) (hOR : OpenRamsey H)
+    (hfactor : ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H → p <+: q →
+      ∃ s ∈ Y, extendSilent p s <+: q)
+    (hlocal : ∀ s ∈ Y,
+      (∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) ∨
+      (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → outcome q = 0)) :
+    ∃ H' : Set ℕ, H' ⊆ H ∧ H'.Infinite ∧
+      ((∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' →
+          p <+: q → GamePlay.FollowsFrom σ p q → outcome q = 1) ∨
+       (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' → p <+: q → outcome q = 0)) := by
+  classical
+  -- Colour each decision set by its winner: `1` if the Architect wins there.
+  let χ' : Finset ℕ → Fin 2 := fun s =>
+    if (∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) then 1 else 0
+  have hχ'def : ∀ s : Finset ℕ, χ' s =
+      (if (∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) then (1 : Fin 2) else 0) :=
+    fun s => rfl
+  -- The colour is `1` exactly when the Architect wins at the decision set.
+  have hχ1 : ∀ s : Finset ℕ,
+      (∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) → χ' s = 1 := by
+    intro s hA
+    rw [hχ'def s, if_pos hA]
+  have hχ0 : ∀ s : Finset ℕ,
+      ¬(∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+        extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+        outcome q = 1) → χ' s = 0 := by
+    intro s hA
+    rw [hχ'def s, if_neg hA]
+  -- Thin Nash–Williams inside `H` gives a uniform winner on an infinite `H' ⊆ H`.
+  obtain ⟨H', hH'H, hH'inf, c, hc⟩ :=
+    nashWilliams_of_openRamsey hY hH hOR (χ := χ')
+  refine ⟨H', hH'H, hH'inf, ?_⟩
+  -- A good play with values in `H'` passes through a decision point inside `H'`.
+  have hfactor' : ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆ H') → p <+: q →
+      ∃ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'}, extendSilent p s <+: q := by
+    intro q hG hpq
+    obtain ⟨s, hs, hsq⟩ := hfactor q hG.1 (Set.Subset.trans hG.2 hH'H) hpq
+    have hsH' : (s : Set ℕ) ⊆ H' := by
+      have hsub : (s : Set ℕ) ⊆ (GamePlay.vals (extendSilent p s) : Set ℕ) :=
+        Finset.coe_subset.mpr GamePlay.vals_extendSilent
+      have hsub2 : (GamePlay.vals (extendSilent p s) : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) :=
+        Finset.coe_subset.mpr (GamePlay.vals_mono_of_prefix hsq)
+      exact Set.Subset.trans (Set.Subset.trans hsub hsub2) hG.2
+    exact ⟨s, ⟨hs, hsH'⟩, hsq⟩
+  have hY' : Block {s ∈ Y | (s : Set ℕ) ⊆ H'} :=
+    hY.mono (fun s hs => hs.1)
+  by_cases hc1 : c = 1
+  · -- Uniform Architect winner: every decision point inside `H'` has the
+    -- Architect disjunct (its colour is `1`), so the local strategies combine.
+    left
+    have hlocal' : ∀ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'},
+        ∃ σ : ArchitectStrategy, ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆ H') →
+          extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+          outcome q = 1 := by
+      intro s hs
+      have hχ : χ' s = 1 := by rw [hc s hs.1 hs.2, hc1]
+      have hA : ∃ σ : ArchitectStrategy, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H →
+          extendSilent p s <+: q → GamePlay.FollowsFrom σ (extendSilent p s) q →
+          outcome q = 1 := by
+        by_contra hcon
+        have hχ0s := hχ0 s hcon
+        rw [hχ0s] at hχ
+        exact absurd hχ (by decide)
+      obtain ⟨σ, hσ⟩ := hA
+      exact ⟨σ, fun q hG hsq hfol =>
+        hσ q hG.1 (Set.Subset.trans hG.2 hH'H) hsq hfol⟩
+    obtain ⟨σ, hσ⟩ :=
+      combine_architect_winning (Good := fun q => Good q ∧ (GamePlay.vals q : Set ℕ) ⊆ H')
+        hY' hfactor' hlocal'
+    exact ⟨σ, fun q hG hqH' hpq hfol => hσ q ⟨hG, hqH'⟩ hpq hfol⟩
+  · -- Uniform Builder winner: the Architect disjunct at any decision point
+    -- inside `H'` would force its colour (hence `c`) to be `1`.
+    right
+    have hlocal' : ∀ s ∈ {s ∈ Y | (s : Set ℕ) ⊆ H'},
+        ∀ q, (Good q ∧ (GamePlay.vals q : Set ℕ) ⊆ H') →
+          extendSilent p s <+: q → outcome q = 0 := by
+      intro s hs q hG hsq
+      rcases hlocal s hs.1 with hA | hB
+      · have hχ : χ' s = 1 := hχ1 s hA
+        have hc1' : c = 1 := by rw [← hc s hs.1 hs.2, hχ]
+        exact absurd hc1' hc1
+      · exact hB q hG.1 (Set.Subset.trans hG.2 hH'H) hsq
+    intro q hG hqH' hpq
+    exact combine_builder_winning (Good := fun q => Good q ∧ (GamePlay.vals q : Set ℕ) ⊆ H')
+      hfactor' hlocal' q ⟨hG, hqH'⟩ hpq
+
+end UniformWinner
 
 end Erdos592

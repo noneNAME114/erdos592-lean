@@ -1577,3 +1577,25 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.GamePlay.followsFrom_transfer
 #print axioms Erdos592.combine_architect_winning
 #print axioms Erdos592.combine_builder_winning
+
+-- Axiom audit for (R-dich) step 6 (2026-12-07 23:xx): the per-move
+-- assembly's uniform-winner step — the values of a play
+-- (`GamePlay.vals`, with the decision set among the values of its
+-- silent extension) and `uniform_winner_of_local_winners` (colouring
+-- each decision set by its winner and applying thin Nash–Williams
+-- inside the reservoir, via the relative `OpenRamsey H`, gives one
+-- infinite `H' ⊆ H` and one uniform winner, through the two
+-- strategy-combination lemmas). The relativization of `OpenRamsey`
+-- to a reservoir (this round) is recorded in `Dichotomy.lean`'s
+-- header; the statements it changed (`nashWilliams_of_openRamsey`,
+-- `pairGame_dichotomy`, `declBlock_dichotomy`) keep their audit
+-- entries above. Expected: exactly [propext, Classical.choice,
+-- Quot.sound] or a subset.
+#print axioms Erdos592.GamePlay.vals
+#print axioms Erdos592.GamePlay.vals_nil
+#print axioms Erdos592.GamePlay.vals_cons
+#print axioms Erdos592.GamePlay.vals_append
+#print axioms Erdos592.GamePlay.mem_vals
+#print axioms Erdos592.GamePlay.vals_mono_of_prefix
+#print axioms Erdos592.GamePlay.vals_extendSilent
+#print axioms Erdos592.uniform_winner_of_local_winners

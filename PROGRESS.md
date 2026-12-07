@@ -1,5 +1,23 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-07 23:xx 轮，(R-dich) 逐走组装后半段已证：一致赢家引理＋`OpenRamsey` 相对化，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：
+  - **① `OpenRamsey` 相对化（陈述修正，非证明）**：`OpenRamsey` 由绝对形式改为相对形式 `OpenRamsey K`（齐性集 `H ⊆ K`，即标准 Galvin–Prikry：融合证明在任意无限集内做）；`nashWilliams_of_openRamsey` 相应返回 `NashWilliamsOn B χ K`，`pairGame_dichotomy`／`declBlock_dichotomy` 同步改为相对形式（取无限库 `K`，返 `H ⊆ K`）。**理由（非装饰）**：绝对形式返回的齐性集未必落在对局所在的库内，无法喂给逐走组装——局部赢家是关于“库内对局”的陈述，齐性集必须在库内；绝对形式推不出相对形式（`H' ∩ K` 未必无限）。硬核仍是 `OpenRamsey K` 本身（未证）。`NashWilliams`（绝对）不动，front 路线仍经它出绝对结论；`OpenRamsey` 的绝对情形即 `K = Set.univ`。文件头已同步更新。
+  - **② 新节 `UniformWinner`（`Erdos592/Dichotomy.lean`，`end PositionInduction` 之后），8 条新声明**：
+    - **对局值集**：`GamePlay.vals`（一局各轮 `Δ` 之并）＋`vals_nil`／`vals_cons`（皆 `rfl`）／`vals_append`／`mem_vals`／`vals_mono_of_prefix`（前缀值集单调）／`vals_extendSilent`（`s ⊆ (extendSilent p s).vals`：每元 `k` 是静默轮 `silentRound k` 的标签）。
+    - **一致赢家引理 `uniform_winner_of_local_winners`**（逐走组装的“染色＋Ramsey＋组合”部分）：每决策点 `s ∈ Y` 在库 `H` 上已确定（Architect 自 `extendSilent p s` 起赢，或 Builder 自该点赢，皆对 `Good` 且值在 `H` 内的对局）＋每 `Good` 对局过一决策点（`hfactor`），则赢家染色 `χ'`（`1` 当且仅当 Architect 在该点赢）经相对 thin NW 得无限 `H' ⊆ H` 与一致赢家 `c`，再经两条组合引理（`combine_architect_winning`／`combine_builder_winning`，`Good` 实例化为“`Good` 且值在 `H'` 内”）得：或 Architect 自 `p` 起赢（`H'` 内 `Good` 对局），或 Builder 自 `p` 赢。关键点：`hfactor` 给出的决策点必在 `H'` 内（其值在对局值内 ⊆ `H'`），故 `χ'` 的常值性可用；`Good` 的库参数化由 `combine` 引理的 `Good` 参量承接。
+  **本轮验证（VM 预检）**：`lake build` 全绿（1122 jobs，仅两处 linter 警告：`Dichotomy.lean:917` 既存 `haveI`、`1091` 新 `hK` 未引用——`nashWilliams_of_openRamsey` 的 `hK` 在证明中未被显式使用，因相对 `OpenRamsey K` 已内含齐性集在 `K` 内；保留 `hK` 作接口前置，警告可接受）；`lake env lean Audit.lean` 全绿：**1364 条声明、0 sorryAx**：1161 条恰为 [propext, Classical.choice, Quot.sound]、120 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含带 `'` 后缀名与跨行打印条目；与 22:xx 轮逐项一致：1356＋8，分项 ＋8 全三公理、其余不变；新 8 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_23xx_vm.txt`（124,827 B）。
+  **技术备注（本轮新坑，供后人参考）**：
+  - `GamePlay` 是 `List GameRound` 的 `abbrev`，故 dot 记号 `.vals` 在复合 `List` 项（`[]`、`r :: q`、`p ++ q`、`(s.sort …).map silentRound`）上失效——其类型头被算成 `List` 而非 `GamePlay`，报 `List.vals` 不存在；变量上的 dot 记号可用（如既存 `p.IsHBig`），但新代码一律用 `GamePlay.vals …` 显式应用。
+  - `dif_pos`／`dif_neg` 是 `dite`（依赖 `if`）的引理，普通 `ite` 须用 `if_pos`／`if_neg`——`rw [dif_pos …]` 会报“找不到 `dite` 模式”。（探针 `/tmp/probe_ite.lean` 已验：`rw [hdef, if_pos …]` 通过。）
+  - `List.mem_cons_self` 只有一显式参（元），表隐式——`List.mem_cons_self _ _` 报“Function expected”；改 `List.mem_cons.mpr (Or.inl rfl)`／`(Or.inr …)`。
+  - `Finset.mem_sort` 的关系参须显式给 `(· ≤ ·)`（沿用 20:xx 写法）。
+- **设计记录（对角线对齐问题，thesis sketch 的缺口——本轮已析出解法，未形式化）**：thesis dichotomy 证明称“逐点缩库得 `K ⊇ H₀ ⊇ H₁ ⊇ …`，取对角 `H = {h₀, h₁, …}`，则每 `P ⌢ Mₙ` 在 `H` 上确定”——此断言有真缺口：决策点 `s` 的赢家在库 `R_s` 上确定，但对局从 `s` 出发的后续值（在 `H` 内、递增、大于 `max s`）未必在 `R_s` 内。对角线的尾性质按**对角下标**索引（`h_m` 之后的尾 ⊆ `H_m`），逐点库按**枚举下标**索引（第 `j` 个决策集在 `R_{j+1}` 上确定），两者无对齐关系；按 `max` 枚举也救不了——`max ≤ m` 的有限集有 `2^{m+1}` 个，枚举下标远大于值下标。**解法（同时构造，按对角元素分治）**：同步递归建 `R_m` 与 `h_m`：取 `h_m ∈ R_m`（大于 `h_{m-1}`），再对所有 `max = h_m` 的决策集（有限个，皆为 `Icc 0 h_m` 的子集）逐个施 IH 缩库得 `R_{m+1} ⊆ R_m`。则 `max(u) = h_m` 的决策点 `u` 在 `R_{m+1}` 上确定（单调性：缩库后仍确定），且对角线在 `h_m` 之后的尾 `{h_k : k > m} ⊆ R_{m+1}`（`h_k ∈ R_k ⊆ R_{m+1}`）。故 `u` 在“对角线在 `max(u)` 之后的尾”上确定。抽象引理形式（待形式化）：`Det` 满足单调性（库缩小保持确定）＋可缩性（每决策点在任一无限子库内可确定）⇒ `∃ D ⊆ K` 无限，`∀ u ∈ Y` 非空，`Det u (D 在 max(u) 之后的尾)`。形式化要点：shrink 选择函数（`choose`）、按 `max` 分治的有限集（`Icc` 的幂集过滤）、`List.foldl` 逐个缩库＋单调性传递、`h`／`R` 的同步递归（状态对）。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：对角线对齐引理的形式化（上条设计记录）、位置归纳的良基度量（对局树良基性）、生产函数（对局→树）、`χ'` 从 `χ` 的定义、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：对角线对齐引理为下一攻方向；或先行生产函数（对局→树）的设计；(3) (C) 等裁定。
+- **PC 验证（待备用机复验推送）**：
+
 ## 当前状态（2026-12-07 22:xx 轮，(R-dich) 位置归纳组合层已证：声明块＋前缀工具＋后缀跟随＋两条策略组合引理，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 位置归纳的组合层——新节 `PositionInduction`（`Erdos592/Dichotomy.lean`，`end FiniteCover` 之后），20 条新声明：
