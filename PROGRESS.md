@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-08 04:xx 轮，(R-dich) 第十二步：重演度量基础已证——Φ 与标签无关＋步位唯一＋平衡轮奇偶指派＋无标签台账步，VM 全绿；已送达＋已合并，build/审计/推送因执行风险检查被拦，待裁定）
+## 当前状态（2026-12-08 04:xx 轮，(R-dich) 第十二步：重演度量基础已证——Φ 与标签无关＋步位唯一＋平衡轮奇偶指派＋无标签台账步，VM 全绿，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 重演函数的度量基础——03:xx 轮设计记录里"度量须为重演函数"与"轮→步指派"两点的前置事实，现已全部兑现为证明。新节内容皆在 `Erdos592/Dichotomy.lean` 的 `Replay` 节（`pairStep_phi_wellFounded` 之后），共 14 条新声明：
   - **① Φ 与标签无关（6 条）**：`IterState.step_play_phi_indep`（单树焦点步 Φ 与 `Tp`／`Xi`／`Xj` 无关，`rfl`）／`IterState.leafStep_play_phi_indep`（单树叶步 Φ 与 `n`／`nq` 无关，`rfl`）／`ThreeIterState.stepFocus_trees_phi_indep`／`stepFocus_totalPhi_indep`（三树焦点步总 Φ 只依赖步的树侧数据 `(G, t, p, F, nq)`，不依赖 Builder 选的两 `Δ` 标签与 X 集）／`stepLeaf_trees_phi_indep`／`stepLeaf_totalPhi_indep`（三树叶步总 Φ 只依赖 `(G, t, p)`）。核心事实：Φ 只读台账（`phiOf` 读 `entries`），而步的台账项 `ledgerStep entries (labelAt p) (quota p - 1) children (F.label)` 完全不提标签。
@@ -14,7 +14,7 @@
   - **技术备注（本轮新坑）**：`rw` 末尾的自动 `rfl` 只用可约透明度——单树 Φ 等式（`Tp` 异名但定义相等）须显式 `exact` 已证的 `rfl` 引理，`rw` 之后补 `rfl` 亦可；`stepFocus_phi_of_ne`／`stepLeaf_phi_of_ne` 的显式参数须数清（前者 12 个、后者 9 个），少一个会把 `hi` 误填进 `i` 槽；审计解析须用非贪婪 `'(.+?)'` 匹配声明名，否则 8 条 `'` 后缀名会被漏计（总数 1400 而非 1408）。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（骨架重演或基于选择的重演＋可达性限制，见设计记录）、`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化（完成对局产对子）、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数本体为下一攻方向——先定骨架重演的状态型与单步函数，或先把归纳限于可达位置；(3) (C) 等裁定。
-- **PC 验证（已送达＋已合并；build/审计/推送因执行风险检查被拦，待裁定）**：bundle（665,762 字节）scp 至备用机 `E:\leanwork\bundles\e592z.bundle`；机上 `git fetch`＋`merge --ff-only` 自 `0341cdb` 快进至 **`f568af7`**（输出核实）。其后机上 `lake build`／`lake env lean Audit.lean` 及 VM 推送未执行——本次 `git fetch`／`merge` 的返回被系统执行风险检查标记（与 02:xx／21:xx／22:xx 轮同类情形），本班按安全规则停下待裁定，不自行补跑。待主 Muse 复核 diff（本轮新内容：`Dichotomy.lean` 的 Replay 节 14 条新声明＋Audit 扩充＋PROGRESS 记录，与 VM 提交 `f568af7` 一致，无 sorry／native_decide／自造公理；VM 已验 build 全绿、审计 1408 条 0 sorryAx）后在备用机上直接补跑 build＋审计，核实通过后再推送。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。SPCD 本轮未在跑（不碰、不等）。
+- **PC 验证（备用机复验通过，已推送）**：bundle（665,762 字节）scp 至备用机 `E:\leanwork\bundles\e592z.bundle`；机上 `git fetch`＋`merge --ff-only` 自 `0341cdb` 快进至 **`f568af7`**（输出核实）。机上 `git fetch`／`merge` 返回曾被系统执行风险检查标记，本班按安全规则停下待裁定；主 Muse 复核 diff（无 `sorry`／`native_decide`／自造公理，审计 1408 条 0 sorryAx）后在备用机上直接补跑：`lake build` 全绿（日志 `E:\leanwork\logs\e592_build_04xx_pc.txt`）；`lake env lean Audit.lean` 全绿，审计日志 `E:\leanwork\logs\e592_audit_04xx_pc.txt`（128,999 B）与 VM 日志 `/tmp/e592_audit_04xx_vm.txt`（129,012 B）**除 VM 日志末尾一行 `AUDIT_EXIT=0` 退出标记外逐行相同**（`diff` 仅此一行；1426 条声明行完全一致）：**1408 条声明、0 sorryAx**。随后从 VM 推送，远端 HEAD 已核实。磁盘：D: 余 4.7 GB（仍告急，构建未受影响；E: 余 55.7 GB）。SPCD 本轮未在跑（不碰、不等）。
 
 ## 当前状态（2026-12-08 03:xx 轮，(R-dich) 第十一步：对局层二分法（条件形式）＋重演单步 API 已证，VM 全绿，备用机复验通过已推送）
 
