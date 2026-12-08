@@ -194,11 +194,19 @@ state; silent extensions keep the state; a step advances it by a
 is the step-round subsequence of the position) and the
 chain-extraction API (`playReachable_chain` /
 `playReachable_plays` / `playReachable_totalPhi_le`, plus the
-initial-state base case `playReachable_nil_initial`). What remains is
-the replay function itself (skeleton replay or choice-based replay on
-reachable plays, with the tree-selection rule still to be settled)
-and the switch-point logic (R-osc) for the general discipline — see
-the design record at the end of that section.
+initial-state base case `playReachable_nil_initial`). The
+tree-selection rule is now settled too (section `CanonicalReplay`,
+2026-12-08 09:xx round): canonical balanced-round stepping order
+(trees `0, 1, 2`), with the pair's lower/upper trees
+(`pairLowerTree` / `pairUpperTree`), the tree-pinned replay step
+(`PairStepOn`), and the replay-tree assignment (`replayTree k n` —
+lower tree on even round indices, upper on odd) proved from the
+canonical parity lemma (`canonicalBalancedRound_plays_pair` /
+`canonicalBalancedRound_replayTree`); the triple replay is shelved.
+What remains is the replay function itself (a canonical-state
+assignment for reachable positions, built on `replayTree`) and the
+switch-point logic (R-osc) for the general discipline — see the
+design record at the end of that section.
 
 Literature check (2026-12-07 14:xx round): the thesis's thin-only
 statement of Nash–Williams IS the classical theorem — Todorcevic
@@ -5377,5 +5385,345 @@ and what it does not yet buy:
 -/
 
 end RestrictedInduction
+
+section CanonicalReplay
+
+/-- The lower of the two trees through a pair play: pair `0` is played
+on trees `0, 1`; pair `1` on trees `0, 2`; pair `2` on trees `1, 2`
+(the `treeGamePair` convention). -/
+def pairLowerTree : Fin 3 → Fin 3 := ![0, 0, 1]
+
+/-- The upper of the two trees through a pair play. -/
+def pairUpperTree : Fin 3 → Fin 3 := ![1, 2, 2]
+
+/-- The pair's two trees are ordered. -/
+theorem pairLowerTree_lt_pairUpperTree (k : Fin 3) :
+    pairLowerTree k < pairUpperTree k := by
+  revert k
+  decide
+
+/-- The lower tree through a pair is one of its two trees. -/
+theorem pairLowerTree_mem (k : Fin 3) :
+    k = treeGamePair (pairLowerTree k) 0 ∨
+      k = treeGamePair (pairLowerTree k) 1 := by
+  revert k
+  decide
+
+/-- The upper tree through a pair is one of its two trees. -/
+theorem pairUpperTree_mem (k : Fin 3) :
+    k = treeGamePair (pairUpperTree k) 0 ∨
+      k = treeGamePair (pairUpperTree k) 1 := by
+  revert k
+  decide
+
+/-- The two trees through a pair are exactly its lower and upper trees. -/
+theorem pairTrees_eq_of_mem {k t : Fin 3}
+    (h : k = treeGamePair t 0 ∨ k = treeGamePair t 1) :
+    t = pairLowerTree k ∨ t = pairUpperTree k := by
+  revert k t h
+  decide
+
+/-- A replay step on pair `k` produced by a step on the named tree
+`t`: the tree-pinned form of `PairStep`. `PairStep` hides the tree
+existentially; the canonical replay needs it exposed, because the
+tree-selection rule says *which* tree produces each round. -/
+def PairStepOn (k t : Fin 3) (G G' : ThreeIterState) (r : GameRound) : Prop :=
+  (k = treeGamePair t 0 ∧
+    ∃ p F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+      IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+      G' = G.stepFocus t p F Tp nq Xi Xj hG hT ∧ r = Tp.roundI hT) ∨
+  (k = treeGamePair t 1 ∧
+    ∃ p F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+      IterState.Step (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+      G' = G.stepFocus t p F Tp nq Xi Xj hG hT ∧ r = Tp.roundJ hT) ∨
+  ((k = treeGamePair t 0 ∨ k = treeGamePair t 1) ∧
+    ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+      IterState.LeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+      G' = G.stepLeaf t p n nq hG hfresh ∧ r = leafRound n)
+
+/-- A tree-pinned replay step is a replay step. -/
+theorem pairStepOn_pairStep {k t : Fin 3} {G G' : ThreeIterState}
+    {r : GameRound} (h : PairStepOn k t G G' r) : PairStep k G G' r := by
+  rcases h with ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · exact Or.inl ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩
+  · exact Or.inr (Or.inl ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩)
+  · exact Or.inr (Or.inr ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩)
+
+/-- Every replay step is produced by a step on some tree through the pair. -/
+theorem pairStep_pairStepOn {k : Fin 3} {G G' : ThreeIterState}
+    {r : GameRound} (h : PairStep k G G' r) :
+    ∃ t, PairStepOn k t G G' r := by
+  rcases h with ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩ |
+    ⟨t, hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩
+  · exact ⟨t, Or.inl ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩⟩
+  · exact ⟨t, Or.inr (Or.inl ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩)⟩
+  · exact ⟨t, Or.inr (Or.inr ⟨hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩)⟩
+
+/-- A tree-indexed focus step is a tree-pinned replay step on each pair
+play it touches: the round it appends is the `PairStepOn` round for
+its own tree. -/
+theorem ThreeIterState.stepFocusTableAt_pairStepOn {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) {k : Fin 3}
+    (hk : k = treeGamePair t 0 ∨ k = treeGamePair t 1) :
+    ∃ r : GameRound, PairStepOn k t G G' r ∧ G'.plays k = G.plays k ++ [r] := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  rcases hk with hk | hk
+  · refine ⟨Tp.roundI hT, ?_, ?_⟩
+    · exact Or.inl ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩
+    · rw [ThreeIterState.stepFocus_plays, if_pos hk]
+  · have hne : k ≠ treeGamePair t 0 :=
+      fun h => treeGamePair_ne t (h.symm.trans hk)
+    refine ⟨Tp.roundJ hT, ?_, ?_⟩
+    · exact Or.inr (Or.inl ⟨hk, p, F, Tp, nq, Xi, Xj, hG, hT, hstep, rfl, rfl⟩)
+    · rw [ThreeIterState.stepFocus_plays, if_neg hne, if_pos hk]
+
+/-- A tree-indexed table step is a tree-pinned replay step on each pair
+play it touches, whether it is a focus step or a leaf step. -/
+theorem ThreeIterState.tableStepAt_pairStepOn {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) {k : Fin 3}
+    (hk : k = treeGamePair t 0 ∨ k = treeGamePair t 1) :
+    ∃ r : GameRound, PairStepOn k t G G' r ∧ G'.plays k = G.plays k ++ [r] := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_pairStepOn hfocus hk
+  · refine ⟨leafRound n, ?_, ?_⟩
+    · exact Or.inr (Or.inr ⟨hk, p, n, nq, hG, hfresh, hstep, rfl, rfl⟩)
+    · rcases hk with hk | hk
+      · rw [ThreeIterState.stepLeaf_plays, if_pos hk]
+      · have hne : k ≠ treeGamePair t 0 :=
+          fun h => treeGamePair_ne t (h.symm.trans hk)
+        rw [ThreeIterState.stepLeaf_plays, if_neg hne, if_pos hk]
+
+/-- One canonical balanced round: the three table steps in increasing
+tree order `0, 1, 2` — the first (on tree `0`) a table step that may
+be a leaf step, the other two focus steps. This is the tree-selection
+rule the replay function uses (see the design record below): the
+stepping order is fixed once and for all, so the pair-parity
+assignment is a function of the pair and the round index, not a
+choice. The first balanced round is already proved in this order
+(`balancedRound_of_boundRespecting_initial`); the (R-σ) oracle's job
+is to produce canonical rounds, not arbitrary ones. -/
+def ThreeIterState.CanonicalBalancedRound (T T' : SigmaGenTable)
+    (G G' : ThreeIterState) : Prop :=
+  ∃ (T₁ T₂ : SigmaGenTable) (G₁ G₂ : ThreeIterState),
+    ThreeIterState.TableStepAt T T₁ G G₁ 0 ∧
+    (T₂ = T₁ ∧ ThreeIterState.StepFocusTableAt T₁ G₁ G₂ 1) ∧
+    (T' = T₂ ∧ ThreeIterState.StepFocusTableAt T₂ G₂ G' 2)
+
+/-- A canonical balanced round is a balanced round. -/
+theorem ThreeIterState.canonicalBalancedRound_balancedRound {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.CanonicalBalancedRound T T' G G') :
+    ThreeIterState.BalancedRound T T' G G' := by
+  obtain ⟨T₁, T₂, G₁, G₂, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  -- The two `rfl` substitutions eliminate `T₁` then `T₂` (each
+  -- equation's right-hand variable), so the middle table is `T'`.
+  exact ⟨0, 1, 2, T', T', G₁, G₂, by decide, by decide, by decide,
+    hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩
+
+/-- The pair-parity assignment for a canonical balanced round: each
+pair play grows by exactly two rounds, the first from a step on the
+pair's lower tree and the second from a step on its upper tree, in
+the order the trees are stepped. The three disjuncts are the three
+cases for which two of the round's three steps touch the pair
+(first+second for pair `0`, first+third for pair `1`,
+second+third for pair `2`). -/
+theorem ThreeIterState.canonicalBalancedRound_plays_pair {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.CanonicalBalancedRound T T' G G') (k : Fin 3) :
+    ∃ (ra rb : GameRound) (Gm : ThreeIterState),
+      G'.plays k = G.plays k ++ [ra, rb] ∧
+      ((∃ Ga : ThreeIterState,
+          PairStepOn k (pairLowerTree k) G Ga ra ∧
+          PairStepOn k (pairUpperTree k) Ga Gm rb ∧
+          Gm.plays k = G'.plays k) ∨
+       (∃ Ga : ThreeIterState,
+          PairStepOn k (pairLowerTree k) G Ga ra ∧
+          PairStepOn k (pairUpperTree k) Gm G' rb ∧
+          Ga.plays k = Gm.plays k) ∨
+       (∃ Ga : ThreeIterState,
+          PairStepOn k (pairLowerTree k) Ga Gm ra ∧
+          PairStepOn k (pairUpperTree k) Gm G' rb ∧
+          G.plays k = Ga.plays k)) := by
+  obtain ⟨T₁, T₂, G₁, G₂, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  rcases fin_three_eq k with rfl | rfl | rfl
+  · -- Pair 0: steps on trees 0 and 1 touch; the step on tree 2 does not.
+    have h0a : (0 : Fin 3) = treeGamePair 0 0 := by decide
+    have h0b : (0 : Fin 3) = treeGamePair 1 0 := by decide
+    have h0c : (0 : Fin 3) ≠ treeGamePair 2 0 := by decide
+    have h0d : (0 : Fin 3) ≠ treeGamePair 2 1 := by decide
+    have hlow : pairLowerTree 0 = 0 := by decide
+    have hup : pairUpperTree 0 = 1 := by decide
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStepOn hstep₁ (Or.inl h0a)
+    obtain ⟨rb, hps₂, hpl₂⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStepOn hstep₂ (Or.inl h0b)
+    have hpl₃ : G'.plays 0 = G₂.plays 0 :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₃ h0c h0d
+    refine ⟨ra, rb, G₂, ?_, Or.inl ⟨G₁, ?_, ?_, hpl₃.symm⟩⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · rw [hlow]
+      exact hps₁
+    · rw [hup]
+      exact hps₂
+  · -- Pair 1: steps on trees 0 and 2 touch; the step on tree 1 does not.
+    have h1a : (1 : Fin 3) = treeGamePair 0 1 := by decide
+    have h1b : (1 : Fin 3) ≠ treeGamePair 1 0 := by decide
+    have h1c : (1 : Fin 3) ≠ treeGamePair 1 1 := by decide
+    have h1d : (1 : Fin 3) = treeGamePair 2 0 := by decide
+    have hlow : pairLowerTree 1 = 0 := by decide
+    have hup : pairUpperTree 1 = 2 := by decide
+    obtain ⟨ra, hps₁, hpl₁⟩ :=
+      ThreeIterState.tableStepAt_pairStepOn hstep₁ (Or.inr h1a)
+    have hpl₂ : G₂.plays 1 = G₁.plays 1 :=
+      ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₂ h1b h1c
+    obtain ⟨rb, hps₃, hpl₃⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStepOn hstep₃ (Or.inl h1d)
+    refine ⟨ra, rb, G₂, ?_, Or.inr (Or.inl ⟨G₁, ?_, ?_, hpl₂.symm⟩)⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · rw [hlow]
+      exact hps₁
+    · rw [hup]
+      exact hps₃
+  · -- Pair 2: steps on trees 1 and 2 touch; the step on tree 0 does not.
+    have h2a : (2 : Fin 3) ≠ treeGamePair 0 0 := by decide
+    have h2b : (2 : Fin 3) ≠ treeGamePair 0 1 := by decide
+    have h2c : (2 : Fin 3) = treeGamePair 1 1 := by decide
+    have h2d : (2 : Fin 3) = treeGamePair 2 1 := by decide
+    have hlow : pairLowerTree 2 = 1 := by decide
+    have hup : pairUpperTree 2 = 2 := by decide
+    have hpl₁ : G₁.plays 2 = G.plays 2 :=
+      ThreeIterState.tableStepAt_plays_of_notMem hstep₁ h2a h2b
+    obtain ⟨ra, hps₂, hpl₂⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStepOn hstep₂ (Or.inr h2c)
+    obtain ⟨rb, hps₃, hpl₃⟩ :=
+      ThreeIterState.stepFocusTableAt_pairStepOn hstep₃ (Or.inr h2d)
+    refine ⟨ra, rb, G₂, ?_, Or.inr (Or.inr ⟨G₁, ?_, ?_, hpl₁.symm⟩)⟩
+    · rw [hpl₃, hpl₂, hpl₁]
+      simp [List.append_assoc]
+    · rw [hlow]
+      exact hps₂
+    · rw [hup]
+      exact hps₃
+
+/-- The tree the canonical replay steps for the `n`-th step round of
+pair `k`: rounds alternate between the pair's two trees, lower first
+(round `0` from the lower tree, round `1` from the upper tree, and
+so on). This is the deterministic tree-selection rule the replay
+function uses: the tree is a function of the pair and the round
+index, never a choice. -/
+def replayTree (k : Fin 3) (n : ℕ) : Fin 3 :=
+  if n % 2 = 0 then pairLowerTree k else pairUpperTree k
+
+/-- At an even round index the replay steps the pair's lower tree. -/
+theorem replayTree_even {k : Fin 3} {n : ℕ} (h : n % 2 = 0) :
+    replayTree k n = pairLowerTree k := by
+  unfold replayTree
+  rw [if_pos h]
+
+/-- At an odd round index the replay steps the pair's upper tree. -/
+theorem replayTree_odd {k : Fin 3} {n : ℕ} (h : n % 2 = 1) :
+    replayTree k n = pairUpperTree k := by
+  unfold replayTree
+  rw [if_neg (by omega)]
+
+/-- The round after an even-indexed round comes from the upper tree. -/
+theorem replayTree_succ_of_even {k : Fin 3} {n : ℕ} (h : n % 2 = 0) :
+    replayTree k (n + 1) = pairUpperTree k := by
+  apply replayTree_odd
+  omega
+
+/-- In a canonical balanced round, the two new rounds of pair `k`
+are produced by the replay trees for the round indices they occupy:
+when the pair play has even length `n`, the first new round comes
+from `replayTree k n` (the lower tree) and the second from
+`replayTree k (n + 1)` (the upper tree). This is the form the replay
+function consumes: the tree for each round is read off the length. -/
+theorem canonicalBalancedRound_replayTree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState}
+    (h : ThreeIterState.CanonicalBalancedRound T T' G G') (k : Fin 3)
+    (heven : (G.plays k).length % 2 = 0) :
+    ∃ (ra rb : GameRound) (Gm : ThreeIterState),
+      G'.plays k = G.plays k ++ [ra, rb] ∧
+      ((∃ Ga : ThreeIterState,
+          PairStepOn k (replayTree k (G.plays k).length) G Ga ra ∧
+          PairStepOn k (replayTree k ((G.plays k).length + 1)) Ga Gm rb ∧
+          Gm.plays k = G'.plays k) ∨
+       (∃ Ga : ThreeIterState,
+          PairStepOn k (replayTree k (G.plays k).length) G Ga ra ∧
+          PairStepOn k (replayTree k ((G.plays k).length + 1)) Gm G' rb ∧
+          Ga.plays k = Gm.plays k) ∨
+       (∃ Ga : ThreeIterState,
+          PairStepOn k (replayTree k (G.plays k).length) Ga Gm ra ∧
+          PairStepOn k (replayTree k ((G.plays k).length + 1)) Gm G' rb ∧
+          G.plays k = Ga.plays k)) := by
+  obtain ⟨ra, rb, Gm, hplays, hdisj⟩ :=
+    ThreeIterState.canonicalBalancedRound_plays_pair h k
+  refine ⟨ra, rb, Gm, hplays, ?_⟩
+  have hlow : replayTree k (G.plays k).length = pairLowerTree k :=
+    replayTree_even heven
+  have hup : replayTree k ((G.plays k).length + 1) = pairUpperTree k :=
+    replayTree_succ_of_even heven
+  rw [hlow, hup]
+  exact hdisj
+
+/-! ### Design record: the tree-selection rule is settled — canonical
+balanced-round stepping order
+
+This round (2026-12-08 09:xx) settles the open design point from the
+05:xx / 06:xx records (canonical balanced-round stepping order vs
+triple replay) in favour of the **canonical balanced-round stepping
+order**: a balanced round steps the three trees in increasing order
+`0, 1, 2` (`CanonicalBalancedRound`), and the replay reads the tree
+for each round off the pair and the round index (`replayTree`).
+Reasons:
+
+* **It composes with the induction, which works pair by pair.** The
+  position induction consumes one pair's positions at a time; a
+  per-pair deterministic rule (`replayTree k n`, lower tree on even
+  indices, upper tree on odd) slots into it directly, while the
+  triple replay would need the replay to consume synchronized triples
+  of positions and a triple induction to match.
+* **The parity assignment is now a proved function, not a choice.**
+  `canonicalBalancedRound_plays_pair` pins the two new rounds of a
+  canonical round to the pair's lower then upper tree (proved by
+  casing on the pair and the three touching configurations, with the
+  tree exposed through `PairStepOn`), and
+  `canonicalBalancedRound_replayTree` reads them off the play length
+  (`replayTree k n` / `replayTree k (n + 1)` at even `n`). No
+  `Classical.choice` over trees is needed anywhere in the replay.
+* **No no-loss proof is owed.** The replay defines plays as produced
+  by canonical-order rounds; it never reorders an arbitrary balanced
+  round, so no commutation lemma is needed for the rule itself. The
+  first balanced round is already proved in canonical order
+  (`balancedRound_of_boundRespecting_initial`), and the (R-σ) oracle
+  is now stated as producing canonical rounds — the same obligation
+  it already carried, with the order pinned.
+* **Triple replay is shelved, not refuted.** If the (C) tree-family
+  decision changes the round discipline, the triple form may come
+  back; until then the canonical rule is the one the replay function
+  is built on.
+
+What this does NOT buy (honest scope): no replay function is built
+yet and no `hreal` is discharged — the canonical rule only says which
+tree produces each round once a canonical round exists. The remaining
+gap for `hreal` is unchanged: a canonical round must exist at each
+reachable state (the (R-σ) oracle, blocked for the scheduled triple
+and awaiting the (C) decision), the σ answer at the silently-extended
+game position must be the one the table step reads (the σ-interface
+question — see the RestrictedInduction design record), and the reply
+round's `gSucc`/`Δ` must be the table step's (the `Good`
+instantiation). The next step is the replay function itself — a
+canonical-state assignment for reachable positions, built on
+`replayTree` — once the (C) decision lands.
+-/
+
+end CanonicalReplay
 
 end Erdos592
