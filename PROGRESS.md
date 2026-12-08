@@ -1,5 +1,29 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 09:xx 轮，(R-dich) 第十七步：树的选取规则已定——规范平衡轮步序＋重演树指派已证，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 树的选取规则裁定与重演树指派——新节 `CanonicalReplay`（`Erdos592/Dichotomy.lean`，`end RestrictedInduction` 之后），共 19 条新声明：
+  - **设计裁定（本轮定）**：树的选取取**规范平衡轮步序**（树按 `0, 1, 2` 走），三重重演搁置。理由：归纳按对局逐个进行，逐对局确定性规则直接拼入；奇偶指派成为已证的函数而非选择；不需无损失重排证明（重演按规范轮定义，不重排任意轮）；首轮已是规范序，(R-σ) 预言的义务不变，只是把步序钉死。见文件末设计记录。
+  - **① `pairLowerTree` / `pairUpperTree`（`def`）**：对局的两棵树，下在先、上在后（对局 0：树 0、1；对局 1：树 0、2；对局 2：树 1、2）。
+  - **②–⑤ 树对基本事实**：`pairLowerTree_lt_pairUpperTree`（下 < 上）、`pairLowerTree_mem` / `pairUpperTree_mem`（皆为对局的两树之一）、`pairTrees_eq_of_mem`（触对局的树必为下、上之一）——皆 `decide`（`Fin 3` 有限判定）。
+  - **⑥ `PairStepOn`（`def`）**：树钉死的重演步——`PairStep` 的树钉死版（焦点步 `roundI`／`roundJ`、叶步 `leafRound` 三析取，树 `t` 为参数）。
+  - **⑦–⑧ 等价桥**：`pairStepOn_pairStep`（钉死步即重演步）、`pairStep_pairStepOn`（每重演步皆某树所产）。
+  - **⑨–⑩ 树钉死抽取**：`stepFocusTableAt_pairStepOn` / `tableStepAt_pairStepOn`——表步触对局即钉死该树的重演步（焦点／叶步同式，原 `*_pairStep` 证明的逐字改写）。
+  - **⑪ `CanonicalBalancedRound`（`def`）**：规范平衡轮——三表步按树 0、1、2 依次走（首步为 `TableStepAt`，可为叶步；后两步为 `StepFocusTableAt`）。
+  - **⑫ `canonicalBalancedRound_balancedRound`**：规范轮即平衡轮（`0 ≠ 1 ≠ 2` 由 `decide`）。
+  - **⑬ `canonicalBalancedRound_plays_pair`（主定理）**：规范轮的奇偶指派——对局的新两轮先由下树、后由上树所产（三析取：对局 0 取第 1、2 步，对局 1 取第 1、3 步，对局 2 取第 2、3 步；每步皆 `PairStepOn` 见证）。证明按 `fin_three_eq` 分对局，触与不触皆 `decide`，其余沿用 `balancedRound_plays_pair` 的拼法。
+  - **⑭ `replayTree`（`def`）**：重演树指派——`replayTree k n`：`n` 偶取下树、奇取上树。
+  - **⑮–⑰ 奇偶 API**：`replayTree_even` / `replayTree_odd` / `replayTree_succ_of_even`。
+  - **⑱ `canonicalBalancedRound_replayTree`**：规范轮的两新轮即 `replayTree k n` / `replayTree k (n+1)` 所产（`n` 为对局长，偶数假设下）。
+  - 附带：`Audit.lean` 补 19 条 `#print axioms`；文件头“尚余工作”段更新为已裁定。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；`Dichotomy.lean` 警告仅四处既存：`1003` 的 `haveI`、`1177` 的 `hK`、`2900` 的 `List.map_nil`、`4845` 的 `hi`——皆既存，本轮未动；新节无新警告）；`lake env lean Audit.lean` 全绿：**1477 条声明、0 sorryAx**：1250 条恰为 [propext, Classical.choice, Quot.sound]、136 条 [propext, Quot.sound]、55 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含 8 条带 `'` 后缀名逐条归位；与 08:xx 轮逐项一致：1458＋19，分项 ＋9 全三公理、＋2 [propext, Quot.sound]、＋8 [propext]、其余不变；新 19 条中 9 条恰为三条标准公理、2 条恰为 [propext, Quot.sound]、8 条恰为 [propext]）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_09xx_vm.txt`（135,457 B）。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `fin_cases` 在本项目未导入（`GameIter.lean:1609` 已言明）：`Fin 3` 分情况用 `fin_three_eq`＋`rcases ... with rfl | rfl | rfl`。
+  - `obtain ⟨rfl, ...⟩` 对等式 `T₂ = T₁` 的 `subst` 消的是**右端**变量（`T₁`），不是左端——在 `canonicalBalancedRound_balancedRound` 里两处 `rfl` 依次消掉 `T₁`、`T₂`，中表最后只剩外层 `T'`；`exact` 里须写 `T'` 而非 `T₁`。
+  - `decide` 只能证闭命题：带自由变量 `k : Fin 3` 的目标须先 `revert k` 成 `∀ k` 再 `decide`（`Fintype.decidableForallFintype` 供实例）；`![a, b, c]` 向量取值的核归约可过 `decide`／`rfl`。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（以 `replayTree` 为骨的规范态指派——须 (C) 落定后方可证 `hreal`；`hreal` 的其余缺口不变：σ 在静默扩张位置的取值与表步读取的一致、回复轮 `gSucc`／`Δ` 与表步的吻合须 `Good` 实例化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。(R-σ) `MatchedAt` 的兑现仍开放（须 σ 匹配表，见 07:xx 轮）。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：(C) 落定后建重演函数（规范态指派＋`hreal` 兑现），或先攻 (R-σ) `MatchedAt` 的兑现（σ 匹配表）；(3) (C) 等裁定。
+
 ## 当前状态（2026-12-08 08:xx 轮，(R-dich) 第十六步：受限位置归纳已证——Reach 守卫归纳＋对局层推论＋后继可达桥接引理，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 受限位置归纳——新节 `RestrictedInduction`（`Erdos592/Dichotomy.lean`，`end RoundToChain` 之后），共 3 条新声明：
