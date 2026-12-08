@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 08:xx 轮，(R-dich) 第十六步：受限位置归纳已证——Reach 守卫归纳＋对局层推论＋后继可达桥接引理，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-dich) 受限位置归纳——新节 `RestrictedInduction`（`Erdos592/Dichotomy.lean`，`end RoundToChain` 之后），共 3 条新声明：
+  - **① `determinedAt_of_position_induction_reach`**（主定理）：Reach 守卫的位置归纳——与 `determinedAt_of_position_induction` 同样的组装（移动步＋逐点判定），但归纳假设只在可达位置上消费、`hsucc` 只在可达后继上要求。`Reach` 为抽象谓词参数：`hReach_succ`（可达性对后继封闭）＋`hsucc`（`Reach p → Reach q → InductionSuccessor σ p q → lt q p`）。证明为原归纳的逐字改写：`key` 的归纳假设取 `lt` 在前、`Reach` 在后的次序（使 `hwf.induction p key` 直接合型），`hlocal_of_ih` 多一个 `hreach₀` 参数（每决策后继的可达性），两处调用点各由同一 `InductionSuccessor` 见证同时供 `hReach_succ` 与 `hsucc`。无限制版 `hsucc` 由此退役为假设：假后继无步可走、无 Φ 下降，不可证；受限版把不可能的假设换成重演函数可兑现的两个义务。
+  - **② `pair_dichotomy_of_position_induction_reach`**：受限归纳在空位置的对局层推论——与 `pair_dichotomy_of_position_induction` 同样的结论（库约束清理后），多一个 `Reach []` 假设（具体实例化时由 `playReachable_nil_initial` 供）。
+  - **③ `playReachable_of_inductionSuccessor`**：后继可达桥接引理——`p` 在对局 `k` 上于态 `G` 可达、后继的回复轮 `r` 可由 `G` 的一步 `PairStep` 产出（`hreal`：σ 在可达位置上规定的每回复轮皆可实现），则后继位置在该步终态可达（静默扩张不移态，回复步自 `G` 出发；再静默扩张到决策集 `t`）。这是具体实例化（`Reach p := ∃ k G, PlayReachable k G p`）的 `hReach_succ` 的条件形式：`hreal` 是重演函数须兑现的存在性内容。
+  - 附带：`Audit.lean` 补 3 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；Dichotomy.lean 警告仅四处既存：`1003` 的 `haveI`、`1177` 的 `hK`、`2900` 的 `List.map_nil`、`4845` 的 `hi`——皆既存，本轮未动；新节无新警告）；`lake env lean Audit.lean` 全绿：**1458 条声明、0 sorryAx**：1241 条恰为 [propext, Classical.choice, Quot.sound]（1232 单行＋9 跨行打印）、134 条 [propext, Quot.sound]、47 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含 10 条带 `'` 后缀名逐条归位；与 07:xx 轮逐项一致：1455＋3，分项 ＋3 全三公理、其余不变；新 3 条皆恰为三条标准公理）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_08xx_vm.txt`。
+- **设计记录（本轮新定，供后人参考）**：
+  - **受限归纳为何取抽象 `Reach`，而不直接实例化 `∃ k G, PlayReachable k G p`**：具体实例化的 `hReach_succ` 须 `hreal`（回复轮皆可实现），而 `hreal` 是重演函数的存在性内容，尚未证。抽象版把归纳逻辑一次证完，具体化只剩两个精确义务：(a) `hreal`（每回复轮可实现为 `PairStep`，须树的选取规则：规范平衡轮步序或三重重演）；(b) `hsucc` 的 Φ 下降（`lt` 取重演态 `totalPhi` 的 DM 序，`pairStep_totalPhi_decrease` 沿后继链＋`playReachable_totalPhi_le` 覆盖静默段）；(c) `Reach []` 即 `playReachable_nil_initial`（已有）。
+  - **为何 `key` 的归纳假设取 `lt` 在前、`Reach` 在后**：`hwf.induction p key` 要求 `key` 的类型直接合于归纳步形（`(∀ y, lt y x → C y) → C x`，`C x = Reach x → ∀ K, …`）。初版把 `Reach p` 放归纳假设之前，致使步参数须为显式 lambda，`ihx` 的 motive 未定而报错（`Function expected … ?m q`）；调换次序后 `key` 与原证明同构，一次通过。
+  - **`intro` 次序坑**：定理结论为 `∀ p K, Reach p → …`，`K` 在 `Reach p` 之前——`intro p hpR K hK` 会把 `K : Set ℕ` 误绑进 `hpR`。须 `intro p K hpR hK`。
+- **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（树的选取规则裁定＋`hreal` 的兑现，继而 `hReach_succ`／`hsucc` 的具体化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。**新开放项 (R-σ)**：`MatchedAt` 的兑现——由 BoundRespecting σ 与 σ 匹配表证树表数据与 σ 生成数据六字段一致（07:xx 轮只立接口，未证）。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数本体——先定树的选取规则（规范平衡轮步序 vs 三重重演），再证 `hreal`；(3) (R-σ) `MatchedAt` 的兑现；(4) (C) 等裁定。
+- **PC 验证（待补）**：
+
 ## 当前状态（2026-12-08 07:xx 轮，(R-dich) 第十五步：平衡轮到链的交换已证——步回拉＋σ 匹配接口＋平衡轮即重演链，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 平衡轮到链的交换——新节 `RoundToChain`（`Erdos592/Dichotomy.lean`，`end Reachability` 之后），1 个定义＋26 条定理，共 27 条新声明：
