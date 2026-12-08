@@ -1937,3 +1937,10 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_fund
 #print axioms Erdos592.bfsTripleInitial_unfinished
 #print axioms Erdos592.SigmaGenTable.genData_e3TripleTab
+#print axioms Erdos592.e3Groups_zero_length
+#print axioms Erdos592.e3TripleNode_children_length
+#print axioms Erdos592.e3Tree_zero_atPath_pair
+#print axioms Erdos592.BuildState.isDesignated_zero_zero_of_initial_two
+#print axioms Erdos592.e3_not_designated_one_after_first_create
+#print axioms Erdos592.stepFocusTableAt_of_e3Tree
+#print axioms Erdos592.bfsBalancedRound_one

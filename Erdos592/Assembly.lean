@@ -10023,4 +10023,532 @@ theorem SigmaGenTable.genData_e3TripleTab {T : SigmaGenTable}
 
 end E3Initial
 
+section E3FirstRound
+
+/- Brick 7 part 7 step 11 (2026-12-08 19:xx): the (C) E3 first focus
+step + first balanced round.
+
+Round 0 of the E3 family is the three `[0]` focus steps (phase A,
+`m = 0`), with child counts `2, 3, 4` -- the group-0 leaf-list counts.
+The `bfsFam_round_order` application order for round 0 is tree order
+`0, 1, 2` (ascending `C`), so the three steps face bounds `0, 1, 2`
+and room is the tight `B + 1 < C` at each step, exactly as in
+`cBalancedRound_one`. The step lemma is the mirror of
+`stepFocusTableAt_of_cTree`, with the E3 node/datum/table; the round
+theorem mirrors `cBalancedRound_one`, with one difference forced by
+the two top-level groups: tree `0`'s play entries after the round are
+`[(3, 1), (2, 2)]` (the `(3, 2)` obligation drops to `(3, 1)` -- one
+group remains -- plus the new `(2, 2)`), not `[(2, 2)]`.
+
+BLOCKER (recorded, not solved here): round 1 cannot continue in BFS
+order under the current step machinery. `IterState.Step` requires the
+stepped position to be the `PosLt`-designated one, and after round 0
+tree `0` is designated at `[0, 0]` (lex-first among the pending
+`{[1], [0, 0]}`), while the BFS walk's round-1 step is `[1]`. The
+theorem `e3_not_designated_one_after_first_create` states this
+precisely: `[1]` is not designated after the first `[0]` step. The
+E3 landing still needs its ruling on how the BFS order is threaded
+into the (C) step machinery (see PROGRESS.md).
+
+Downstream: the general focus-step lemma at arbitrary designated
+positions (rounds 1-10) and the round induction to `MixedChain`,
+once the designation question is ruled. -/
+
+/-- Group `0` of the E3 leaf lists has `k + 2` leaf-lists (the
+anti-diagonal phase-A values `[[2, 7], [3, 6], [4, 5]]`). -/
+theorem e3Groups_zero_length (k : ℕ) (hk : k < 3) :
+    ((e3Groups k)[0]'(e3Groups_zero_mem k hk)).length = k + 2 := by
+  have hfam : (0 : ℕ) < (bfsFamGroups k).length := by
+    have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl <;> decide
+  have hget := e3GroupsGo_getElem? k (e3F k) 0 (bfsFamGroups k) (m := 0) hfam
+  simp only [List.take_zero, List.map_nil, List.sum_nil, Nat.add_zero] at hget
+  have hget' : (e3Groups k)[0]? =
+      some (e3LeafListsGo k (e3F k) 0 ((bfsFamGroups k)[0]'hfam)) := hget
+  rw [List.getElem?_eq_getElem (e3Groups_zero_mem k hk)] at hget'
+  have heq := Option.some.inj hget'
+  rw [heq, e3LeafListsGo_length]
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> rfl
+
+/-- The designated node of tree `t` has `t + 2` children (its group-0
+leaf-list count). -/
+theorem e3TripleNode_children_length (t : Fin 3) :
+    (e3TripleNode t).children.length = t.val + 2 := by
+  show (levelTwo ((e3Groups t.val)[0]'(e3Groups_zero_mem t.val t.isLt))).children.length = t.val + 2
+  rw [children_length_levelTwo]
+  exact e3Groups_zero_length t.val t.isLt
+
+/-- The node at `[0, 0]` of tree `0` is its first level-one node,
+carrying the ten leaf values `34, 37, …, 61` (leaf values
+`3 * (11 + i) + 1`). -/
+theorem e3Tree_zero_atPath_pair :
+    (e3Tree 0).atPath [0, 0] =
+      some (levelOne [34, 37, 40, 43, 46, 49, 52, 55, 58, 61]) := by
+  have hm : (0 : ℕ) < (e3Groups 0).length := e3Groups_zero_mem 0 (by decide)
+  have hj : (0 : ℕ) < ((e3Groups 0)[0]'hm).length := by
+    have h : ((e3Groups 0)[0]'hm).length = 0 + 2 :=
+      e3Groups_zero_length 0 (by decide)
+    omega
+  have hL : ((e3Groups 0)[0]'hm)[0]'hj =
+      [34, 37, 40, 43, 46, 49, 52, 55, 58, 61] := by rfl
+  rw [e3Tree_atPath_pair 0 hm hj, hL]
+
+/-- With two top-level groups to create, the position `[0, 0]` is
+still designated after the first `[0]` step: the pending positions
+are `[1]` (root, one group left) and `[0, 0]` (first child of the
+new node), and `[0, 0]` is `PosLt`-first (`0 < 1` at the head).
+Mirror of `BuildState.isDesignated_zero_zero_of_initial`, with the
+root quota `2` instead of `1`. -/
+theorem BuildState.isDesignated_zero_zero_of_initial_two {B : BuildState}
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (B.create [] [0] 2).IsDesignated [0, 0] := by
+  have hcr : (B.create [] [0] 2).created = {[], [0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+  have hq0 : (B.create [] [0] 2).quota [] = 1 := by
+    have h := BuildState.create_quota_parent (B := B) (p := []) (q := [0]) (qq := 2)
+      (by simp)
+    rw [hq] at h
+    exact h
+  have hq1 : (B.create [] [0] 2).quota [0] = 2 := BuildState.create_quota_new
+  have hchild : B.ChildrenInitial := by
+    intro p k hmem j _
+    rw [hcreated, Finset.mem_singleton] at hmem
+    have hlen := congrArg List.length hmem
+    simp at hlen
+  have hnsR : (B.create [] [0] 2).nextSlot [] = 1 := by
+    have h := BuildState.nextSlot_create_parent B (p := []) (qq := 2) hchild
+    rw [hns] at h
+    exact h
+  have hns0 : (B.create [] [0] 2).nextSlot [0] = 0 := by
+    show Nat.find (exists_missing_slot (B.create [] [0] 2) [0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [BuildState.create_mem_created, hcreated, Finset.mem_singleton]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0], by rw [hcr]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self [0]), by rw [hq1]; decide, by rw [hns0]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    rw [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl
+    · exact Or.inr (by rw [hrq, hnsR]; exact List.Lex.rel (by decide))
+    · exact Or.inl (by rw [hrq, hns0]; rfl)
+
+/-- After the first `[0]` step on a two-group build state, `[1]` is
+not designated: the designated position is `[0, 0]` (unique), so no
+table step can be taken at `[1]` from the post-round-0 state. This
+is the precise obstruction to continuing the E3 round construction
+in BFS order under the current `PosLt` designation -- see the section
+header and PROGRESS.md. -/
+theorem e3_not_designated_one_after_first_create {B : BuildState}
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    ¬ (B.create [] [0] 2).IsDesignated [1] := by
+  intro h
+  have hdes := BuildState.isDesignated_zero_zero_of_initial_two hcreated hns hq
+  have heq := BuildState.designated_unique hdes h
+  simp at heq
+
+/-- A table focus step at an E3 tree's designated node, for any
+bound-respecting σ, from any invariant state whose tree `t` still
+sits at its E3 initial position with room: the σ-generated datum
+has bounds `0, 0` (bound-respecting against the E3 datum's `gSucc`
+flags), so the successor realisation applies; the realising step is
+then re-pointed at the tree's own table datum — legal and exact,
+since the two data agree on the bounds — and the two single-tree
+steps coincide, because `IterState.step` only reads a datum's label
+and focus position. The step's common maximum is the terminal index
+`t + 1` of the designated node. Mirror of
+`stepFocusTableAt_of_cTree`, with the E3 node/datum/table. -/
+theorem stepFocusTableAt_of_e3Tree
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = e3TripleTab)
+    (hσ : T.σ.BoundRespecting)
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[]})
+    (hns : (G.trees t).build.nextSlot [] = 0)
+    (hquota : 0 < (G.trees t).build.quota [])
+    (hdes : (G.trees t).build.IsDesignated [0])
+    (htab : (G.trees t).tab [0] = some (e3TripleDatum t))
+    (hat : (G.trees t).region.tree.atPath [0] = some (e3TripleNode t))
+    (hroom : (G.trees t).strong.bound + 1 < t.val + 2)
+    (hfundt : (G.trees t).fund = fund) :
+    ∃ (Tp : FocusStep) (hT : Tp.IsLegal G.bound) (Xi Xj : Finset ℕ),
+      Tp.label.commonMax = t.val + 1 ∧
+      ThreeIterState.StepFocusTableAt T G
+        (G.stepFocus t [] (sigmaGenData T.σ G t (e3TripleDatum t)) Tp
+          (e3TripleNode t) Xi Xj hG hT) t := by
+  have hF₂bA : (e3TripleDatum t).boundA = 0 := schedDatum_boundA _ _ _ _
+  have hF₂bB : (e3TripleDatum t).boundB = 0 := schedDatum_boundB _ _ _ _
+  have hF₂legal : (e3TripleDatum t).Legal := schedDatum_legal _ _ _ _
+  have hF₂pos : (e3TripleDatum t).pos.1 = e3TripleNode t :=
+    schedDatum_pos _ _ _ _
+  have hnqlab : (e3TripleNode t).label = 2 := label_levelTwo _
+  have hnq0 : (e3TripleNode t).label ≠ 0 := by
+    rw [hnqlab]
+    exact two_ne_zero
+  have hchild : (e3TripleNode t).children.length = t.val + 2 :=
+    e3TripleNode_children_length t
+  set F := sigmaGenData T.σ G t (e3TripleDatum t) with hFdef
+  have hgen : T.genData G t [t.val, 0] = some F := by
+    rw [hFdef]
+    exact SigmaGenTable.genData_e3TripleTab hTtab t
+  have hFlegal : F.Legal := by
+    rw [hFdef]
+    exact sigmaGenData_legal_of_forced_empty T.σ G t _ rfl rfl
+  have hFbA : F.boundA = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundA_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFbB : F.boundB = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundB_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFpos : F.pos.1 = e3TripleNode t := by
+    rw [hFdef, sigmaGenData_pos]
+    exact hF₂pos
+  have hFlab : F.label = (e3TripleDatum t).label :=
+    sigmaGenData_label _ _ _ _
+  have h21 : (e3TripleNode t).label = (1 : Ordinal.{0}) + 1 := by
+    rw [hnqlab]
+    norm_cast
+  have hmemW : MemW fund ((1 : Ordinal.{0}) + 1) (e3TripleNode t) := by
+    have h := memW_atPath (G.trees t).htree hat
+    rw [h21, hfundt] at h
+    exact h
+  have hroomF : (G.trees t).strong.bound + F.boundA + F.boundB + 1 <
+      (e3TripleNode t).children.length := by
+    rw [hFbA, hFbB, hchild]
+    omega
+  obtain ⟨Xi, Xj, Tp, hTpdata, hTpLegal, hTpExact, hTpMax, hTpDi, hTpDj⟩ :=
+    exists_succStep_realizing hmemW F hFlegal (G.trees t).strong.bound hroomF
+  have hT : Tp.IsLegal G.bound := by
+    rw [← ThreeIterState.bound_eq G t]
+    exact hTpLegal
+  set Tp₂ := { Tp with data := e3TripleDatum t } with hTp₂def
+  have hTp₂data : Tp₂.data = e3TripleDatum t := rfl
+  have hTp₂lab : Tp₂.label = Tp.label := rfl
+  have hcardA : F.cardA = (e3TripleDatum t).cardA := by
+    rw [← FocusData.boundA_add_one, ← FocusData.boundA_add_one, hFbA, hF₂bA]
+  have hcardB : F.cardB = (e3TripleDatum t).cardB := by
+    rw [← FocusData.boundB_add_one, ← FocusData.boundB_add_one, hFbB, hF₂bB]
+  have hF₂Fi : (e3TripleDatum t).Fi = ∅ := rfl
+  have hF₂Fj : (e3TripleDatum t).Fj = ∅ := rfl
+  have hTp₂legal : Tp₂.IsLegal (G.trees t).strong.bound := by
+    obtain ⟨hcI, hcJ, hmax, hfI, hfJ, hsep, hφi, hφim, hφj, hφjm⟩ := hTpLegal
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hTp₂lab, hTp₂data, hcI, hTpdata]
+      exact hcardA
+    · rw [hTp₂lab, hTp₂data, hcJ, hTpdata]
+      exact hcardB
+    · rw [hTp₂lab]
+      exact hmax
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+    · rw [hTp₂lab]
+      exact hsep
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fj] at hx
+      simp at hx
+  have hTp₂exact : Tp₂.Exact (G.trees t).strong.bound := by
+    obtain ⟨hφi, hφj, hfI, hfJ⟩ := hTpExact
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+  have hΔi : (↑Tp₂.label.Δi : Set ℕ) =
+      deltaLabel (G.trees t).fund Xi (e3TripleNode t) := by
+    rw [hTp₂lab, hTpDi]
+    exact (deltaLabel_of_label_succ h21).symm
+  have hΔj : (↑Tp₂.label.Δj : Set ℕ) =
+      deltaLabel (G.trees t).fund Xj (e3TripleNode t) := by
+    rw [hTp₂lab, hTpDj]
+    exact (deltaLabel_of_label_succ h21).symm
+  have hpos : Tp.data.pos.1 = Tp₂.data.pos.1 := by
+    rw [hTpdata, hTp₂data, hFpos, hF₂pos]
+  have hTplab : Tp.label = Tp₂.label := hTp₂lab.symm
+  have hstep_eq : (G.trees t).step [] F Tp (e3TripleNode t) Xi Xj =
+      (G.trees t).step [] (e3TripleDatum t) Tp₂ (e3TripleNode t) Xi Xj := by
+    simp only [IterState.step, StrongPlay.extend, hpos, hTplab, hFlab]
+  have hTpMax' : Tp.label.commonMax = t.val + 1 := by
+    rw [hTpMax, hchild]
+    omega
+  refine ⟨Tp, hT, Xi, Xj, hTpMax', ?_⟩
+  refine ⟨[], [t.val, 0], F, Tp, e3TripleNode t, Xi, Xj, hG, hT, hgen,
+    hTpdata, ?_, rfl⟩
+  refine ⟨[], e3TripleDatum t, Tp₂, e3TripleNode t, Xi, Xj,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hcreated]
+    exact Finset.mem_singleton_self []
+  · exact hquota
+  · rw [hns, List.nil_append]
+    exact hdes
+  · rw [hns, List.nil_append]
+    exact htab
+  · exact hF₂legal
+  · rw [hns, List.nil_append]
+    exact hat
+  · exact hnq0
+  · exact hF₂pos
+  · exact hTp₂data
+  · exact hTp₂legal
+  · exact hTp₂exact
+  · exact hΔi
+  · exact hΔj
+  · exact hstep_eq
+
+/-- The first balanced round at the E3 initial state, for any
+bound-respecting σ with the σ-matched table: three focus steps in
+increasing tree order `0, 1, 2` (the `bfsFam_round_order` application
+order for round 0, since the child counts `2, 3, 4` are ascending),
+so the shared bound grows `0 → 1 → 2 → 3` and room holds at each step
+(`bound + 1 < t + 2`). Tree `0` ends designated at `[0, 0]`, whose
+node is the first level-one node `[34, 37, …, 61]`; the state is
+unfinished (tree `0`'s entries are `[(3, 1), (2, 2)]`). Mirror of
+`cBalancedRound_one`, with the E3 node/datum/table. This is round 1
+of the E3 chain, verified directly. -/
+theorem bfsBalancedRound_one
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = e3TripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T' : SigmaGenTable) (G' : ThreeIterState),
+      ThreeIterState.BalancedRound T T' (bfsTripleInitial fund hfund) G' ∧
+      G'.bound = 3 ∧
+      (G'.trees 0).build.IsDesignated [0, 0] ∧
+      (G'.trees 0).region.tree.atPath [0, 0] =
+        some (levelOne [34, 37, 40, 43, 46, 49, 52, 55, 58, 61]) ∧
+      ¬ G'.Complete := by
+  have hG₀ : (bfsTripleInitial fund hfund).ThreeInv :=
+    bfsTripleInitial_threeInv hfund
+  have hb₀ : (bfsTripleInitial fund hfund).bound = 0 :=
+    bfsTripleInitial_trees_bound hfund 0
+  obtain ⟨Tp₀, hT₀, Xi₀, Xj₀, hmax₀, hstep₀⟩ :=
+    stepFocusTableAt_of_e3Tree hfund hTtab hσ hG₀ 0
+      (bfsTripleInitial_trees_created hfund 0)
+      (bfsTripleInitial_trees_nextSlot hfund 0)
+      (by have hq := bfsTripleInitial_trees_quota hfund 0; omega)
+      (BuildState.isDesignated_zero_of_initial
+        (bfsTripleInitial_trees_created hfund 0)
+        (bfsTripleInitial_trees_nextSlot hfund 0)
+        (by have hq := bfsTripleInitial_trees_quota hfund 0; omega))
+      (bfsTripleInitial_trees_tab_zero hfund 0)
+      (bfsTripleInitial_trees_atPath_zero hfund 0)
+      (by rw [bfsTripleInitial_trees_bound hfund 0]; decide)
+      (bfsTripleInitial_trees_fund hfund 0)
+  set G₁ := (bfsTripleInitial fund hfund).stepFocus 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ with hG₁def
+  have hG₁ : G₁.ThreeInv := ThreeIterState.stepFocusTableAt_threeInv hstep₀
+  have hb₁ : G₁.bound = 1 := by
+    have h := ThreeIterState.stepFocus_bound (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀
+    rw [hb₀, hmax₀] at h
+    exact h
+  have hb1 : (G₁.trees 1).build = ((bfsTripleInitial fund hfund).trees 1).build := by
+    rw [hG₁def]
+    exact ThreeIterState.stepFocus_build_of_ne (by decide : (1 : Fin 3) ≠ 0)
+  have ht1 : (G₁.trees 1).tab = ((bfsTripleInitial fund hfund).trees 1).tab := by
+    rw [hG₁def]
+    exact ThreeIterState.stepFocus_tab_of_ne (by decide : (1 : Fin 3) ≠ 0)
+  have hcreated₁ : (G₁.trees 1).build.created = {[]} := by
+    rw [hb1]
+    exact bfsTripleInitial_trees_created hfund 1
+  have hns₁ : (G₁.trees 1).build.nextSlot [] = 0 := by
+    rw [hb1]
+    exact bfsTripleInitial_trees_nextSlot hfund 1
+  have hquota₁ : 0 < (G₁.trees 1).build.quota [] := by
+    rw [hb1]
+    have hq := bfsTripleInitial_trees_quota hfund 1
+    omega
+  have hdes₁ : (G₁.trees 1).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial hcreated₁ hns₁ hquota₁
+  have htab₁ : (G₁.trees 1).tab [0] = some (e3TripleDatum 1) := by
+    rw [ht1]
+    exact bfsTripleInitial_trees_tab_zero hfund 1
+  have hat₁ : (G₁.trees 1).region.tree.atPath [0] = some (e3TripleNode 1) := by
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 1]
+    exact bfsTripleInitial_trees_atPath_zero hfund 1
+  have hroom₁ : (G₁.trees 1).strong.bound + 1 < (1 : Fin 3).val + 2 := by
+    have hbb : (G₁.trees 1).strong.bound = G₁.bound := ThreeIterState.bound_eq G₁ 1
+    rw [hbb, hb₁]
+    decide
+  have hf1 : (G₁.trees 1).fund = fund := by
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_fund (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 1]
+    exact bfsTripleInitial_trees_fund hfund 1
+  obtain ⟨Tp₁, hT₁, Xi₁, Xj₁, hmax₁, hstep₁⟩ :=
+    stepFocusTableAt_of_e3Tree hfund hTtab hσ hG₁ 1
+      hcreated₁ hns₁ hquota₁ hdes₁ htab₁ hat₁ hroom₁ hf1
+  set G₂ := G₁.stepFocus 1 []
+      (sigmaGenData T.σ G₁ 1 (e3TripleDatum 1)) Tp₁
+      (e3TripleNode 1) Xi₁ Xj₁ hG₁ hT₁ with hG₂def
+  have hG₂ : G₂.ThreeInv := ThreeIterState.stepFocusTableAt_threeInv hstep₁
+  have hb₂ : G₂.bound = 2 := by
+    have h := ThreeIterState.stepFocus_bound G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (e3TripleDatum 1)) Tp₁
+      (e3TripleNode 1) Xi₁ Xj₁ hG₁ hT₁
+    rw [hb₁, hmax₁] at h
+    exact h
+  have hb2 : (G₂.trees 2).build = (G₁.trees 2).build := by
+    rw [hG₂def]
+    exact ThreeIterState.stepFocus_build_of_ne (by decide : (2 : Fin 3) ≠ 1)
+  have ht2 : (G₂.trees 2).tab = (G₁.trees 2).tab := by
+    rw [hG₂def]
+    exact ThreeIterState.stepFocus_tab_of_ne (by decide : (2 : Fin 3) ≠ 1)
+  have hcreated₂ : (G₂.trees 2).build.created = {[]} := by
+    rw [hb2, hG₁def]
+    exact bfsTripleInitial_trees_created hfund 2
+  have hns₂ : (G₂.trees 2).build.nextSlot [] = 0 := by
+    rw [hb2, hG₁def]
+    exact bfsTripleInitial_trees_nextSlot hfund 2
+  have hquota₂ : 0 < (G₂.trees 2).build.quota [] := by
+    rw [hb2, hG₁def]
+    show (0 : ℕ) < ((bfsTripleInitial fund hfund).trees 2).build.quota []
+    have hq := bfsTripleInitial_trees_quota hfund 2
+    omega
+  have hdes₂ : (G₂.trees 2).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial hcreated₂ hns₂ hquota₂
+  have htab₂ : (G₂.trees 2).tab [0] = some (e3TripleDatum 2) := by
+    rw [ht2, hG₁def]
+    exact bfsTripleInitial_trees_tab_zero hfund 2
+  have hat₂ : (G₂.trees 2).region.tree.atPath [0] = some (e3TripleNode 2) := by
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_region_tree G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (e3TripleDatum 1)) Tp₁
+      (e3TripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 2]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 2]
+    exact bfsTripleInitial_trees_atPath_zero hfund 2
+  have hroom₂ : (G₂.trees 2).strong.bound + 1 < (2 : Fin 3).val + 2 := by
+    have hbb : (G₂.trees 2).strong.bound = G₂.bound := ThreeIterState.bound_eq G₂ 2
+    rw [hbb, hb₂]
+    decide
+  have hf2 : (G₂.trees 2).fund = fund := by
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_fund G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (e3TripleDatum 1)) Tp₁
+      (e3TripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 2]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_fund (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 2]
+    exact bfsTripleInitial_trees_fund hfund 2
+  obtain ⟨Tp₂, hT₂, Xi₂, Xj₂, hmax₂, hstep₂⟩ :=
+    stepFocusTableAt_of_e3Tree hfund hTtab hσ hG₂ 2
+      hcreated₂ hns₂ hquota₂ hdes₂ htab₂ hat₂ hroom₂ hf2
+  set G₃ := G₂.stepFocus 2 []
+      (sigmaGenData T.σ G₂ 2 (e3TripleDatum 2)) Tp₂
+      (e3TripleNode 2) Xi₂ Xj₂ hG₂ hT₂ with hG₃def
+  have hb₃ : G₃.bound = 3 := by
+    have h := ThreeIterState.stepFocus_bound G₂ 2 []
+        (sigmaGenData T.σ G₂ 2 (e3TripleDatum 2)) Tp₂
+        (e3TripleNode 2) Xi₂ Xj₂ hG₂ hT₂
+    rw [hb₂, hmax₂] at h
+    exact h
+  have hchild0 : (e3TripleNode 0).children.length = 2 := by
+    simpa using e3TripleNode_children_length (0 : Fin 3)
+  have hbuild₃ : (G₃.trees 0).build =
+      ((bfsTripleInitial fund hfund).trees 0).build.create [] [0] 2 := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_build_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_build_of_eq, IterState.step_build,
+      bfsTripleInitial_trees_nextSlot hfund 0, List.nil_append, hchild0]
+  have hdes₃ : (G₃.trees 0).build.IsDesignated [0, 0] := by
+    rw [hbuild₃]
+    exact BuildState.isDesignated_zero_zero_of_initial_two
+      (bfsTripleInitial_trees_created hfund 0)
+      (bfsTripleInitial_trees_nextSlot hfund 0)
+      (bfsTripleInitial_trees_quota hfund 0)
+  have hat₃ : (G₃.trees 0).region.tree.atPath [0, 0] =
+      some (levelOne [34, 37, 40, 43, 46, 49, 52, 55, 58, 61]) := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_region_tree G₂ 2 []
+      (sigmaGenData T.σ G₂ 2 (e3TripleDatum 2)) Tp₂
+      (e3TripleNode 2) Xi₂ Xj₂ hG₂ hT₂ 0]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_region_tree G₁ 1 []
+      (sigmaGenData T.σ G₁ 1 (e3TripleDatum 1)) Tp₁
+      (e3TripleNode 1) Xi₁ Xj₁ hG₁ hT₁ 0]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_region_tree (bfsTripleInitial fund hfund) 0 []
+      (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0 (e3TripleDatum 0)) Tp₀
+      (e3TripleNode 0) Xi₀ Xj₀ hG₀ hT₀ 0]
+    exact e3Tree_zero_atPath_pair
+  have hent0 : ((bfsTripleInitial fund hfund).trees 0).play.entries = [(3, 2)] := rfl
+  have hlab0 : ((bfsTripleInitial fund hfund).trees 0).region.labelAt [] = 3 := by
+    rw [Region.labelAt_of_atPath (WTree.atPath_nil _)]
+    exact label_levelThree _
+  have hFlab0 : (sigmaGenData T.σ (bfsTripleInitial fund hfund) 0
+      (e3TripleDatum 0)).label = 2 := by
+    rw [sigmaGenData_label]
+    rfl
+  have hentries₃ : (G₃.trees 0).play.entries = [(3, 1), (2, 2)] := by
+    rw [hG₃def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    rw [hG₂def]
+    rw [ThreeIterState.stepFocus_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    rw [hG₁def]
+    rw [ThreeIterState.stepFocus_play_entries_of_eq]
+    show ledgerStep ((bfsTripleInitial fund hfund).trees 0).play.entries
+        (((bfsTripleInitial fund hfund).trees 0).region.labelAt [])
+        (((bfsTripleInitial fund hfund).trees 0).build.quota [] - 1)
+        (e3TripleNode 0).children.length
+        ((sigmaGenData T.σ (bfsTripleInitial fund hfund) 0
+          (e3TripleDatum 0)).label : Ordinal) = [(3, 1), (2, 2)]
+    rw [hent0, hlab0, bfsTripleInitial_trees_quota hfund 0, hchild0, hFlab0]
+    simp [ledgerStep]
+  have hunf₃ : ¬ G₃.Complete := by
+    intro hcomp
+    have hunf : (G₃.trees 0).play.Unfinished :=
+      ⟨(2, 2), by rw [hentries₃]; simp, by decide⟩
+    exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+  exact ⟨T, G₃,
+    ⟨0, 1, 2, T, T, G₁, G₂, by decide, by decide, by decide,
+      Or.inl ⟨rfl, hstep₀⟩, ⟨rfl, hstep₁⟩, ⟨rfl, hstep₂⟩⟩,
+    hb₃, hdes₃, hat₃, hunf₃⟩
+
+end E3FirstRound
+
 end Erdos592
