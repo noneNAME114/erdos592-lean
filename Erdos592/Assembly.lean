@@ -11335,6 +11335,152 @@ theorem BuildState.isBfsDesignated_zero_zero_of_two_creates {B : BuildState}
       rw [hrq, hns1]
       exact Or.inr ⟨rfl, List.Lex.rel (by decide)⟩
 
+/-- After three creates — `[0]` (round 1), `[1]` (round 2), `[0, 0]`
+(round 3) — the next BFS-designated position is `[0, 1]`: the pending
+positions are `[0, 1]` (parent `[0]`, quota `C₀ - 1 > 0`), `[1, 0]`
+(parent `[1]`) and `[0, 0, 0]` (parent `[0, 0]`, length `3`); `[0, 1]`
+is shortest and lex-first among the length-`2` ones. -/
+theorem BuildState.isBfsDesignated_zero_one_of_three_creates {B : BuildState}
+    (C₀ C₁ C₂ : ℕ) (hC₀ : 1 < C₀)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).IsBfsDesignated
+      [0, 1] := by
+  have hcr : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).created = {[], [0], [1], [0, 0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr rfl))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr rfl))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h3, h2, h1]
+  have hq0 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).quota [0] = C₀ - 1 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    rw [h3, h2, h1]
+  have hchild : B.ChildrenInitial := by
+    intro p k hmem j _
+    rw [hcreated, Finset.mem_singleton] at hmem
+    have hlen := congrArg List.length hmem
+    simp at hlen
+  have hchild1 : (B.create [] [0] C₀).ChildrenInitial := by
+    have h := BuildState.create_childrenInitial B (p := []) (qq := C₀) hchild
+    rw [hns] at h
+    exact h
+  have hnsR1 : (B.create [] [0] C₀).nextSlot [] = 1 := by
+    have h1 := BuildState.nextSlot_create_parent B (p := []) (qq := C₀) hchild
+    rw [hns] at h1
+    simp only [List.nil_append] at h1
+    exact h1
+  have hchild2 : ((B.create [] [0] C₀).create [] [1] C₁).ChildrenInitial := by
+    have h := BuildState.create_childrenInitial (B.create [] [0] C₀)
+      (p := []) (qq := C₁) hchild1
+    rw [hnsR1] at h
+    exact h
+  have hnsR : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot
+      (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂) []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm01 : m = 0 ∨ m = 1 := by omega
+      rcases hm01 with rfl | rfl <;> simp [hcr]
+  have hns0 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).nextSlot [0] = 1 := by
+    have h1 := BuildState.nextSlot_create_parent
+      ((B.create [] [0] C₀).create [] [1] C₁) (p := [0]) (qq := C₂) hchild2
+    have hns0' : ((B.create [] [0] C₀).create [] [1] C₁).nextSlot [0] = 0 := by
+      show Nat.find (exists_missing_slot
+        ((B.create [] [0] C₀).create [] [1] C₁) [0]) = 0
+      rw [Nat.find_eq_iff]
+      constructor
+      · have hcr2 : ((B.create [] [0] C₀).create [] [1] C₁).created =
+          {[], [0], [1]} := by
+          ext x
+          simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+            Finset.mem_singleton]
+          constructor
+          · rintro (rfl | rfl | rfl)
+            · exact Or.inr (Or.inr rfl)
+            · exact Or.inr (Or.inl rfl)
+            · exact Or.inl rfl
+          · rintro (rfl | rfl | rfl)
+            · exact Or.inr (Or.inr rfl)
+            · exact Or.inr (Or.inl rfl)
+            · exact Or.inl rfl
+        rw [hcr2]
+        decide
+      · intro m hm
+        omega
+    rw [hns0'] at h1
+    exact h1
+  have hns1 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).nextSlot [1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂) [1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns00 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).nextSlot [0, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂) [0, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0], by rw [hcr]; simp, by rw [hq0]; omega, by rw [hns0]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns0]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns1]
+      exact Or.inr ⟨rfl, List.Lex.rel (by decide)⟩
+    · refine Or.inr ?_
+      rw [hrq, hns00]
+      exact Or.inl (by decide)
+
 /-- Every tree of the E3 initial state is BFS-designated at `[0]`. -/
 theorem bfsTripleInitial_bfsDesignated_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
     (hfund : IsFundSeq fund) (t : Fin 3) :
@@ -13237,5 +13383,169 @@ theorem bfsBalancedRound_three
     exact absurd hlab2 two_ne_zero.symm
 
 end E3ThirdRound
+
+section E3FourthRound
+
+/-! The `[0, 1]` focus-step lemma; the `[0, 1]` API it uses lives in
+`E3ZeroOneApi` above (needed earlier, by the round-3 extension). -/
+
+/-- The focus step at `[0, 1]` after round 3: the mirror of
+`bfsStepFocusTableAt_of_e3Tree_zero_zero` for the second leaf list of
+group `0`, under BFS designation. The state `G` is the post-round-3
+state (created `{[], [0], [1], [0, 0]}`, next slot `1` at `[0]`,
+quota positive at `[0]`); room is
+`bound + 1 < (e3TripleNodeZeroOne t).children.length` (`11, 12, 13`
+on trees `0, 1, 2`), which holds at each tree's turn in round 4 when
+the steps are applied in `bfsFam_round_order` order (tree 0, then 1,
+then 2, with bounds 9, 10, 11 against `C = 11, 12, 13`). -/
+theorem bfsStepFocusTableAt_of_e3Tree_zero_one
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = e3TripleTab)
+    (hσ : T.σ.BoundRespecting)
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0]})
+    (hns : (G.trees t).build.nextSlot [0] = 1)
+    (hquota : 0 < (G.trees t).build.quota [0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 1])
+    (htab : (G.trees t).tab [0, 1] = some (e3TripleDatumZeroOne t))
+    (hat : (G.trees t).region.tree.atPath [0, 1] = some (e3TripleNodeZeroOne t))
+    (hroom : (G.trees t).strong.bound + 1 < (e3TripleNodeZeroOne t).children.length)
+    (hfundt : (G.trees t).fund = fund) :
+    ∃ (Tp : FocusStep) (hT : Tp.IsLegal G.bound) (Xi Xj : Finset ℕ),
+      Tp.label.commonMax = (e3TripleNodeZeroOne t).children.length - 1 ∧
+      ThreeIterState.BfsStepFocusTableAt T G
+        (G.stepFocus t [0] (sigmaGenData T.σ G t (e3TripleDatumZeroOne t)) Tp
+          (e3TripleNodeZeroOne t) Xi Xj hG hT) t := by
+  have hF₂bA : (e3TripleDatumZeroOne t).boundA = 0 := schedDatum_boundA _ _ _ _
+  have hF₂bB : (e3TripleDatumZeroOne t).boundB = 0 := schedDatum_boundB _ _ _ _
+  have hF₂legal : (e3TripleDatumZeroOne t).Legal := schedDatum_legal _ _ _ _
+  have hF₂pos : (e3TripleDatumZeroOne t).pos.1 = e3TripleNodeZeroOne t :=
+    schedDatum_pos _ _ _ _
+  have hnqlab : (e3TripleNodeZeroOne t).label = 1 := label_levelOne _
+  have hnq0 : (e3TripleNodeZeroOne t).label ≠ 0 := by
+    rw [hnqlab]
+    exact one_ne_zero
+  set F := sigmaGenData T.σ G t (e3TripleDatumZeroOne t) with hFdef
+  have hgen : T.genData G t [t.val, 0, 1] = some F := by
+    rw [hFdef]
+    exact SigmaGenTable.genData_e3TripleTab_zero_one hTtab t
+  have hFlegal : F.Legal := by
+    rw [hFdef]
+    exact sigmaGenData_legal_of_forced_empty T.σ G t _ rfl rfl
+  have hFbA : F.boundA = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundA_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFbB : F.boundB = 0 := by
+    rw [hFdef]
+    exact sigmaGenData_boundB_eq_zero_of_boundRespecting hσ G t _ rfl
+  have hFpos : F.pos.1 = e3TripleNodeZeroOne t := by
+    rw [hFdef, sigmaGenData_pos]
+    exact hF₂pos
+  have hFlab : F.label = (e3TripleDatumZeroOne t).label :=
+    sigmaGenData_label _ _ _ _
+  have h10 : (e3TripleNodeZeroOne t).label = (0 : Ordinal.{0}) + 1 := by
+    rw [hnqlab, zero_add]
+  have hmemW : MemW fund ((0 : Ordinal.{0}) + 1) (e3TripleNodeZeroOne t) := by
+    have h := memW_atPath (G.trees t).htree hat
+    rw [h10, hfundt] at h
+    exact h
+  have hroomF : (G.trees t).strong.bound + F.boundA + F.boundB + 1 <
+      (e3TripleNodeZeroOne t).children.length := by
+    rw [hFbA, hFbB]
+    omega
+  obtain ⟨Xi, Xj, Tp, hTpdata, hTpLegal, hTpExact, hTpMax, hTpDi, hTpDj⟩ :=
+    exists_succStep_realizing hmemW F hFlegal (G.trees t).strong.bound hroomF
+  have hT : Tp.IsLegal G.bound := by
+    rw [← ThreeIterState.bound_eq G t]
+    exact hTpLegal
+  set Tp₂ := { Tp with data := e3TripleDatumZeroOne t } with hTp₂def
+  have hTp₂data : Tp₂.data = e3TripleDatumZeroOne t := rfl
+  have hTp₂lab : Tp₂.label = Tp.label := rfl
+  have hcardA : F.cardA = (e3TripleDatumZeroOne t).cardA := by
+    rw [← FocusData.boundA_add_one, ← FocusData.boundA_add_one, hFbA, hF₂bA]
+  have hcardB : F.cardB = (e3TripleDatumZeroOne t).cardB := by
+    rw [← FocusData.boundB_add_one, ← FocusData.boundB_add_one, hFbB, hF₂bB]
+  have hF₂Fi : (e3TripleDatumZeroOne t).Fi = ∅ := rfl
+  have hF₂Fj : (e3TripleDatumZeroOne t).Fj = ∅ := rfl
+  have hTp₂legal : Tp₂.IsLegal (G.trees t).strong.bound := by
+    obtain ⟨hcI, hcJ, hmax, hfI, hfJ, hsep, hφi, hφim, hφj, hφjm⟩ := hTpLegal
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hTp₂lab, hTp₂data, hcI, hTpdata]
+      exact hcardA
+    · rw [hTp₂lab, hTp₂data, hcJ, hTpdata]
+      exact hcardB
+    · rw [hTp₂lab]
+      exact hmax
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+    · rw [hTp₂lab]
+      exact hsep
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · intro x hx y hy _
+      rw [hTp₂data, hF₂Fj] at hx
+      simp at hx
+  have hTp₂exact : Tp₂.Exact (G.trees t).strong.bound := by
+    obtain ⟨hφi, hφj, hfI, hfJ⟩ := hTpExact
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro x hx
+      rw [hTp₂data, hF₂Fi] at hx
+      simp at hx
+    · intro y hy
+      rw [hTp₂data, hF₂Fj] at hy
+      simp at hy
+    · rw [hTp₂lab]
+      exact hfI
+    · rw [hTp₂lab]
+      exact hfJ
+  have hΔi : (↑Tp₂.label.Δi : Set ℕ) =
+      deltaLabel (G.trees t).fund Xi (e3TripleNodeZeroOne t) := by
+    rw [hTp₂lab, hTpDi]
+    exact (deltaLabel_of_label_succ h10).symm
+  have hΔj : (↑Tp₂.label.Δj : Set ℕ) =
+      deltaLabel (G.trees t).fund Xj (e3TripleNodeZeroOne t) := by
+    rw [hTp₂lab, hTpDj]
+    exact (deltaLabel_of_label_succ h10).symm
+  have hpos : Tp.data.pos.1 = Tp₂.data.pos.1 := by
+    rw [hTpdata, hTp₂data, hFpos, hF₂pos]
+  have hTplab : Tp.label = Tp₂.label := hTp₂lab.symm
+  have hstep_eq : (G.trees t).step [0] F Tp (e3TripleNodeZeroOne t) Xi Xj =
+      (G.trees t).step [0] (e3TripleDatumZeroOne t) Tp₂
+        (e3TripleNodeZeroOne t) Xi Xj := by
+    simp only [IterState.step, StrongPlay.extend, hpos, hTplab, hFlab]
+  refine ⟨Tp, hT, Xi, Xj, hTpMax, ?_⟩
+  refine ⟨[0], [t.val, 0, 1], F, Tp, e3TripleNodeZeroOne t, Xi, Xj, hG, hT, hgen,
+    hTpdata, ?_, rfl⟩
+  refine ⟨[0], e3TripleDatumZeroOne t, Tp₂, e3TripleNodeZeroOne t, Xi, Xj,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hcreated]
+    simp
+  · exact hquota
+  · rw [hns]
+    exact hdes
+  · rw [hns]
+    exact htab
+  · exact hF₂legal
+  · rw [hns]
+    exact hat
+  · exact hnq0
+  · exact hF₂pos
+  · exact hTp₂data
+  · exact hTp₂legal
+  · exact hTp₂exact
+  · exact hΔi
+  · exact hΔj
+  · exact hstep_eq
+
+end E3FourthRound
 
 end Erdos592
