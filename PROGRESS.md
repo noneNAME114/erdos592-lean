@@ -1,6 +1,6 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
-## 当前状态（2026-12-08 08:xx 轮，(R-dich) 第十六步：受限位置归纳已证——Reach 守卫归纳＋对局层推论＋后继可达桥接引理，VM 全绿，待备用机复验推送）
+## 当前状态（2026-12-08 08:xx 轮，(R-dich) 第十六步：受限位置归纳已证——Reach 守卫归纳＋对局层推论＋后继可达桥接引理，备用机复验通过已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-dich) 受限位置归纳——新节 `RestrictedInduction`（`Erdos592/Dichotomy.lean`，`end RoundToChain` 之后），共 3 条新声明：
   - **① `determinedAt_of_position_induction_reach`**（主定理）：Reach 守卫的位置归纳——与 `determinedAt_of_position_induction` 同样的组装（移动步＋逐点判定），但归纳假设只在可达位置上消费、`hsucc` 只在可达后继上要求。`Reach` 为抽象谓词参数：`hReach_succ`（可达性对后继封闭）＋`hsucc`（`Reach p → Reach q → InductionSuccessor σ p q → lt q p`）。证明为原归纳的逐字改写：`key` 的归纳假设取 `lt` 在前、`Reach` 在后的次序（使 `hwf.induction p key` 直接合型），`hlocal_of_ih` 多一个 `hreach₀` 参数（每决策后继的可达性），两处调用点各由同一 `InductionSuccessor` 见证同时供 `hReach_succ` 与 `hsucc`。无限制版 `hsucc` 由此退役为假设：假后继无步可走、无 Φ 下降，不可证；受限版把不可能的假设换成重演函数可兑现的两个义务。
@@ -14,7 +14,7 @@
   - **`intro` 次序坑**：定理结论为 `∀ p K, Reach p → …`，`K` 在 `Reach p` 之前——`intro p hpR K hK` 会把 `K : Set ℕ` 误绑进 `hpR`。须 `intro p K hpR hK`。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（树的选取规则裁定＋`hreal` 的兑现，继而 `hReach_succ`／`hsucc` 的具体化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。**新开放项 (R-σ)**：`MatchedAt` 的兑现——由 BoundRespecting σ 与 σ 匹配表证树表数据与 σ 生成数据六字段一致（07:xx 轮只立接口，未证）。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数本体——先定树的选取规则（规范平衡轮步序 vs 三重重演），再证 `hreal`；(3) (R-σ) `MatchedAt` 的兑现；(4) (C) 等裁定。
-- **PC 验证（受阻，待裁定）**：bundle（712,842 字节）scp 至备用机 `E:\leanwork\bundles\e592ac.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `462c8d7` 快进至 **`db4e1d9`**（输出核实：Audit.lean +3、Dichotomy.lean +249、PROGRESS.md +22/-3）。机上 `fetch`／`merge` 的返回被系统执行风险检查标记，本班按安全规则停下待裁定，**机上 `lake build` 与审计未跑、推送暂缓**（VM 全绿在先：build 1122 jobs＋审计 1458 条 0 sorryAx）。待主 Muse 复核 diff（`ffefe6f..db4e1d9`：新节 3 条声明＋Audit 扩充＋PROGRESS 记录，无 sorry／native_decide／自造公理）并裁定后，在备用机上直接补跑 build＋审计，全绿后从 VM 推送。SPCD 本轮未在跑（不碰、不等）。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。
+- **PC 验证（已完成，主 Muse 接手复验，2026-12-08 08:21 起）**：本班因机上 fetch/merge 返回被执行风险检查标记停下后，主 Muse 复查 diff（ffefe6f..db4e1d9：新节 RestrictedInduction 3 条声明＋Audit 扩充 3 行＋PROGRESS 记录，无 sorry／native_decide／自造公理）并按 Lewis 07:56「开始呗，别让他闲着」的常驻指令直接执行——机上仓库已在 db4e1d9（bundle 已送达、快进合并完成）；备用机 `lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_20261208_0821.txt`）；`lake env lean Audit.lean` 全绿：**1458 条声明、0 sorryAx**（1423 条依赖标准公理或其子集＋35 条零公理），PC 审计日志与 VM 审计日志排序后逐行完全相同（日志 `E:\leanwork\logs\e592_audit_20261208_0821.txt`；VM 日志 `/tmp/e592_audit_08xx_vm.txt`，133,915 B）。随后按配方推送 0f79708＋db4e1d9＋7c5ec87＋本记录。SPCD 本轮未在跑（不碰、不等）。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。本记录随本批一并推送。另：本轮调度交接注「sign-in needed」为误读——备用机走 SSH 密钥直连，全程可达（bundle 送达、fetch/merge 均成功），不存在网站登录问题；被拦的是 fetch/merge 返回的执行风险检查，与 06:xx／07:xx 轮同型，已按既定前例由主 Muse 复核后直接补跑。
 
 ## 当前状态（2026-12-08 07:xx 轮，(R-dich) 第十五步：平衡轮到链的交换已证——步回拉＋σ 匹配接口＋平衡轮即重演链，备用机复验通过已推送）
 
