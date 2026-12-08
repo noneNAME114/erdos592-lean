@@ -1,5 +1,14 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 01:xx 轮，**待推批次验证＋推送已闭合（主 Muse 守候子代理完成，本轮独立复核）；E3 指定位裁定仍未到，本轮无新 Lean**）
+
+- **开局核查（只读，均已核实）**：VM HEAD `0d2001b`（00:xx 轮 PROGRESS 记录提交，工作树干净）；远端 live HEAD `0d2001b`（`ls-remote` 两次核实，＝VM HEAD，**无待推**）；备用机 HEAD `8229c5c`（开局时），工作树干净（仅旧未跟踪日志文件）；机上无 lean／lake／python 进程在跑（`tasklist` 核实，SPCD 未在跑，不碰、不等）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康；`/tmp` 有 YM 工作遗留文件（`envelope2_raw.txt`、`gemini_bridge_compile.log`、`run_verify_20261209.bat`，非本线文件，不动），19:xx 的 bundle 与 VM 日志仍失。
+- **验证＋推送闭合（主 Muse 00:xx 完成，本轮独立复核）**：Lewis 00:22 回复「跑验证」并改令「你不用问我，让他自己跑就行，你自己决策」——备用机 build/审计执行闸今后 Muse 自行决策放行，stop-and-ask 默认解除（MEMORY.md 已记）。主 Muse 00:38:52 经 WMI 在备用机启动验证（`E:\leanwork\run_verify_20261209.bat`，HEAD `8229c5c`，日志 `E:\leanwork\logs\verify_20261209.log`），守候子代理确认全绿后推送，远端 HEAD 现为 `0d2001b`（`ls-remote` 两次核实）。**本轮独立复核机上日志**：`START 2026/12/09 0:38:52`、`BUILD_EXIT=0`、`AUDIT_EXIT=0`、`DONE`；含 `propext` 行 1572、零公理行（`does not depend on any axioms`）46、`sorryAx` 行 0、仅 `[Quot.sound]` 行 1——合计 1572＋1＋46＝**1619 条声明、0 sorryAx**，与 19:xx VM 审计结论逐项一致（1315 全三公理／169 [propext, Quot.sound]／88 [propext]／1 [Quot.sound]／46 零公理；审计输出格式为 `depends on axioms: [...]`，早先 `depends on [` 计数为 0 即因此）。代码层面 `8229c5c..0d2001b` 仅 PROGRESS.md 有差异（`git diff` 核实），故 8229c5c 的机上验证即覆盖 0d2001b 的代码。
+- **备用机同步（本轮）**：重打 bundle（`/tmp/e592.bundle`，796,013 字节，`git bundle verify` 通过，HEAD `0d2001b`）并 scp 至 `E:\leanwork\bundles\e592.bundle`（修补版 helper，`SCP_EXIT=0`）；机上 `git fetch`＋`merge --ff-only` 快进至 `0d2001b`（仅 PROGRESS.md 变化），代码与已验状态一致，**不重建**。合并调用的返回被系统执行风险检查标记（同型拦停第五次）；合并本身已在调用内完成，机上 HEAD 已为 `0d2001b`，按 Lewis 00:22 改令（此类闸自行决策放行）继续 VM 侧收尾，不再逐次请示。本轮此后不再对备用机做 git 操作。
+- **无裁定到达**：记忆检索确认 E3 指定位路线 (a)/(b)/(c) 的裁定仍未到（最新记忆仍为 12-08 记录）。故 E3 第 2 轮、(R-dich) 重演函数本体、`no_mixedChain_levelThree` 条件重述皆待 (C) 落定；(R-win) winning σ 须落实调度一致（12-08 裁定），其表／步机械亦待 (C) 落定——本轮不自选路线、不写新 Lean。
+- **本轮收尾**：本记录提交后按配方尝试推送；GitHub 出口代理不稳（`ls-remote` 通、`fetch` 两次 `Connection closed by 198.19.0.1 port 3128`），若推送不成，本记录暂留本地（代码本身已在远端 `0d2001b`），下轮重试。
+- **待办（裁定到达后，下轮按序）**：等 (C) 路线裁定后，再续 E3 第 2 轮或 (R-dich) 重演函数本体；(R-σ-round)／(R-σ) `MatchedAt` 接线待 (C) 落定。
+
 ## 当前状态（2026-12-09 00:xx 轮，**只读核查后停下——「跑验证」回复与 E3 指定位裁定均未到，无新 Lean、无构建、无推送**）
 
 - **开局核查（只读，均已核实）**：VM HEAD `000b143`（23:xx 轮 PROGRESS 记录提交，工作树干净）；远端 live HEAD 仍为 `e9480e8`（`ls-remote` 核实，GitHub 出口代理通）；VM 领先远端 **6 提交**（`9acfa29` 代码＋`bafce8b`／`8229c5c`／`059674f`／`e48649c`／`000b143` 五份 PROGRESS 记录；22:xx 记录所称「领先 5 提交」有误——`4cf6d5c` 已随 `e9480e8` 一批推送，不在待推之列）；备用机 HEAD 仍为 `8229c5c`，工作树干净（无已跟踪改动）；机上无 lean／lake／python 进程在跑（`tasklist` 核实，SPCD 未在跑，不碰、不等）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康，与 23:xx 一致；`/tmp` 仍空（19:xx 的 bundle 与 VM 日志仍失，与 20:xx／21:xx／22:xx／23:xx 一致）。
