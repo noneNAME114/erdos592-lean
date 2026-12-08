@@ -14,7 +14,7 @@
   - **`intro` 次序坑**：定理结论为 `∀ p K, Reach p → …`，`K` 在 `Reach p` 之前——`intro p hpR K hK` 会把 `K : Set ℕ` 误绑进 `hpR`。须 `intro p K hpR hK`。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（树的选取规则裁定＋`hreal` 的兑现，继而 `hReach_succ`／`hsucc` 的具体化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。**新开放项 (R-σ)**：`MatchedAt` 的兑现——由 BoundRespecting σ 与 σ 匹配表证树表数据与 σ 生成数据六字段一致（07:xx 轮只立接口，未证）。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：重演函数本体——先定树的选取规则（规范平衡轮步序 vs 三重重演），再证 `hreal`；(3) (R-σ) `MatchedAt` 的兑现；(4) (C) 等裁定。
-- **PC 验证（待补）**：
+- **PC 验证（受阻，待裁定）**：bundle（712,842 字节）scp 至备用机 `E:\leanwork\bundles\e592ac.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `462c8d7` 快进至 **`db4e1d9`**（输出核实：Audit.lean +3、Dichotomy.lean +249、PROGRESS.md +22/-3）。机上 `fetch`／`merge` 的返回被系统执行风险检查标记，本班按安全规则停下待裁定，**机上 `lake build` 与审计未跑、推送暂缓**（VM 全绿在先：build 1122 jobs＋审计 1458 条 0 sorryAx）。待主 Muse 复核 diff（`ffefe6f..db4e1d9`：新节 3 条声明＋Audit 扩充＋PROGRESS 记录，无 sorry／native_decide／自造公理）并裁定后，在备用机上直接补跑 build＋审计，全绿后从 VM 推送。SPCD 本轮未在跑（不碰、不等）。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。
 
 ## 当前状态（2026-12-08 07:xx 轮，(R-dich) 第十五步：平衡轮到链的交换已证——步回拉＋σ 匹配接口＋平衡轮即重演链，备用机复验通过已推送）
 
