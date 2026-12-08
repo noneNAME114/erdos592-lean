@@ -2014,3 +2014,4 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_one
 #print axioms Erdos592.ThreeIterState.stepFocus_tab_all
 #print axioms Erdos592.BuildState.isBfsDesignated_one_of_initial_two_gen
+#print axioms Erdos592.bfsBalancedRound_two
