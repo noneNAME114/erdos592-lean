@@ -4490,10 +4490,10 @@ One genuine hypothesis remains, and it is isolated as
 the step data, while the round to be reproduced is σ's, so the pullback
 needs the tree tab's datum at the designated position to agree with
 every σ-generated datum in the two moves, the two demands and the two
-`G`-successor flags. That is the σ-matched-table condition, discharged
-by (R-σ) from BoundRespecting σ and σ-matched tables — it is not
-provable from a bare `BalancedRound`, and it is stated here rather
-than smuggled in. -/
+`G`-successor flags. That is the σ-matching condition, discharged by
+(R-σ) from schedule-consistency (`matchedAt_of_scheduleConsistentAt`;
+the BoundRespecting route is refuted) — it is not provable from a bare
+`BalancedRound`, and it is stated here rather than smuggled in. -/
 
 /-- Legality of a focus step is antitone in the bound: a step legal
 above `B` is legal above any smaller bound — the only
@@ -4729,9 +4729,13 @@ datum at the designated position agrees with every σ-generated datum
 in the two moves, the two demands and the two `G`-successor flags.
 The replay's pullback needs exactly this: the tree tab is the replay's
 oracle for the step data, while the round to be reproduced is σ's.
-(R-σ) discharges this from BoundRespecting σ and σ-matched tables;
-it is not provable from a bare `BalancedRound`, so it is stated here
-as the interface between (R-dich) and (R-σ). -/
+(R-σ) discharges this from schedule-consistency
+(`matchedAt_of_scheduleConsistentAt`), not from a bound-respecting σ:
+the BoundRespecting route is refuted (`SigmaMatchingObstruction`), and
+`MatchedAt` even fails at the initial state for every σ
+(`not_matchedAt_initial`). It is not provable from a bare
+`BalancedRound`, so it is stated here as the interface between
+(R-dich) and (R-σ). -/
 def SigmaGenTable.MatchedAt (T : SigmaGenTable) (S : ThreeIterState) (t : Fin 3) :
     Prop :=
   ∀ (q : List ℕ) (F' : FocusData),
@@ -4933,28 +4937,38 @@ theorem stepFocusTableAt_pullback {k : Fin 3} {S₀ S S' : ThreeIterState} {t : 
     · exact pairStep_plays hps'
     · rw [hS'eq, ThreeIterState.stepFocus_plays, if_neg hne, if_pos hk]
 
-/-- A balanced round is a replay chain, under the σ-matching
-hypothesis: for every pair, the two rounds the balanced round appends
-form a `ReplayChain` from `G` to a state whose pair play is `G'`'s.
-The case analysis is the same as `balancedRound_plays_pair`'s — the
-pair is touched by exactly two of the round's three steps — but the
-two out-of-order cases need the steps pulled back: when the first and
-third steps touch the pair, the third step is pulled back across the
-second (a focus step, whose tree's build/tab/region/fund the second
-step leaves alone); when the second and third steps touch it, the
-second step is pulled back across the first (a focus step or a leaf
-step), and then the third across the pulled-back second. -/
-theorem ThreeIterState.balancedRound_replayChain {T T' : SigmaGenTable}
+/-- A balanced round is a replay chain, under the σ-matching facts at
+the round's own second and third steps: for every pair, the two rounds
+the balanced round appends form a `ReplayChain` from `G` to a state
+whose pair play is `G'`'s. The case analysis is the same as
+`balancedRound_plays_pair`'s — the pair is touched by exactly two of
+the round's three steps — but the two out-of-order cases need the steps
+pulled back: when the first and third steps touch the pair, the third
+step is pulled back across the second (a focus step, whose tree's
+build/tab/region/fund the second step leaves alone); when the second
+and third steps touch it, the second step is pulled back across the
+first (a focus step or a leaf step), and then the third across the
+pulled-back second.
+The theorem takes the round's decomposition explicitly and the two
+matching facts at the second and third steps' source states — the only
+places the pullback needs them. The earlier form took a universal
+`hmatch` (matching at every table focus step); that form is unusable
+on the scheduled triple, since `MatchedAt` fails at the initial state
+for every σ (`not_matchedAt_initial`), so no universal `hmatch` can
+ever be discharged there. -/
+theorem ThreeIterState.balancedRound_replayChain {T : SigmaGenTable}
     {G G' : ThreeIterState}
-    (h : ThreeIterState.BalancedRound T T' G G')
-    (hmatch : ∀ (Tb : SigmaGenTable) (t : Fin 3) (S S' : ThreeIterState),
-      ThreeIterState.StepFocusTableAt Tb S S' t → SigmaGenTable.MatchedAt Tb S t)
+    {t₁ t₂ t₃ : Fin 3} {T₁ T₂ : SigmaGenTable} {G₁ G₂ : ThreeIterState}
+    (h₁₂ : t₁ ≠ t₂) (h₁₃ : t₁ ≠ t₃) (h₂₃ : t₂ ≠ t₃)
+    (hstep₁ : ThreeIterState.TableStepAt T T₁ G G₁ t₁)
+    (hstep₂ : ThreeIterState.StepFocusTableAt T₁ G₁ G₂ t₂)
+    (hstep₃ : ThreeIterState.StepFocusTableAt T₂ G₂ G' t₃)
+    (hmatch₂ : SigmaGenTable.MatchedAt T₁ G₁ t₂)
+    (hmatch₃ : SigmaGenTable.MatchedAt T₂ G₂ t₃)
     (k : Fin 3) :
     ∃ (ra rb : GameRound) (Gm : ThreeIterState),
       G'.plays k = G.plays k ++ [ra, rb] ∧
       ReplayChain k G Gm [ra, rb] ∧ Gm.plays k = G'.plays k := by
-  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨hT₂eq, hstep₂⟩,
-    ⟨hT'eq, hstep₃⟩⟩ := h
   have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
   have hne₂₁ : t₂ ≠ t₁ := h₁₂.symm
   have hne₃₁ : t₃ ≠ t₁ := h₁₃.symm
@@ -4985,8 +4999,6 @@ theorem ThreeIterState.balancedRound_replayChain {T T' : SigmaGenTable}
     obtain ⟨hn2, hn2'⟩ := not_or.mp htouch₂
     have hpl₂ : G₂.plays k = G₁.plays k :=
       ThreeIterState.stepFocusTableAt_plays_of_notMem hstep₂ hn2 hn2'
-    have hmatch₃ : SigmaGenTable.MatchedAt T₂ G₂ t₃ :=
-      hmatch T₂ t₃ G₂ G' hstep₃
     obtain ⟨p₂, q₂, F₂, Tp₂, nq₂, Xi₂, Xj₂, hG₂, hT₂, hgen₂, hdata₂, hstep₂',
       hG₂eq⟩ := hstep₂
     obtain ⟨p₃, q₃, F₃, Tp₃, nq₃, Xi₃, Xj₃, hG₃, hT₃, hgen₃, hdata₃, hstep₃',
@@ -5031,10 +5043,6 @@ theorem ThreeIterState.balancedRound_replayChain {T T' : SigmaGenTable}
     obtain ⟨hn1, hn1'⟩ := not_or.mp htouch₁
     have hpl₁ : G₁.plays k = G.plays k :=
       ThreeIterState.tableStepAt_plays_of_notMem hstep₁ hn1 hn1'
-    have hmatch₂ : SigmaGenTable.MatchedAt T₁ G₁ t₂ :=
-      hmatch T₁ t₂ G₁ G₂ hstep₂
-    have hmatch₃ : SigmaGenTable.MatchedAt T₂ G₂ t₃ :=
-      hmatch T₂ t₃ G₂ G' hstep₃
     obtain ⟨p₂, q₂, F₂, Tp₂, nq₂, Xi₂, Xj₂, hG₂, hT₂, hgen₂, hdata₂, hstep₂',
       hG₂eq⟩ := hstep₂
     obtain ⟨p₃, q₃, F₃, Tp₃, nq₃, Xi₃, Xj₃, hG₃, hT₃, hgen₃, hdata₃, hstep₃',
@@ -5785,5 +5793,357 @@ theorem no_matchedAt_hypothesis_of_const_false
   exact matchedAt_false_of_const_false hfund 0 (hmatch _ 0 _ G' hstep)
 
 end SigmaMatchingObstruction
+
+section ScheduleConsistency
+
+/-- Every entry of the scheduled table-bound list is `0`. -/
+theorem zero_mem_zero_cons_replicate (n : ℕ) :
+    ∀ s ∈ (0 :: List.replicate (n + 2) 0), s = 0 := by
+  intro s hs
+  rcases List.mem_cons.mp hs with rfl | hs
+  · rfl
+  · exact (List.mem_replicate.mp hs).2
+
+/-- Every datum of a scheduled table with all-zero sums has the six
+scheduled fields: the first game moves with demand `0`, the second
+game stays silent, and neither game is a `G`-successor. The proof is a
+case split on the position: the table is defined only at `[]`, `[0]`
+and `[0, j]`, where the datum is a `schedDatum` whose demand is the
+corresponding list entry — hence `0`. -/
+theorem schedTab_fields_of_all_zero {B : ℕ} {ss : List ℕ} (hss : ∀ s ∈ ss, s = 0)
+    {q : List ℕ} {F' : FocusData} (h : schedTab B ss q = some F') :
+    F'.moves₁ = true ∧ F'.d₁ = 0 ∧ F'.gSucc₁ = false ∧
+    F'.moves₂ = false ∧ F'.d₂ = 0 ∧ F'.gSucc₂ = false := by
+  rcases q with _ | ⟨a, q⟩
+  · rw [schedTab_root] at h
+    have hF : F' = schedDatum (schedTree B ss) 3 ⟨by decide, by decide⟩ 0 :=
+      (Option.some.inj h).symm
+    subst hF
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  rcases q with _ | ⟨b, q⟩
+  · -- q = [a]
+    rcases a with _ | a
+    · have h0 : 0 < ss.length := by
+        rcases ss with _ | ⟨s, ss'⟩
+        · simp [schedTab] at h
+        · simp
+      rw [schedTab_zero h0] at h
+      have hF : F' = schedDatum (levelTwo (schedLeafLists (roomCounts B ss))) 2
+          ⟨by decide, by decide⟩ ss[0] := (Option.some.inj h).symm
+      subst hF
+      have hs0 : ss[0] = 0 := hss _ (List.getElem_mem h0)
+      rw [hs0]
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · have hnone : schedTab B ss [a + 1] = none := rfl
+      rw [hnone] at h
+      exact absurd h (by simp)
+  rcases q with _ | ⟨c, q⟩
+  · -- q = [a, b]
+    rcases a with _ | a
+    · -- q = [0, b]: the pair case.
+      cases h1 : (schedLeafLists (roomCounts B ss))[b]? with
+      | none => simp [schedTab, h1] at h
+      | some ns =>
+        cases h2 : ss[1 + b]? with
+        | none => simp [schedTab, h1, h2] at h
+        | some s =>
+          have hlen : 1 + b < ss.length := by
+            by_contra hc
+            have hnone : ss[1 + b]? = none :=
+              List.getElem?_eq_none_iff.mpr (Nat.le_of_not_lt hc)
+            rw [hnone] at h2
+            simp at h2
+          have hj : b < (schedLeafLists (roomCounts B ss)).length := by
+            by_contra hc
+            have hnone : (schedLeafLists (roomCounts B ss))[b]? = none :=
+              List.getElem?_eq_none_iff.mpr (Nat.le_of_not_lt hc)
+            rw [hnone] at h1
+            simp at h1
+          rw [List.getElem?_eq_getElem hlen] at h2
+          have hs0 : s = 0 := by
+            have hss1 : ss[1 + b] = s := Option.some.inj h2
+            rw [← hss1]
+            exact hss _ (List.getElem_mem hlen)
+          rw [schedTab_pair hj hlen] at h
+          have hF : F' = schedDatum
+              (levelOne ((schedLeafLists (roomCounts B ss))[b]'hj)) 1
+              ⟨by decide, by decide⟩ ss[1 + b] := (Option.some.inj h).symm
+          subst hF
+          have hs1 : ss[1 + b] = 0 := hss _ (List.getElem_mem hlen)
+          rw [hs1]
+          exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · have hnone : schedTab B ss [a + 1, b] = none := rfl
+      rw [hnone] at h
+      exact absurd h (by simp)
+  · -- q has ≥ 3 elements: the table is empty there.
+    rcases a with _ | a
+    · have hnone : schedTab B ss (0 :: b :: c :: q) = none := rfl
+      rw [hnone] at h
+      exact absurd h (by simp)
+    · have hnone : schedTab B ss ((a + 1) :: b :: c :: q) = none := rfl
+      rw [hnone] at h
+      exact absurd h (by simp)
+
+/-- A strategy agrees with the schedule at one state for one tree: it
+answers the scheduled moves `(true, 0)` on the tree's first pair play
+and `(false, 0)` on its second. This is a per-(state, tree) condition:
+it cannot hold for all three trees at one state, since trees `0` and
+`2` demand opposite answers at the shared pair play `1` — it is the
+condition the stepping tree must meet at the state where it steps.
+(R-σ) route, per the 2026-12-08 ruling: schedule-consistency is the
+assembly's explicit hypothesis on σ, discharged in (R-win) by the
+winning-σ construction; it is strictly stronger than
+bound-respecting. -/
+def ArchitectStrategy.ScheduleConsistentAt (σ : ArchitectStrategy)
+    (S : ThreeIterState) (t : Fin 3) : Prop :=
+  σ (S.plays (treeGamePair t 0)) = (true, 0) ∧
+  σ (S.plays (treeGamePair t 1)) = (false, 0)
+
+/-- Schedule-consistency at a state discharges `MatchedAt` there, when
+both tabs are the scheduled ones: the tree tab's datum at any
+designated position is a zero-sum scheduled datum, and every
+σ-generated datum reads σ's answers at the state's current plays —
+which the consistency hypothesis says are the scheduled moves. The
+designated-position hypothesis is not needed for this direction: every
+defined datum of the scheduled table already has the six fields. -/
+theorem SigmaGenTable.matchedAt_of_scheduleConsistentAt
+    {T : SigmaGenTable} {S : ThreeIterState} {t : Fin 3}
+    (hT : T.tab = schedTripleTab)
+    (htab : ∀ t' : Fin 3, (S.trees t').tab =
+      schedTab t'.val (0 :: List.replicate (t'.val + 2) 0))
+    (hcons : T.σ.ScheduleConsistentAt S t) :
+    SigmaGenTable.MatchedAt T S t := by
+  obtain ⟨hc1, hc2⟩ := hcons
+  intro q F' _hdes htabq q₂ F hgen
+  have hF' := schedTab_fields_of_all_zero (B := t.val)
+    (ss := 0 :: List.replicate (t.val + 2) 0)
+    (zero_mem_zero_cons_replicate t.val)
+    (by rw [htab t] at htabq; exact htabq)
+  obtain ⟨hm1', hd1', hg1', hm2', hd2', hg2'⟩ := hF'
+  have hgen2 : (T.tab q₂).map (sigmaGenData T.σ S t) = some F := hgen
+  rw [hT] at hgen2
+  rcases q₂ with _ | ⟨t', q⟩
+  · have hnone : schedTripleTab [] = none := rfl
+    rw [hnone] at hgen2
+    simp at hgen2
+  · rw [schedTripleTab_cons] at hgen2
+    cases hq : schedTab t' (0 :: List.replicate (t' + 2) 0) q with
+    | none =>
+      rw [hq] at hgen2
+      simp at hgen2
+    | some F₀ =>
+      rw [hq] at hgen2
+      have hF : F = sigmaGenData T.σ S t F₀ := (Option.some.inj hgen2).symm
+      obtain ⟨hm1₀, hd1₀, hg1₀, hm2₀, hd2₀, hg2₀⟩ :=
+        schedTab_fields_of_all_zero (B := t')
+          (ss := 0 :: List.replicate (t' + 2) 0)
+          (zero_mem_zero_cons_replicate t') hq
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [hm1', hF, sigmaGenData_moves₁, hc1]
+      · rw [hd1', hF, sigmaGenData_d₁, hc1]
+      · rw [hg1', hF, sigmaGenData_gSucc₁, hg1₀]
+      · rw [hm2', hF, sigmaGenData_moves₂, hc2]
+      · rw [hd2', hF, sigmaGenData_d₂, hc2]
+      · rw [hg2', hF, sigmaGenData_gSucc₂, hg2₀]
+
+/-- `MatchedAt` fails at the scheduled initial state for *every* σ,
+not just the constant silent one: both pair plays through any tree are
+`[]` there, so the template's `moves₁ = true` and `moves₂ = false`
+would force `(σ []).1` to be both `true` and `false`. Hence the
+replay-chain theorem's matching hypothesis can never be discharged at
+the initial state itself — only at the mid-round states, where the
+plays have diverged. This sharpens `matchedAt_false_of_const_false`
+from one counterexample to a universal impossibility. -/
+theorem SigmaGenTable.not_matchedAt_initial
+    {σ : ArchitectStrategy} {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ¬ SigmaGenTable.MatchedAt ⟨σ, schedTripleTab⟩
+      (schedTripleInitial fund hfund) t := by
+  intro hmatch
+  have hdes : ((schedTripleInitial fund hfund).trees t).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial
+      (schedTripleInitial_trees_created hfund t)
+      (schedTripleInitial_trees_nextSlot hfund t)
+      (by have hq := schedTripleInitial_trees_quota hfund t; omega)
+  have htab : ((schedTripleInitial fund hfund).trees t).tab [0] =
+      some (schedTripleDatum t) :=
+    schedTripleInitial_trees_tab_zero hfund t
+  have hgen : (⟨σ, schedTripleTab⟩ : SigmaGenTable).genData
+        (schedTripleInitial fund hfund) t [t.val, 0] =
+      some (sigmaGenData σ (schedTripleInitial fund hfund) t (schedTripleDatum t)) :=
+    SigmaGenTable.genData_of_tab (schedTripleTab_zero t)
+  obtain ⟨hm1, -, -, hm2, -, -⟩ :=
+    hmatch [0] (schedTripleDatum t) hdes htab [t.val, 0] _ hgen
+  rw [sigmaGenData_moves₁] at hm1
+  rw [sigmaGenData_moves₂] at hm2
+  rw [schedTripleInitial_plays_empty] at hm1
+  rw [schedTripleInitial_plays_empty] at hm2
+  have e1 : (schedTripleDatum t).moves₁ = true := rfl
+  have e2 : (schedTripleDatum t).moves₂ = false := rfl
+  rw [e1] at hm1
+  rw [e2] at hm2
+  rw [← hm1] at hm2
+  exact Bool.noConfusion hm2
+
+/-- A focus step keeps the table. -/
+theorem IterState.step_tab (G : IterState) (p : List ℕ) (F : FocusData)
+    (Tp : FocusStep) (nq : WTree.{0}) (Xi Xj : Finset ℕ) :
+    (G.step p F Tp nq Xi Xj).tab = G.tab := rfl
+
+/-- Synchronising two rounds keeps the table. -/
+theorem IterState.syncTwoRounds_tab {G : IterState} {k₁ k₂ : Fin 3}
+    (hk : k₁ ≠ k₂) {r₁ r₂ : GameRound} {B : ℕ}
+    (hB : G.strong.play.Bounded B)
+    (hfresh₁ : ∀ x ∈ r₁.Δ, B < x) (hfresh₂ : ∀ x ∈ r₂.Δ, B < x)
+    (hne₁ : r₁.Δ.Nonempty) (hne₂ : r₂.Δ.Nonempty) :
+    (G.syncTwoRounds k₁ k₂ hk r₁ r₂ hB hfresh₁ hfresh₂ hne₁ hne₂).tab =
+      G.tab := rfl
+
+/-- A leaf step keeps the table. -/
+theorem IterState.leafStep_tab (G : IterState) (p : List ℕ) (n : ℕ)
+    (nq : WTree.{0}) :
+    (G.leafStep p n nq).tab = G.tab := rfl
+
+/-- A focus step of the three-tree state keeps every tree's table. -/
+theorem ThreeIterState.stepFocus_tab (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (F : FocusData) (Tp : FocusStep) (nq : WTree.{0})
+    (Xi Xj : Finset ℕ) (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound) (i : Fin 3) :
+    ((G.stepFocus t p F Tp nq Xi Xj hG hT).trees i).tab = (G.trees i).tab := by
+  show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).tab = (G.trees i).tab
+  by_cases hi : i = t
+  · subst hi
+    simp only [ThreeIterState.stepFocusTrees, if_true]
+    rw [IterState.syncTwoRounds_tab, IterState.step_tab]
+  · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_tab]
+
+/-- A leaf step of the three-tree state keeps every tree's table. -/
+theorem ThreeIterState.stepLeaf_tab (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).tab = (G.trees i).tab := by
+  show (G.stepLeafTrees t p n nq hG hfresh i).tab = (G.trees i).tab
+  by_cases hi : i = t
+  · subst hi
+    simp only [ThreeIterState.stepLeafTrees, if_true]
+    rw [IterState.syncTwoRounds_tab, IterState.leafStep_tab]
+  · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+    rw [IterState.syncTwoRounds_tab]
+
+/-- A focus table step keeps every tree's table. -/
+theorem ThreeIterState.stepFocusTableAt_tab {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_tab G t p F Tp nq Xi Xj hG hT i
+
+/-- A table step keeps every tree's table (the leaf case refines σ, not
+the tables). -/
+theorem ThreeIterState.tableStepAt_tab {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_tab hfocus i
+  · exact ThreeIterState.stepLeaf_tab G t p n nq hG hfresh i
+
+/-- A three-tree state is schedule-reachable: the scheduled initial
+state, or one reached from it by a table step or a focus table step. -/
+inductive SchedReachable {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) : ThreeIterState → Prop
+  | initial : SchedReachable hfund (schedTripleInitial fund hfund)
+  | tableStep {T T' : SigmaGenTable} {G G' : ThreeIterState} {t : Fin 3} :
+      SchedReachable hfund G → ThreeIterState.TableStepAt T T' G G' t →
+        SchedReachable hfund G'
+  | focusStep {T : SigmaGenTable} {G G' : ThreeIterState} {t : Fin 3} :
+      SchedReachable hfund G → ThreeIterState.StepFocusTableAt T G G' t →
+        SchedReachable hfund G'
+
+/-- Every tree of the scheduled initial state carries its scheduled
+table. -/
+theorem schedTripleInitial_trees_tab {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((schedTripleInitial fund hfund).trees t).tab =
+      schedTab t.val (0 :: List.replicate (t.val + 2) 0) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Schedule-reachable states carry the scheduled tables: tables are
+never changed by steps. -/
+theorem schedTabs_of_schedReachable {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) {S : ThreeIterState}
+    (hS : SchedReachable hfund S) (t : Fin 3) :
+    (S.trees t).tab = schedTab t.val (0 :: List.replicate (t.val + 2) 0) := by
+  induction hS with
+  | initial => exact schedTripleInitial_trees_tab hfund t
+  | tableStep hreach hstep ih =>
+    rw [ThreeIterState.tableStepAt_tab hstep t]
+    exact ih
+  | focusStep hreach hstep ih =>
+    rw [ThreeIterState.stepFocusTableAt_tab hstep t]
+    exact ih
+
+/-- The assembly-level schedule-consistency hypothesis on a strategy
+σ: every canonical balanced round from a schedule-reachable state,
+whose table is σ's scheduled table, has its two mid-round states
+schedule-consistent for the stepping trees — with the mid-round
+table's strategy (which a leaf first step may have refined). (R-win)
+must construct a winning σ satisfying this; σ must be simultaneously
+winning and schedule-following. -/
+def ArchitectStrategy.ScheduleConsistent (σ : ArchitectStrategy) : Prop :=
+  ∀ {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T T' : SigmaGenTable} {G G' : ThreeIterState},
+    T.σ = σ → T.tab = schedTripleTab →
+    SchedReachable hfund G →
+    ThreeIterState.CanonicalBalancedRound T T' G G' →
+    ∀ (T₁ : SigmaGenTable) (G₁ G₂ : ThreeIterState),
+      ThreeIterState.TableStepAt T T₁ G G₁ 0 →
+      ThreeIterState.StepFocusTableAt T₁ G₁ G₂ 1 →
+      T₁.σ.ScheduleConsistentAt G₁ 1 ∧ T₁.σ.ScheduleConsistentAt G₂ 2
+
+/-- A canonical balanced round is a replay chain, under the assembly's
+schedule-consistency hypothesis: the hypothesis discharges the two
+matching facts the refactored `balancedRound_replayChain` needs, via
+the bridge lemma, since the mid-round states carry the scheduled
+tables. -/
+theorem ThreeIterState.canonicalBalancedRound_replayChain_of_scheduleConsistent
+    {σ : ArchitectStrategy} {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund)
+    (hcons : σ.ScheduleConsistent)
+    {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (hTσ : T.σ = σ) (hTtab : T.tab = schedTripleTab)
+    (hreach : SchedReachable hfund G)
+    (h : ThreeIterState.CanonicalBalancedRound T T' G G')
+    (k : Fin 3) :
+    ∃ (ra rb : GameRound) (Gm : ThreeIterState),
+      G'.plays k = G.plays k ++ [ra, rb] ∧
+      ReplayChain k G Gm [ra, rb] ∧ Gm.plays k = G'.plays k := by
+  have hmid := hcons hfund hTσ hTtab hreach h
+  obtain ⟨T₁, T₂, G₁, G₂, hstep₁, ⟨hT₂eq, hstep₂⟩, ⟨hT'eq, hstep₃⟩⟩ := h
+  obtain ⟨hcons₁, hcons₂⟩ := hmid T₁ G₁ G₂ hstep₁ hstep₂
+  have htab₁ : T₁.tab = schedTripleTab := by
+    rcases hstep₁ with ⟨hT₁eq, -⟩ | ⟨p, n, nq, hG, hfresh, hT₁eq, hstep, rfl⟩
+    · rw [hT₁eq]; exact hTtab
+    · rw [hT₁eq]; exact hTtab
+  have htabG₁ : ∀ t' : Fin 3, (G₁.trees t').tab =
+      schedTab t'.val (0 :: List.replicate (t'.val + 2) 0) := by
+    intro t'
+    rw [ThreeIterState.tableStepAt_tab hstep₁ t']
+    exact schedTabs_of_schedReachable hfund hreach t'
+  have htabG₂ : ∀ t' : Fin 3, (G₂.trees t').tab =
+      schedTab t'.val (0 :: List.replicate (t'.val + 2) 0) := by
+    intro t'
+    rw [ThreeIterState.stepFocusTableAt_tab hstep₂ t']
+    exact htabG₁ t'
+  have hmatch₁ : SigmaGenTable.MatchedAt T₁ G₁ 1 :=
+    SigmaGenTable.matchedAt_of_scheduleConsistentAt htab₁ htabG₁ hcons₁
+  have hmatch₂ : SigmaGenTable.MatchedAt T₂ G₂ 2 := by
+    subst hT₂eq
+    exact SigmaGenTable.matchedAt_of_scheduleConsistentAt htab₁ htabG₂ hcons₂
+  exact ThreeIterState.balancedRound_replayChain (T := T) (G := G) (G' := G')
+    (t₁ := 0) (t₂ := 1) (t₃ := 2) (T₁ := T₁) (T₂ := T₂) (G₁ := G₁) (G₂ := G₂)
+    (by decide) (by decide) (by decide) hstep₁ hstep₂ hstep₃ hmatch₁ hmatch₂ k
+
+end ScheduleConsistency
 
 end Erdos592

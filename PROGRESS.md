@@ -1,5 +1,29 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 11:xx 轮，(R-σ) 调度一致路线落地——桥接引理＋总装显式假设＋重演链推论已证，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(R-σ) 按 2026-12-08 裁定走「σ 与调度一致」路线——新节 `ScheduleConsistency`（`Erdos592/Dichotomy.lean`，`end SigmaMatchingObstruction` 之后），共 17 条新声明：
+  - **① `zero_mem_zero_cons_replicate`**：调度表界列表全为 0。
+  - **② `schedTab_fields_of_all_zero`**：全零和的调度表任一 datum 皆六字段合调度（moves₁=true、d₁=0、gSucc₁=false、moves₂=false、d₂=0、gSucc₂=false）——按位置分情形（[]／[0]／[0,j]／其余 none；[0,j] 情形从 bind/map 抽 `getElem?` 见证）。
+  - **③ `ArchitectStrategy.ScheduleConsistentAt`（`def`）**：σ 在一态一树上与调度一致（两对局读数上答 (true,0)/(false,0)）。**设计要点**：这是逐（态，树）条件，不能对所有树取全称——树 0 与树 2 在同一态对共享对局 1 要求相反答案，故 `∀ t, ConsistentAt σ S t` 在每态皆不可满足；假设必须按轮取步树。
+  - **④ `matchedAt_of_scheduleConsistentAt`（桥接引理）**：T.tab = schedTripleTab ＋态的表皆调度表＋该（态，树）一致 ⇒ `MatchedAt T S t`。树表 datum 由 ② 刻画，σ 生成 datum 的走法／需求由一致假设供，gSucc 由 ② 供；指定位假设本方向不需要。
+  - **⑤ `not_matchedAt_initial`**：初态 `MatchedAt` 对**一切** σ 为假（两对局读数皆 []，(σ []).1 须同为 true/false）——把 10:xx 轮的 σ₀ 反例强化为全称不可能性。**后果**：重演链定理的 matching 假设永不能在初态兑现，只能在读数已分岔的中轮态兑现。
+  - **⑥ 表不变性（7 条）**：`IterState.step_tab`／`syncTwoRounds_tab`／`leafStep_tab`（皆 rfl：step/leafStep/syncTwoRounds 的 tab 字段皆原样复制）＋`ThreeIterState.stepFocus_tab`／`stepLeaf_tab`／`stepFocusTableAt_tab`／`tableStepAt_tab`（叶步精修 σ，不动表）。
+  - **⑦ `SchedReachable`（`inductive`）＋`schedTripleInitial_trees_tab`＋`schedTabs_of_schedReachable`**：可达态的表皆调度表（归纳＋⑥）。
+  - **⑧ `ArchitectStrategy.ScheduleConsistent`（`def`，总装显式假设）**：σ 满足：每轮自可达态出发的规范平衡轮（表为 σ 的调度表），其中轮态的表 σ 在 G₁ 对树 1、在 G₂ 对树 2 与调度一致（中轮表 σ，叶首步精修后亦然）。(R-win) 须构造同时 winning 且满足此假设的 σ。
+  - **⑨ `canonicalBalancedRound_replayChain_of_scheduleConsistent`（推论）**：规范平衡轮＋总装假设 ⇒ 重演链结论（假设供中轮一致，⑦ 供表，④ 兑现两 matching 事实，接重构后的 `balancedRound_replayChain`）。
+  - **⑩ `balancedRound_replayChain` 重构（07:xx 定理改述，结论不变）**：旧式取全称 hmatch（∀ 表焦点步皆 MatchedAt）**在调度三元组上不可兑现**——由 ⑤＋初态表焦点步存在（`stepFocusTableAt_of_boundRespecting_initial`），全称 hmatch 为假，故旧定理永不能用于调度三元组。新式取轮分解显式参数＋仅在第二、三步源态的两个 MatchedAt 事实（证明本体仅三处用 hmatch，其余逐字不动）；Audit 旧条目同名保留。
+  - 附带：`MatchedAt` 定义与 `RoundToChain` 节头注释更新（BoundRespecting 兑现 → 调度一致兑现）；`Audit.lean` 补 17 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；仅四处既存警告：`haveI`、`hK`、`List.map_nil`、`hi`——皆既存，本轮未动；新节无新警告）；`lake env lean Audit.lean` 全绿：**1496 条声明、0 sorryAx**：1268 条恰为 [propext, Classical.choice, Quot.sound]、136 条 [propext, Quot.sound]、56 条 [propext]、1 条 [Quot.sound]、35 条零公理（多行正则全量解析复核，含带 `'` 后缀名逐条归位；与 10:xx 轮逐项一致：1479＋17，分项 ＋16 全三公理、＋1 [propext]、其余不变；新 17 条中 16 条恰为三条标准公理、1 条（`zero_mem_zero_cons_replicate`）恰为 [propext]）。`Dichotomy.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_11xx_vm.txt`（137,397 B）。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `schedTab` 的 match 对变量头不归约：`[a+1]` 可 rfl 为 none（`Nat.succ` 与 `0` 构造子相异），`a :: b :: c :: q` 须先 `rcases a` 再 rfl；`[0, j]` 情形从 `Option.bind`/`map` 抽见证用 `cases h : ...? with`，`getElem?` 的长度界用 `List.getElem?_eq_none_iff`＋`Nat.le_of_not_lt` 反证（`List.getElem?_eq_some` 不存在，`List.getElem?_mem` 不存在）。
+  - `induction` 对归纳谓词的情形参数次序是**构造子参数在前、归纳假设在后**（`tableStep hreach hstep ih`）。
+  - `schedTripleInitial` 的读数引理真名是 `schedTripleInitial_plays_empty`（非 `plays`）。
+  - `rcases` 解构 `def` 返回的 `And` 可直接 `obtain ⟨..⟩`（whnf 展开定义）。
+- **阻塞（无新增数学阻塞；(C) E1 与 (R-σ-round) 待办）**：(R-σ) 本轮已按裁定落地总装假设；新开放项 **(R-σ-round)**：规范轮前两焦点步的 roundJ 须不同（Δ 或走法／需求至少一处不同），否则对局 1 与对局 2 在 G₂ 的读数同为 [r]，树 2 的一致假设在 G₂ 不可满足——步的 X-集选择须保证此区分，是 (R-win) 构造 winning σ 与轮时的义务，(R-win) 若发现不可兼得按 (b) 上报。(C) E1（多顶层组）本轮未动，设计搜索＋静态 API 待下一轮。(R-dich) 剩余：重演函数本体（以 `replayTree` 为骨的规范态指派＋`hreal` 兑现；`hreal` 的其余缺口不变：σ 在静默扩张位置的取值与表步读取的一致、回复轮 `gSucc`／`Δ` 与表步的吻合须 `Good` 实例化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (C) E1：多顶层组树族设计搜索（正确 succStep 规则下）＋静态 API；(3) (R-dich) 重演函数本体。
+- **PC 验证（待补）**：
+
 ## 当前状态（2026-12-08 10:xx 轮，(R-σ) MatchedAt 兑现**证伪**——常值静默 σ 为反例，VM＋备用机双绿已推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-σ) `MatchedAt` 的兑现按 07:xx 轮所言（“由 BoundRespecting σ 与 σ 匹配表证”）**不可证**——新节 `SigmaMatchingObstruction`（`Erdos592/Dichotomy.lean`，`end CanonicalReplay` 之后），共 2 条新声明：
