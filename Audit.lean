@@ -2073,3 +2073,5 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.e3Tree_atPath_zero_two
 #print axioms Erdos592.bfsTripleInitial_trees_tab_zero_two
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_two
+#print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_zero
+#print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_zero_two
