@@ -8646,4 +8646,153 @@ theorem e1_firstBoundary_singleton
 
 end E1Obstruction
 
+section E3BFS
+
+/- Brick 7 part 7 step 7 (2026-12-08 13:xx): the (C) E3 design -- BFS
+designated-position order.
+
+DESIGN SEARCH RESULT (Python, `e3_design_check_20261208.py`, this round):
+E3 ADMITS a mixed chain. Under the breadth-first designated-position
+order (length first, then lex), a `levelThree` family passes the full
+simulation (walk + round kinds + room + equal totals + leaf freshness):
+2 groups per tree, phase-A values [[2, 7], [3, 6], [4, 5]] (a-sums all
+9, so the focus phase ends at step 10 for all three trees), phase-B
+values minimal-valid, last-round values chosen to equalise the totals
+at T* = 200. Rounds 1-11 are all 3-focus, the rest leaf rounds. The
+lex-order first-boundary obstruction does not survive the change of
+order: under BFS all `[0, j]` focuses happen in the front-loaded focus
+phase, so no 1-focus round ever occurs.
+
+CORRECTED ROOM MODEL (this round; corrects the 12:xx record and the
+`E1Obstruction` header's parenthetical, which claimed round-2 room
+forces `g₀[0]` pairwise distinct -- that claim is WRONG):
+the shared bound before global step `i` is exactly `i`, NOT `C - 1`
+after a focus step. Evidence, all Lean-proved: `cBalancedRound_one`
+(round 1's bound grows `0 -> 1 -> 2 -> 3` with the focus label's
+commonMax `= B + 1`, the induced label); `FocusData.inducedLabel_commonMax`
+(`= B + boundA + boundB + 1`, and `boundA = boundB = 0` for the (C)
+data, so commonMax `= B + 1`); `cStep_room` (room at a focus step at
+per-tree step index `s` is `3 * s + k + 1 < C`); `IterState.step_needs_room`
+(`B + 1 < C`). Hence a focus step at global index `i` needs `i + 1 < C`,
+and a leaf step at global index `i` needs value `> i` (take `i + 1`).
+Room depends only on the ROUND NUMBER, not on accumulated `C`'s. In
+particular S1's round 2 (`C = 7, 39, 7`) PASSES (sorted `7, 7, 39`
+against bounds `4, 5, 6`), and round-2 room does NOT force `g₀[0]`
+pairwise distinct. CONSEQUENCE for `no_mixedChain_levelThree`: the
+missing step as stated in the 12:xx record ("`MixedChain` ⇒ `g₀[0]`
+pairwise distinct, from round-2 room") is NOT provable -- the full
+theorem must be conditional on distinctness (then the first-boundary
+singleton gives the 1-focus round), or stated for a different family.
+The E1 refutation itself stands: it is about round KINDS, not room.
+
+This section builds the BFS step tables (`bfsSteps`, the analogue of
+`e1Steps`/`cSteps` for the BFS walk) and their length API; the round
+analysis (no 1-focus round + room for the constructed family) follows. -/
+
+/-- Phase A of the BFS walk: one focus step `[m]` per top group, with
+`C` = the group's leaf-list count. -/
+def bfsStepsA : ℕ → List (List ℕ) → List CStep
+  | _, [] => []
+  | m, g :: gs => CStep.focus [m] g.length :: bfsStepsA (m + 1) gs
+
+/-- One group's phase-B steps: focus steps `[m, j]` with `C` = the
+leaf-list's leaf count. -/
+def bfsStepsBOne (m : ℕ) : ℕ → List ℕ → List CStep
+  | _, [] => []
+  | j, L :: Ls => CStep.focus [m, j] L :: bfsStepsBOne m (j + 1) Ls
+
+/-- Phase B of the BFS walk: the `[m, j]` focus steps, group by group. -/
+def bfsStepsB : ℕ → List (List ℕ) → List CStep
+  | _, [] => []
+  | m, g :: gs => bfsStepsBOne m 0 g ++ bfsStepsB (m + 1) gs
+
+/-- One group's phase-C steps: the leaf steps `[m, j, i]`, with value
+`3 * (F + D + i) + k + 1` where `F` is the total number of focus steps
+and `D` the running sum of earlier leaf-lists' counts -- so the value
+is one more than the global step index `3 * (F + D + i) + k`. -/
+def bfsStepsCOne (k F D : ℕ) (m j : ℕ) : List ℕ → List CStep
+  | [] => []
+  | L :: Ls =>
+    ((List.range L).map (fun i => CStep.leaf [m, j, i]
+      (3 * (F + D + i) + k + 1))) ++
+      bfsStepsCOne k F (D + L) m (j + 1) Ls
+
+/-- Phase C of the BFS walk: the leaf steps, group by group. -/
+def bfsStepsC (k F D : ℕ) : ℕ → List (List ℕ) → List CStep
+  | _, [] => []
+  | m, g :: gs => bfsStepsCOne k F D m 0 g ++
+      bfsStepsC k F (D + g.sum) (m + 1) gs
+
+/-- The BFS step list of the `levelThree groups` tree of rank `k`: all
+`[m]` focuses, then all `[m, j]` focuses, then all leaves. `F` is the
+total number of focus steps. -/
+def bfsSteps (k : ℕ) (groups : List (List ℕ)) : List CStep :=
+  let F := groups.length + (groups.map List.length).sum
+  bfsStepsA 0 groups ++ bfsStepsB 0 groups ++
+    bfsStepsC k F 0 0 groups
+
+/-- Phase A is as long as the number of top groups. -/
+theorem bfsStepsA_length (m : ℕ) (groups : List (List ℕ)) :
+    (bfsStepsA m groups).length = groups.length := by
+  induction groups generalizing m with
+  | nil => rfl
+  | cons g gs ih =>
+    show (CStep.focus [m] g.length :: bfsStepsA (m + 1) gs).length = _
+    rw [List.length_cons, ih, List.length_cons]
+
+/-- One group's phase-B steps are as long as its leaf-list count. -/
+theorem bfsStepsBOne_length (m j : ℕ) (g : List ℕ) :
+    (bfsStepsBOne m j g).length = g.length := by
+  induction g generalizing j with
+  | nil => rfl
+  | cons L Ls ih =>
+    show (CStep.focus [m, j] L :: bfsStepsBOne m (j + 1) Ls).length = _
+    rw [List.length_cons, ih, List.length_cons]
+
+/-- Phase B is as long as the total leaf-list count. -/
+theorem bfsStepsB_length (m : ℕ) (groups : List (List ℕ)) :
+    (bfsStepsB m groups).length = (groups.map List.length).sum := by
+  induction groups generalizing m with
+  | nil => rfl
+  | cons g gs ih =>
+    show (bfsStepsBOne m 0 g ++ bfsStepsB (m + 1) gs).length = _
+    rw [List.length_append, bfsStepsBOne_length, ih]
+    simp [List.map_cons, List.sum_cons]
+
+/-- One group's phase-C steps are as long as its leaf count. -/
+theorem bfsStepsCOne_length (k F D m j : ℕ) (g : List ℕ) :
+    (bfsStepsCOne k F D m j g).length = g.sum := by
+  induction g generalizing D j with
+  | nil => rfl
+  | cons L Ls ih =>
+    show (((List.range L).map (fun i => CStep.leaf [m, j, i]
+        (3 * (F + D + i) + k + 1))) ++
+        bfsStepsCOne k F (D + L) m (j + 1) Ls).length = _
+    rw [List.length_append, List.length_map, List.length_range, ih]
+    simp [List.sum_cons]
+
+/-- Phase C is as long as the total leaf count. -/
+theorem bfsStepsC_length (k F D m : ℕ) (groups : List (List ℕ)) :
+    (bfsStepsC k F D m groups).length = (groups.map List.sum).sum := by
+  induction groups generalizing D m with
+  | nil => rfl
+  | cons g gs ih =>
+    show (bfsStepsCOne k F D m 0 g ++
+        bfsStepsC k F (D + g.sum) (m + 1) gs).length = _
+    rw [List.length_append, bfsStepsCOne_length, ih]
+    simp [List.map_cons, List.sum_cons]
+
+/-- The BFS step list is as long as groups + leaf-lists + leaves. -/
+theorem bfsSteps_length (k : ℕ) (groups : List (List ℕ)) :
+    (bfsSteps k groups).length =
+      groups.length + (groups.map List.length).sum +
+        (groups.map List.sum).sum := by
+  show (bfsStepsA 0 groups ++ bfsStepsB 0 groups ++
+      bfsStepsC k (groups.length + (groups.map List.length).sum) 0 0
+        groups).length = _
+  rw [List.length_append, List.length_append, bfsStepsA_length,
+    bfsStepsB_length, bfsStepsC_length]
+
+end E3BFS
+
 end Erdos592

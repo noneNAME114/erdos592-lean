@@ -1,5 +1,24 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 13:xx 轮，(C) E3 设计检索通过——BFS 指定位序承认混合链，Lean 步表 API 已证，VM 全绿，待备用机复验推送）
+
+- **房间模型订正（本轮重要发现，纠正 12:xx 记录与 `E1Obstruction` 节头括号）**：共享界在全局步 `i` 之前恰为 `i`，焦点步后界**不是** `C - 1`。证据皆已在 Lean 中证实：`cBalancedRound_one`（首轮三 `[0]` 焦点步按树序 `0,1,2`，界 `0 → 1 → 2 → 3`，焦点标签 commonMax `= t+1 = B+1`）；`FocusData.inducedLabel_commonMax`（`= B + boundA + boundB + 1`，(C) 数据 `boundA = boundB = 0`，故 commonMax `= B+1`）；`cStep_room`（步下标 `s` 处焦点步的房间条件是 `3*s+k+1 < C`，即界 `= 3*s+k`）；`IterState.step_needs_room`（`B + 1 < C`）。故焦点步在全局下标 `i` 处需 `i+1 < C`，叶步值取 `i+1` 即新鲜——房间只取决于**轮号**，不取决于已积累的 `C`。12:xx 记录的旧模型（焦点步后 `B := C-1`）高估了界，是错的：S1 第 2 轮（`C = 7,39,7`）在正确模型下**通过**（排序后 `7,7,39` 对界 `4,5,6`），第 2 轮房间**不**迫使 `g₀[0]` 两两不同。后果：`no_mixedChain_levelThree` 缺口原表述（"`MixedChain` ⇒ `g₀[0]` 两两不同，由第 2 轮房间兑现"）**不可证**——完整定理须以 distinctness 为条件（再由首边界单点得 1-焦点轮），或改述为另一族。E1 驳斥本身不受影响：它是轮**种类**的论证，与房间无关。
+- **本轮完成内容（已证，VM 全绿）**：(C) E3 设计检索＋Lean 步表 API——
+  - **设计检索（Python，先行）**：脚本 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/e3_design_check_20261208.py`——通用步行模拟器（pending 集动力学，五种指定位序：lex／bfs／rlex／bfs-rlex／ldesc-lex）＋修正后房间模型的轮模拟（3-焦点轮按 `C` 升序排，2-焦点轮叶步先行；叶值取全局下标 `+1`）。
+    - (A) 校核：lex 复现 E1 首边界单点（三族最早 `[0,1]` 轮皆恰 1 焦点步）；S1 在 lex＋修正模型下**全模拟通过**，轮种类 `{3: 2, 2: 3, 0: 676}`、平衡轮恰 `[10, 42, 170]`，与 (C) 设计断言逐项一致——既验证模拟器，也验证修正模型；旧模型下 S1 第 2 轮失败（`B=3, C=7,39,7` 按树序），坐实 12:xx 记录之误。
+    - (B) 随机族：五种序各 500 组随机多组族，**0 组通过**，首败皆为三树步数不等（随机族几乎无等总数；轮种类／房间之别被总数检查掩盖）——随机搜索找不到可行族，须构造。
+    - (C) BFS 构造性尝试**通过**：每树 2 组，阶段 A 取值反對角（轮 0：`2,3,4`；轮 1：`7,6,5`），`a`-和皆 `9`，故焦点相止于步 `10`（三树同）；阶段 B 轮 `2..10` 取最小可行值；末轮取值使总数恰相等（`T* = 200`）。族为树 0 `[[10, 11], [15, 19, 20, 24, 28, 29, 33]]`、树 1 `[[8, 12, 16], [17, 21, 25, 26, 30, 34]]`、树 2 `[[9, 13, 14, 18], [22, 23, 27, 31, 32]]`（组长 `[[2, 7], [3, 6], [4, 5]]`）。全模拟通过：总数皆 `200`，轮 `1..11` 皆 3-焦点轮，其余 189 轮皆叶轮。**结论：E3（BFS 指定位序）承认混合链**——lex 的首边界障碍在新序下消失（全部 `[0,j]` 焦点步集中于前置焦点相）。
+  - **Lean（新节 `E3BFS`，`Erdos592/Assembly.lean`，`end E1Obstruction` 之后）**：BFS 步表 API，6 个定义＋6 条定理，共 12 条新声明——`bfsStepsA`／`bfsStepsBOne`／`bfsStepsB`（两焦点相）＋`bfsStepsCOne`／`bfsStepsC`（叶相，叶值 `3*(F+D+i)+k+1`，即全局下标 `+1`）＋`bfsSteps`（三相拼接，`F` 为焦点步总数），及长度引理 `bfsStepsA_length`／`bfsStepsBOne_length`／`bfsStepsB_length`／`bfsStepsCOne_length`／`bfsStepsC_length`／`bfsSteps_length`。`Audit.lean` 补 12 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节无新警告；警告皆既存）；`lake env lean Audit.lean` 全绿：**1524 条声明、0 sorryAx**：1276 条恰为 [propext, Classical.choice, Quot.sound]（1265 单行＋11 跨行打印）、137 条 [propext, Quot.sound]、67 条 [propext]、1 条 [Quot.sound]、43 条零公理（与 12:xx 轮逐项一致：1512＋12，分项 ＋6 [propext]、＋6 零公理；新 12 条中 6 条恰为 [propext]、6 条零公理）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅一处注释提及）。审计日志 `/tmp/e592_audit_13xx_vm.txt`（139,300 B）；构建日志 `/tmp/e592_build_13xx_vm.txt`。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `rw` 在改写后自动试 `rfl`：若两边已定义相等，目标当场关闭，后续 tactic 报 "No goals"——`bfsSteps_length` 末尾的 `omega` 因此删去；`bfsStepsB_length`／`bfsStepsC_length` 的 `simp` 未报错，是因为 `List.map_cons`／`List.sum_cons` 在该处不是定义相等（`rw` 未合上）。
+  - `List.length_cons` 作 `rw` 时只改写首个匹配实例：`bfsStepsA_length`／`bfsStepsBOne_length` 的 cons 情形须 `rw [List.length_cons, ih, List.length_cons]`（第二处改写右端 `(g :: gs).length`）才能合上。
+  - 房间模型的关键区分：焦点步标签的 commonMax 由步**自选**（存在量词 `Tp`），(C) 设计取诱导标签（commonMax `= B+1`，界每步恰 `+1`）；旧模型 `B := C-1` 相当于取最大 commonMax，是悲观选择，不是强制。设计检索与 Lean 房间引理（`cStep_room`／`cStep_fresh`）皆按最小标签／最小叶值立约。
+  - BFS 步行的相结构（供 Lean 轮分析用）：每树步表 = A 相（`[m]` 焦点，`m` 枚）＋B 相（`[m,j]` 焦点，`Σ len` 枚）＋C 相（叶，`Σ sum` 枚）；焦点相止步 `F = #groups + Σ len`，叶相始步 `F`；叶 `[m,j,i]` 的步下标 `= F + D + i`（`D` 为之前叶表计数和），值 `= 3*(F+D+i)+k+1`。
+- **阻塞（无新增数学阻塞；(C) 路线已定为 E3，(R-σ-round)／(R-dich) 待办不变）**：(C) E3 设计检索通过，Lean 落地待续：步表下标引理（焦点／叶相的 `getElem?` 刻画）＋轮种类定理（构造族的每轮皆 0／2／3 焦点步且房间成立）＋链构造（把步表兑现为 `MixedChain`，须 (R-σ) 的 `MatchedAt` 配合）。`no_mixedChain_levelThree` 重述为条件定理（distinctness 为假设），其链↔步表对应仍缺。E3 的 Lean 落地须裁定：`PosLt` 是全局重定义为 BFS，还是只在 (C) 节内另 threading 一条 BFS 序——检索模型把序作参数，未触 `PosLt` 本体。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) E3 Lean 轮分析：`bfsSteps` 下标引理＋构造族轮种类定理；(3) (R-dich) 重演函数本体（须 (C) 落定，E3 现有设计）；(4) (R-σ-round) 待办不变。
+- **PC 验证（待补）**：
+
 ## 当前状态（2026-12-08 12:xx 轮，(C) E1 **证伪**——多顶层组 `levelThree` 族同样结构性不可能，Lean 组合核心已证，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(C) E1 设计搜索＋驳斥——新节 `E1Obstruction`（`Erdos592/Assembly.lean`，`end CChain` 之后），4 个定义＋12 条定理，共 16 条新声明：

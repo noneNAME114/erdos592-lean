@@ -1837,3 +1837,15 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.e1_firstBoundary_singleton_one
 #print axioms Erdos592.e1_firstBoundary_singleton_two
 #print axioms Erdos592.e1_firstBoundary_singleton
+#print axioms Erdos592.bfsStepsA
+#print axioms Erdos592.bfsStepsBOne
+#print axioms Erdos592.bfsStepsB
+#print axioms Erdos592.bfsStepsCOne
+#print axioms Erdos592.bfsStepsC
+#print axioms Erdos592.bfsSteps
+#print axioms Erdos592.bfsStepsA_length
+#print axioms Erdos592.bfsStepsBOne_length
+#print axioms Erdos592.bfsStepsB_length
+#print axioms Erdos592.bfsStepsCOne_length
+#print axioms Erdos592.bfsStepsC_length
+#print axioms Erdos592.bfsSteps_length
