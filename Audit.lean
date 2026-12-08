@@ -1944,3 +1944,14 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.e3_not_designated_one_after_first_create
 #print axioms Erdos592.stepFocusTableAt_of_e3Tree
 #print axioms Erdos592.bfsBalancedRound_one
+#print axioms Erdos592.BfsLt
+#print axioms Erdos592.bfsLt_irrefl
+#print axioms Erdos592.bfsLt_trans
+#print axioms Erdos592.bfsLt_trichotomy
+#print axioms Erdos592.exists_bfsMin
+#print axioms Erdos592.BuildState.IsBfsDesignated
+#print axioms Erdos592.BuildState.exists_bfsDesignated
+#print axioms Erdos592.BuildState.bfsDesignated_unique
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_of_initial
+#print axioms Erdos592.BuildState.isBfsDesignated_one_of_initial_two
+#print axioms Erdos592.bfsTripleInitial_bfsDesignated_zero

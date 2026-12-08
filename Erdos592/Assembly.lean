@@ -10551,4 +10551,196 @@ theorem bfsBalancedRound_one
 
 end E3FirstRound
 
+section E3BfsOrder
+
+/-! ### BFS designated-position order (route (b) infrastructure)
+
+BACKGROUND (19:xx round): the E3 round construction stops at round 1
+under the current step machinery: `IterState.Step` requires the stepped
+position to be the `PosLt`-designated one, and after round 0 tree `0`
+is `PosLt`-designated at `[0, 0]` while the BFS walk's round-1 step is
+`[1]` (`e3_not_designated_one_after_first_create`). The ruling on how
+the BFS order is threaded into the (C) step machinery -- (a) redefine
+`PosLt` (rejected 13:xx), (b) build BFS-designated step/round/chain
+machinery inside the (C) section, (c) another route -- is still pending.
+
+MACHINERY-LEVEL CHECK (this round, Python,
+`~/workspace/goals/erdos592-three-summand-campaign/hidden_files/e3_bfs_walk_tables_check_20261209.py`):
+the Lean step tables `bfsSteps` ARE the BFS-designated walk of
+`bfsFamGroups`, step by step -- 200/200 steps per tree, positions,
+kinds, focus `C`'s and leaf values `3*s+k+1` all matching the
+pending-set simulator's `walk(v, 'bfs')`, and the retrieval's
+constructed family is literally `bfsFamGroups`. So route (b) needs NO
+redesign of the walk: it is exactly threading BFS designation through
+the (C) step/round/chain relations, with the tables as the
+already-proved target.
+
+THIS SECTION lays the order + designation API for that threading, all
+inside the (C) section: the BFS order `BfsLt` (length first, then
+`PosLt`), its order laws, the BFS-designated position
+(`BuildState.IsBfsDesignated`, mirror of `BuildState.IsDesignated`),
+its existence + uniqueness, and the two concrete designations the E3
+rounds need first -- `[0]` at the initial state, and `[1]` after the
+first `[0]` step on a two-group build state (the BFS counterpart of
+`e3_not_designated_one_after_first_create`: under BFS designation the
+round-1 step IS `[1]`, so the 19:xx obstruction dissolves at the
+designation level).
+
+`PosLt`, `BuildState.IsDesignated`, `IterState.Step` and every
+lex-designated relation are UNTOUCHED. What is still missing for
+round 1: BFS analogues of `IterState.Step` / `StepFocusTableAt` /
+`BalancedRound` (a BFS step relation that takes `IsBfsDesignated`
+where the lex relations take `IsDesignated`), then the round-1 step
+lemma at `[1]` mirroring `stepFocusTableAt_of_e3Tree`. -/
+
+/-- The BFS order on positions: shorter first, ties broken by `PosLt`
+(length-then-lex). This is the designated-position order of the E3
+design retrieval, threaded here as a (C)-local order; `PosLt` itself
+is not changed. -/
+def BfsLt (p q : List ℕ) : Prop :=
+  p.length < q.length ∨ (p.length = q.length ∧ PosLt p q)
+
+theorem bfsLt_irrefl (p : List ℕ) : ¬ BfsLt p p := by
+  intro h
+  rcases h with h | ⟨h, hpos⟩
+  · exact Nat.lt_irrefl _ h
+  · exact posLt_irrefl p hpos
+
+theorem bfsLt_trans {a b c : List ℕ} (h₁ : BfsLt a b) (h₂ : BfsLt b c) :
+    BfsLt a c := by
+  rcases h₁ with h₁ | ⟨h₁len, h₁pos⟩ <;>
+    rcases h₂ with h₂ | ⟨h₂len, h₂pos⟩
+  · exact Or.inl (Nat.lt_trans h₁ h₂)
+  · exact Or.inl (by omega)
+  · exact Or.inl (by omega)
+  · exact Or.inr ⟨h₁len.trans h₂len, posLt_trans h₁pos h₂pos⟩
+
+theorem bfsLt_trichotomy : ∀ a b : List ℕ,
+    BfsLt a b ∨ a = b ∨ BfsLt b a := by
+  intro a b
+  rcases lt_trichotomy a.length b.length with h | h | h
+  · exact Or.inl (Or.inl h)
+  · rcases posLt_trichotomy a b with h' | h' | h'
+    · exact Or.inl (Or.inr ⟨h, h'⟩)
+    · exact Or.inr (Or.inl h')
+    · exact Or.inr (Or.inr (Or.inr ⟨h.symm, h'⟩))
+  · exact Or.inr (Or.inr (Or.inl h))
+
+/-- A nonempty finite set of positions has a BFS-least element. -/
+theorem exists_bfsMin {s : Finset (List ℕ)} (hne : s.Nonempty) :
+    ∃ m ∈ s, ∀ x ∈ s, m = x ∨ BfsLt m x :=
+  exists_min_of_trichotomy bfsLt_trichotomy
+    (fun h₁ h₂ => bfsLt_trans h₁ h₂) hne
+
+/-- The (C)-local BFS designation: a pending position that is
+BFS-first among all pending positions. Mirror of
+`BuildState.IsDesignated`, with `BfsLt` in place of `PosLt`. -/
+def BuildState.IsBfsDesignated (S : BuildState) (q : List ℕ) : Prop :=
+  q ∈ S.pending ∧ ∀ r ∈ S.pending, q = r ∨ BfsLt q r
+
+theorem BuildState.exists_bfsDesignated (S : BuildState)
+    (hne : S.pending.Nonempty) :
+    ∃ q, S.IsBfsDesignated q := by
+  obtain ⟨m, hm, hmin⟩ := exists_bfsMin hne
+  exact ⟨m, hm, hmin⟩
+
+theorem BuildState.bfsDesignated_unique {S : BuildState} {q₁ q₂ : List ℕ}
+    (h₁ : S.IsBfsDesignated q₁) (h₂ : S.IsBfsDesignated q₂) : q₁ = q₂ := by
+  obtain ⟨h₁mem, h₁min⟩ := h₁
+  obtain ⟨h₂mem, h₂min⟩ := h₂
+  rcases h₁min q₂ h₂mem with h | h
+  · exact h
+  · rcases h₂min q₁ h₁mem with h' | h'
+    · exact h'.symm
+    · exact absurd (bfsLt_trans h h') (bfsLt_irrefl q₁)
+
+/-- Mirror of `BuildState.isDesignated_zero_of_initial`: in a build
+state whose only created position is the root, with next slot `0` at
+the root and positive quota there, the position `[0]` is
+BFS-designated too -- it is the only pending position. -/
+theorem BuildState.isBfsDesignated_zero_of_initial {B : BuildState}
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hquota : 0 < B.quota []) :
+    B.IsBfsDesignated [0] := by
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[], by rw [hcreated]; exact Finset.mem_singleton_self [],
+      hquota, by rw [hns, List.nil_append]⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, -, hrq⟩ := hr
+    rw [hcreated, Finset.mem_singleton] at hp
+    subst hp
+    rw [hns, List.nil_append] at hrq
+    exact Or.inl hrq.symm
+
+/-- After the first `[0]` step on a two-group build state, `[1]` IS
+the BFS-designated position: the pending positions are `[1]` (length
+1) and `[0, 0]` (length 2), and length decides. This is the BFS
+counterpart of `e3_not_designated_one_after_first_create`, which says
+`[1]` is NOT `PosLt`-designated there. Mirror of
+`BuildState.isDesignated_zero_zero_of_initial_two`, with the length
+comparison replacing the lex comparison at `[0, 0]`. -/
+theorem BuildState.isBfsDesignated_one_of_initial_two {B : BuildState}
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (B.create [] [0] 2).IsBfsDesignated [1] := by
+  have hcr : (B.create [] [0] 2).created = {[], [0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+    · rintro (rfl | rfl)
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+  have hq0 : (B.create [] [0] 2).quota [] = 1 := by
+    have h := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := 2) (by simp)
+    rw [hq] at h
+    exact h
+  have hchild : B.ChildrenInitial := by
+    intro p k hmem j _
+    rw [hcreated, Finset.mem_singleton] at hmem
+    have hlen := congrArg List.length hmem
+    simp at hlen
+  have hnsR : (B.create [] [0] 2).nextSlot [] = 1 := by
+    have h := BuildState.nextSlot_create_parent B (p := []) (qq := 2) hchild
+    rw [hns] at h
+    exact h
+  have hns0 : (B.create [] [0] 2).nextSlot [0] = 0 := by
+    show Nat.find (exists_missing_slot (B.create [] [0] 2) [0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [BuildState.create_mem_created, hcreated, Finset.mem_singleton]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[], by rw [hcr]; exact Finset.mem_insert_self [] _, by rw [hq0]; decide, by rw [hnsR]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    rw [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl
+    · exact Or.inl (by rw [hrq, hnsR]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns0]
+      show BfsLt [1] [0, 0]
+      exact Or.inl (by decide)
+
+/-- Every tree of the E3 initial state is BFS-designated at `[0]`. -/
+theorem bfsTripleInitial_bfsDesignated_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).build.IsBfsDesignated [0] :=
+  BuildState.isBfsDesignated_zero_of_initial
+    (bfsTripleInitial_trees_created hfund t)
+    (bfsTripleInitial_trees_nextSlot hfund t)
+    (by rw [bfsTripleInitial_trees_quota hfund t]; decide)
+
+end E3BfsOrder
+
 end Erdos592
