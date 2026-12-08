@@ -10438,6 +10438,46 @@ theorem ThreeIterState.stepFocus_tab_all (G : ThreeIterState) (t : Fin 3)
       IterState.step]
   · simp only [ThreeIterState.stepFocusTrees, hi, if_false, IterState.syncTwoRounds]
 
+/-- A leaf step of the three-tree state preserves every tree's table
+(local copy, mirroring `ThreeIterState.stepFocus_tab_all` above:
+`Dichotomy`'s `stepLeaf_tab` sits downstream and is not in scope). -/
+theorem ThreeIterState.stepLeaf_tab_all (G : ThreeIterState) (t : Fin 3)
+    (p : List ℕ) (n : ℕ) (nq : WTree.{0})
+    (hG : G.ThreeInv) (hfresh : G.bound < n) (i : Fin 3) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).tab = (G.trees i).tab := by
+  show (G.stepLeafTrees t p n nq hG hfresh i).tab = (G.trees i).tab
+  by_cases hi : i = t
+  · subst hi
+    simp only [ThreeIterState.stepLeafTrees, if_true, IterState.syncTwoRounds,
+      IterState.leafStep]
+  · simp only [ThreeIterState.stepLeafTrees, hi, if_false, IterState.syncTwoRounds]
+
+/-- A tree-indexed focus step keeps the table of every tree. -/
+theorem ThreeIterState.stepFocusTableAt_tab_all {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.StepFocusTableAt T G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_tab_all G t p F Tp nq Xi Xj hG hT i
+
+/-- A tree-indexed table step keeps the table of every tree. -/
+theorem ThreeIterState.tableStepAt_tab_all {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.TableStepAt T T' G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.stepFocusTableAt_tab_all hfocus i
+  · exact ThreeIterState.stepLeaf_tab_all G t p n nq hG hfresh i
+
+/-- A balanced round keeps the table of every tree. -/
+theorem ThreeIterState.balancedRound_tab {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BalancedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.stepFocusTableAt_tab_all hstep₃,
+    ThreeIterState.stepFocusTableAt_tab_all hstep₂,
+    ThreeIterState.tableStepAt_tab_all hstep₁]
+
 /-- The first balanced round at the E3 initial state, for any
 bound-respecting σ with the σ-matched table: three focus steps in
 increasing tree order `0, 1, 2` (the `bfsFam_round_order` application
@@ -10870,6 +10910,108 @@ theorem bfsTripleInitial_trees_atPath_zero_zero {fund : Ordinal.{0} → ℕ → 
     exact e3Tree_atPath_zero_zero _ (by decide)
 
 end E3ZeroZeroApi
+
+section E3ZeroOneApi
+
+/-! ### E3 `[0, 1]` datum / node API
+
+The fourth designated node / datum of the E3 triple (group `0`,
+second leaf list), placed after `E3ZeroZeroApi`: the round-3
+extension (post-round-3 setup facts for round 4) needs this API, and
+the `[0, 1]` focus-step lemma itself stays in `E3FourthRound` below.
+
+The node is `levelOne` of the second leaf list of group `0`, whose
+leaf count is `11, 12, 13` on trees `0, 1, 2` (no closed form in `t`:
+the round-4 step lemma states `commonMax` as `children.length - 1`,
+and the round-4 proof instantiates the concrete lengths `11, 12, 13`
+by kernel computation). -/
+
+/-- The second leaf list of group `0` exists on every tree of the family. -/
+theorem e3Groups_zero_one_mem (k : ℕ) (hk : k < 3) :
+    (1 : ℕ) < ((e3Groups k)[0]'(e3Groups_zero_mem k hk)).length := by
+  have h := e3Groups_zero_length k hk
+  omega
+
+/-- The fourth designated node of tree `t` of the E3 triple: the
+level-one node at position `[0, 1]` (group `0`, second leaf list). -/
+abbrev e3TripleNodeZeroOne (t : Fin 3) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[0]'(e3Groups_zero_mem t.val t.isLt))[1]'
+    (e3Groups_zero_one_mem t.val t.isLt))
+
+/-- The E3 table datum at the fourth designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumZeroOne (t : Fin 3) : FocusData :=
+  schedDatum (e3TripleNodeZeroOne t) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's fourth designated position
+`[t, 0, 1]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_zero_one (t : Fin 3) :
+    e3TripleTab [t.val, 0, 1] = some (e3TripleDatumZeroOne t) := by
+  show e3Tab t.val [0, 1] = some (e3TripleDatumZeroOne t)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_zero_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_zero_one_mem t.val t.isLt))]
+
+/-- At the fourth designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_zero_one {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 0, 1] =
+      some (sigmaGenData T.σ G t (e3TripleDatumZeroOne t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_zero_one t
+
+/-- The fourth designated node of tree `0` has `11` children (the
+second leaf list of group `0` holds eleven leaf values). -/
+theorem e3TripleNodeZeroOne_children_length_zero :
+    (e3TripleNodeZeroOne 0).children.length = 11 := by decide
+
+/-- The fourth designated node of tree `1` has `12` children. -/
+theorem e3TripleNodeZeroOne_children_length_one :
+    (e3TripleNodeZeroOne 1).children.length = 12 := by decide
+
+/-- The fourth designated node of tree `2` has `13` children. -/
+theorem e3TripleNodeZeroOne_children_length_two :
+    (e3TripleNodeZeroOne 2).children.length = 13 := by decide
+
+/-- The fourth designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeZeroOne_label (t : Fin 3) :
+    (e3TripleNodeZeroOne t).label = 1 := label_levelOne _
+
+/-- The level-one node at `[0, 1]` is the second leaf list of group `0`. -/
+theorem e3Tree_atPath_zero_one (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [0, 1] = some (e3TripleNodeZeroOne ⟨k, hk⟩) := by
+  exact e3Tree_atPath_pair k (e3Groups_zero_mem k hk)
+    (e3Groups_zero_one_mem k hk)
+
+/-- The table datum at `[0, 1]` of any tree of the E3 initial state
+is that tree's E3 datum there. -/
+theorem bfsTripleInitial_trees_tab_zero_one {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).tab [0, 1] =
+      some (e3TripleDatumZeroOne t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_pair 0
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 0 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_one_mem 0 (by decide)))
+  · exact e3Tab_pair 1
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 1 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_one_mem 1 (by decide)))
+  · exact e3Tab_pair 2
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 2 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_one_mem 2 (by decide)))
+
+/-- Every tree of the E3 initial state sits on its `[0, 1]` node. -/
+theorem bfsTripleInitial_trees_atPath_zero_one {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 1] =
+      some (e3TripleNodeZeroOne t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_zero_one _ (by decide)
+
+end E3ZeroOneApi
 
 section E3BfsOrder
 
@@ -11367,6 +11509,14 @@ theorem ThreeIterState.bfsStepFocusTableAt_threeInv {T : SigmaGenTable}
   obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
   exact ThreeIterState.stepFocus_threeInv_bfs hstep
 
+/-- A BFS tree-indexed focus step keeps the table of every tree. -/
+theorem ThreeIterState.bfsStepFocusTableAt_tab {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepFocusTableAt T G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_tab_all G t p F Tp nq Xi Xj hG hT i
+
 /-- A BFS tree-indexed focus step keeps every pair play following the
 table's σ, with no separation hypothesis: the generated data is
 σ-compatible by construction. -/
@@ -11492,6 +11642,15 @@ theorem ThreeIterState.bfsTableStepAt_follows {T T' : SigmaGenTable}
   · subst hT'
     exact ThreeIterState.stepLeafRefined_follows hfol (hsep t)
 
+/-- A BFS tree-indexed table step keeps the table of every tree. -/
+theorem ThreeIterState.bfsTableStepAt_tab {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsTableStepAt T T' G G' t) (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.bfsStepFocusTableAt_tab hfocus i
+  · exact ThreeIterState.stepLeaf_tab_all G t p n nq hG hfresh i
+
 /-- A BFS tree-indexed table step appends one round to each of the two
 pair plays through `t` and leaves the third play untouched, whether the
 step is a focus step or a leaf step. -/
@@ -11578,6 +11737,15 @@ theorem ThreeIterState.bfsBalancedRound_follows {T T' : SigmaGenTable}
   exact ThreeIterState.bfsStepFocusTableAt_follows hstep₃
     (ThreeIterState.bfsStepFocusTableAt_follows hstep₂
       (ThreeIterState.bfsTableStepAt_follows hstep₁ hfol hsep))
+
+/-- A BFS balanced round keeps the table of every tree. -/
+theorem ThreeIterState.bfsBalancedRound_tab {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G') (i : Fin 3) :
+    (G'.trees i).tab = (G.trees i).tab := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩, ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.bfsStepFocusTableAt_tab hstep₃,
+    ThreeIterState.bfsStepFocusTableAt_tab hstep₂,
+    ThreeIterState.bfsTableStepAt_tab hstep₁]
 
 /-- One BFS leaf round of the three-tree iteration: the mirror of
 `ThreeIterState.LeafRound`, with `BfsStepLeafAt` in place of
