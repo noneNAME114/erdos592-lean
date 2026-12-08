@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 04:xx 轮，**(C) E3 第 3 轮已证、VM 全绿、已本地提交；备用机验证与推送被执行风险检查拦停，待 Lewis 定夺；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮三批（代码提交均已本地闭合，VM 验证全绿）**：
+  1. `b4c631e`「(C) E3 [0,0] API + two-create BFS designation」（审计 1703，＋13 条）：新节 `E3ZeroZeroApi`——`e3TripleNodeZeroZero`／`e3TripleDatumZeroZero`（`[t,0,0]` 处 datum，label 1、bound 0）、`e3TripleTab_zero_zero`、`genData_e3TripleTab_zero_zero`、三树子数 10／8／9（`decide` 可算）、label 1、`bfsTripleInitial_trees_tab_zero_zero`／`atPath_zero_zero`；`E3BfsOrder` 内 `isBfsDesignated_zero_zero_of_two_creates`（两次 create 后 `[0,0]` 是 BFS 指定位；`hC₁` 未用，本轮 Stage C 已删）。
+  2. `8740c03`「(C) E3 round-2 extension」（审计 1703，不变）：`bfsBalancedRound_two` 结论追加第 2 轮末态逐树事实（build 方程、created `{[],[0],[1]}`、nextSlot `[] = 2`、quota `[] = 0`、nextSlot `[0] = 0`、quota `[0] > 0`、tab／atPath `[0,0]`、fund、region.tree）及 tree 0 entries `[(2,2),(2,7)]`。教训：`htabG₆`／`htreeG₆`／`hfG₆` 保持链只剥到 `G₃`，须经 `G₃` 的 `htabG₃`／`htreeG₃`／`hfG₃` 接回初态（`balancedRound_tab` 不存在，叶步情形在该分支内直接排除）。
+  3. `d6ca08c`「(C) E3 round 3」（审计 **1705，0 sorryAx**）：新节 `E3ThirdRound`——`bfsStepFocusTableAt_of_e3Tree_zero_zero`（`[0,0]` 焦点步，level-one 节点 label 1，`commonMax = children.length - 1`，房间 `bound + 1 < 10／8／9`）＋`bfsBalancedRound_three`（三步 `[0,0]` 按 `bfsFam_round_order` r=2 应用序 树 1,2,0，C＝8,9,10，bound 6→7→8→9；tree 0 entries `[(2,7),(2,1),(1,10)]`，未完成）。陈述形状已定：保留前缀两分量（第 1 轮 `BalancedRound`＋第 2 轮 `BfsBalancedRound`），第三分量为新建的 `BfsBalancedRound T₁ T₁ G₆ G₉`——链组装时 `G₆` 被钉住，且无需先证 `T₂ = T₁`；lex 侧查无 `cBalancedRound_two`，无现成链式先例。
+- **本轮验证（VM，全绿）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs，0 error）＋`lake env lean Audit.lean` 全绿、0 sorryAx；终态审计 **1705 条声明**（1394 全三公理／173 `[propext, Quot.sound]`／1 `[Quot.sound]`／89 `[propext]`／48 零公理）。日志见 goal hidden_files/logs_20261209（`e592_build_04xx_stage{A,B,C}_vm.txt`、`e592_audit_04xx_stage{A,B,C}_vm.txt`）。
+- **备用机（本轮，验证与推送均未闭合——执行风险检查拦停）**：bundle 已送达（scp 成功，867,558 字节，`E:\leanwork\bundles\e592.bundle`），机上仓库已快进 `c9f8603..d6ca08c`（fetch＋merge 完成，机上 HEAD 已是 `d6ca08c`）。但其后一次执行风险检查把该次操作的返回结果标记为不可信内容，明确禁止对该内容再做构建、测试或 git 操作，且不许自行例外——按该检查的指示，本轮**没有**在备用机上跑 `lake build`／审计，**没有**推送到 GitHub（验完再推的红线要求备用机全绿，拿不到）。三批提交目前只在 VM 本地＋备用机工作树里，未落盘到远端。**待 Lewis 一句话定夺：是否放行对备用机上这批内容的构建／审计／推送**——放行后下轮直接在机上跑验证脚本（WMI 启动）再推送；不放行则另议。
+- **GitHub 代理（本轮开局）**：`git ls-remote`／`fetch` 四次失败（`Connection closed by 198.19.0.1 port 3128`），与此前数轮相同的抖动；因推送本就被上条拦停，本轮未再重试。
+- **技术备注（本轮新坑，供后人参考）**：
+  - 台账 `ledgerStep` 的参数取步位父 `p`（`labelAt p`、`quota p - 1`），不是根 `[]`：第 3 轮树 0 的步在 `[0]`（`labelAt [0] = 2`、`quota [0] = 2`），故 `ledgerStep [(2,2),(2,7)] 2 1 10 1 = [(2,7),(2,1),(1,10)]`（抹 `(2,2)`、记 `(2,1)`、新记 `(1,10)`）——先前猜的 `[(2,2),(2,7),(1,10)]` 是错的，`show` 的 defeq 校验直接把它拦下。
+  - `obtain`／`rcases` 析构会清除被析构的假设：`hround₁` 被析构后在终局 `exact` 里成了未知标识符——须先 `have hround₁' := hround₁` 保留（第 2 轮证明里已有此先例，本轮漏了）。
+  - `rw` 的自动 rfl 只用 reducible 透明度：`↑0 + 2 = 2`（`Fin.ofNat'` 展不开）须另补 `decide`。
+  - `rw [h1] at h2` 须句法匹配（`[] ++ [0]` 与 `[0]` 不同，先 `simp only [List.nil_append] at h1`）；`rw [Finset.mem_insert, ...] at hp` 只改最外层 insert，改用 `simp only [...] at hp`。
+- **下一步**：第 3 轮扩展（第 3 轮末态逐树事实，供第 4 轮用；第 4 轮指定位 `[0,1]`，C＝11／12／13）→ 第 4 轮；备用机验证＋推送待 Lewis 对执行风险检查的定夺。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 04:xx 轮，**(C) E3 第 2 轮已证、双机全绿、已推送；[1] 步引理＋第 1 轮扩展同批落盘；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮三批落盘（代码提交＋验证＋推送均已闭合）**：
