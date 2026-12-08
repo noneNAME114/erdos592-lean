@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 04:xx 轮，**(C) E3 第 2 轮已证、双机全绿、已推送；[1] 步引理＋第 1 轮扩展同批落盘；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮三批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `6c5be31`「(C) E3 round-2 [1] focus-step lemma + API」（审计 1685）：新节 `E3SecondRound`——`[1]` datum／节点 API（`e3TripleNodeOne`／`e3TripleDatumOne`、组 1 长度 `7 - t`、`e3TripleTab_one`、`genData_e3TripleTab_one`、节点子数 `7 - t`）＋步引理 `bfsStepFocusTableAt_of_e3Tree_one`（`commonMax = 6 - t`、房间 `bound + 1 < 7 - t`，`exists_succStep_realizing` 镜像 `stepFocusTableAt_of_e3Tree`）。
+  2. `5e4fedc`「(C) E3 round-1 extension + [1] API move」（审计 1689）：`[1]` API 前移至新节 `E3OneApi`（`E3FirstRound` 之前，因第 1 轮扩展需用）；新增 `bfsTripleInitial_trees_tab_one`／`bfsTripleInitial_trees_atPath_one`、`stepFocus_tab_all`（本地版：Dichotomy 的同名引理在 Assembly 下游，不在作用域）、`isBfsDesignated_one_of_initial_two_gen`（通用子数 `C`，位于 `E3BfsOrder` 原引理之后）；`bfsBalancedRound_one` 结论追加第 1 轮末态逐树事实（build 方程、created、nextSlot、quota `= 1`、tab／atPath `[1]`、fund、region.tree）及 tree 0 entries `[(3,1),(2,2)]`。
+  3. `c9f8603`「(C) E3 balanced round 2」（审计 1690）：`bfsBalancedRound_two`——三步 `[1]` 焦点步按 `bfsFam_round_order` r=1 应用序（树 2,1,0，C＝5,6,7，`#eval` 核实 `bfsFamFocusC 1 = (7,6,5)`），bound 3→4→5→6，tree 0 entries `[(2,2),(2,7)]`，未完成；第 1 轮见证的首步为叶步的情形在 Lean 内排除（初态指定位 `[0]` 是 level-two 节点、label 2，非叶节点）。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs，0 error）＋`lake env lean Audit.lean` 全绿、0 sorryAx，备用机 WMI 启动验证脚本全绿且审计记录与 VM **逐条相同**：`6c5be31` 审计 1685（1369→1375 全三公理，其余分项不变）、`5e4fedc` 审计 1689（1379 全三公理）、`c9f8603` 审计 1690（1380 全三公理；分项：1380／172／1／89／48）。三批皆已推送，远端 HEAD 已核实为 `c9f8603`（＝VM HEAD）。构建／审计／备用机日志见 goal hidden_files/logs_20261209（`e592_build_03xx_e3second_vm.txt`、`e592_build_03xx_stage1*_vm.txt`、`e592_build_03xx_round2*_vm.txt` 及对应审计与 `verify_20261209_03xx_*_pc.log`）；设计笔记更新见 `e3_round2_design_20261209.md`（含第 3 轮待办）。
+- **执行风险检查（本轮两次）**：Stage 1 的 scp 首次报 `Host key verification failed`（退出 255）——ssh 本身正常、known_hosts 唯一条目无变化，属瞬时代理故障，重试即通（`SCP_EXIT=0`，主机密钥核实匹配）；另三次构建调用中一次被服务重启打断（未完成返回），重跑后全绿，无状态损坏。均按 Lewis 00:22 改令自行决策放行，不再逐次请示。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `muse.edit` 的 old_text 是子串匹配：`...bfsMixedChain_counted` 会同时命中 `...bfsMixedChain_counted_aux` 行首，替换后残留 `_aux` 拼到新块末行——锚点务必含足够上下文（改后已复核：Audit.lean 1685 行无重复）。
+  - `IsBfsDesignated` 定义在 `E3BfsOrder`（`E3FirstRound` 之后）：需用它的引理不能放在 `E3FirstRound` 内；第 1 轮结论因此只给 build 事实，指定位由第 2 轮从 build 方程经广义引理推。另：`Dichotomy` 在 `Assembly` 下游（Dichotomy 导入 Assembly）——Assembly 内同名引理会撞车，须另起名（如 `stepFocus_tab_all`）；`Dichotomy` 的 `stepFocus_tab`／`syncTwoRounds_tab`／`step_tab` 在 Assembly 内不可用。
+  - `∀` 体会吞掉尾随 `∧` 链的合取项（缩进不能截断）：entries 合取项须放在 `∀` 之前。
+  - `rw [h]` 可把 `2 - 1 = 1` 自动 rfl 闭合，其后 `decide` 会报无目标；Ordinal 等式 `decide` 失效（classical DecidableEq）——用 `two_ne_zero.symm`；`(↑1 + 2)` 与 `3` 的 rfl 需默认透明度——子数等式用 `simpa using ...` 先定型。
+  - `ledgerStep [(3,1),(2,2)] 3 0 7 2 = [(2,2),(2,7)]`（`simp [ledgerStep]` 可算）。
+- **下一步**：第 3 轮——指定位为 `[0,0]`（待定父 `[0]`／`[1]`，`[0,0]` 以 BfsLt 字典序胜出）。需：`[0,0]` datum（表在 `[t,0,0]` 处是何值？）、`[0,0]` 步引理、两次 create 的 BFS 指定位引理（build `((B.create [] [0] C₀).create [] [1] C₁)`；`create_childrenInitial` 保持 `ChildrenInitial`）；建第 3 轮时照例先扩展 `bfsBalancedRound_two` 的结论（加第 2 轮末态事实），再证第 3 轮。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 03:xx 轮，**(C) E3 BFS 步／轮／链机械已证、双机全绿、已推送；(b) 路线按已记录的主 Muse 判断推进，正式裁定标签仍未到**）
 
 - **开局核查（只读，均已核实）**：VM HEAD `670ce67`＝远端 HEAD `670ce67`（`ls-remote`＋`fetch` 核实，无待推；开局 `fetch` 一次代理抖动失败，重试即通）；备用机 HEAD `b21cc16`，工作树干净（仅旧未跟踪日志文件）；机上无 lean／lake／python 进程在跑（`tasklist` 核实，SPCD 未在跑，不碰、不等）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康，与 02:xx 一致；记忆检索：E3 指定位 (a)/(b)/(c) 的正式裁定标签仍未到，但主 Muse 的判断已在记忆中（2026-12-08：走 (b)，在 (C) 节内另建 BFS 指定位机械、重证保持引理，`PosLt` 全局不动；另两条路已判成本更高），且 Lewis 2026-12-08 已授权「你觉得哪个好就走哪个」。本轮据此推进 (b) 机械——全部为新增节，`PosLt`／`IsDesignated`／既有步／轮／链机械一字未动；若日后裁定为 (c)，本节闲置、无牵连。
