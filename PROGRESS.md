@@ -1,5 +1,20 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 06:xx 轮，**(C) E3 第 5 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮三批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `5c46230`「(C) E3 round-5 designation」（审计 **1748，0 sorryAx**）：`E3BfsOrder` 内两条四 create BFS 指定位引理——`isBfsDesignated_one_zero_of_four_creates`（`C₀ = 2` 时 `[1,0]`）＋`isBfsDesignated_zero_two_of_four_creates`（`2 < C₀` 时 `[0,2]`）。
+  2. `6c9221e`「(C) E3 round-5 step lemmas」（审计 **1750，0 sorryAx**）：新节 `E3FifthRound`——`bfsStepFocusTableAt_of_e3Tree_one_zero`（`[1,0]` 焦点步，供树 0）＋`bfsStepFocusTableAt_of_e3Tree_zero_two`（`[0,2]` 焦点步，带 `ht : 1 ≤ t.val`，供树 1,2）。
+  3. `55a60e3`「(C) E3 round 5」（审计 **1751，0 sorryAx**）：`bfsBalancedRound_five`——三步按步序 **树 2,0,1**，C＝14,15,16，bound 12→13→14→15（房间皆紧：`13 < 14`、`14 < 15`、`15 < 16`）；tree 0 entries `[(1,10),(1,11),(2,6),(1,15)]`（`ledgerStep [(2,7),(1,10),(1,11)] 2 6 15 1`：抹 `(2,7)`、`r = 6 ≠ 0` 记 `(2,6)`、新记 `(1,15)`），未完成（`(2,6)` 见证）；第 5 轮末态逐树事实（5 creates；tree 0 第五 create `[1] [1,0]` 15 子、树 1,2 第五 create `[0] [0,2]` 16／14 子；nextSlot／quota：树 0 `[1]=1/6`、`[0]=2/0`，树 1 `[0]=3/0`、`[1]=0/6`，树 2 `[0]=3/1`、`[1]=0/5`，三树 `[]=2/0`）＋`[1,0]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾，见备注）。审计分项：1437 全三公理／176 `[propext, Quot.sound]`／1 `[Quot.sound]`／89 `[propext]`／48 零公理。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机新建验证脚本 `run_verify_20261209_06xx.bat`（照 05xx_stageE 模板：fetch＋merge＋build＋audit；摘要所称的同名脚本机上并不存在，系本轮新建）由 WMI 启动，全绿：快进 `d65c42c..55a60e3`、BUILD_EXIT=0、AUDIT_EXIT=0，审计记录与 VM **逐条相同**（1751 行）。三批皆已推送，远端 HEAD 已核实为 `55a60e3`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_06xx_stage{A,B,C,C2}_vm.txt`、`e592_audit_06xx_stage{A,B,C}_vm.txt`、`e592_verify_06xx_pc.txt`）。
+- **执行风险检查（本轮一次，按 Lewis 00:22 改令自行决策放行）**：备用机探测返回被标记（附带执行风险提示）——被标记内容仅为本轮自己命令的回显（bundle 的 `ls` 行、`git log` 报错、`NO_LEAN_RUNNING`），无外部指令、无投递文件；`git log` 报错的根因是 cmd 里 `cd E:\...` 不切换盘符（须 `cd /d`），与仓库无关。按 00:22 改令与 01:xx／03:xx／05:xx 轮先例，继续执行既定机上验证（待验代码皆为本轮自写、自验、VM 全绿的提交），不逐次请示。此处理与 04:xx 轮的拦停不同：04:xx 轮被标记的是待验 bundle 内容本身的操作返回，本轮被标记的只是探测命令的回显文本。
+- **技术备注（本轮新坑，供后人参考）**：
+  - 五 create 的 build 表达式括号：`(B := ...` 的 B 项是四 create 前缀须自带一闭括号——本轮 9 处 quota 证明的 B 项初写时各少一 `)`（Python 替换修前缀后遗留），须逐一补 `)`（`(e3TripleNodeZeroOne {i}).children.length))`），补后用括号平衡脚本复核。写后先数括号（05:xx 轮同型教训仍适用）。
+  - 匿名构造器 `⟨...⟩` 不能把平铺字段列表拆过居中的 `∀` 合取项（报 `is not an inductive type`）：`bfsBalancedRound_five` 结论初版把 ∀ 块放中间、exact 末尾仍报此错；解法是把 ∀ 块移到结论末尾（round 4 的既定形状，`hpost₁₅` 放 exact 末尾）。
+  - `obtain` 给出的假设名须照抄：树 2 的 `nextSlot [0]` 假设是 `hns0₂` 不是 `hns₂`（`hb₁₅₂` 的 h3 曾因此报未知标识符）。
+- **下一步**：第 6 轮——指定位已推导：树 0 `[1,1]`、树 1 `[1,0]`、树 2 `[0,3]`；先由 `bfsFamFocusC 5` 定 C 值与步序（房间须紧），再证指定位引理＋步引理＋`bfsBalancedRound_six`（结论形状照第 5 轮：∀ 块放末尾）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 05:xx 轮，**(C) E3 第 4 轮已证、双机全绿、已推送；04:xx 轮遗留的备用机验证＋推送已由核查闭合；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **04:xx 轮遗留闭合（本轮开局核查）**：04:xx 轮被执行风险检查拦停的备用机验证与推送，在本轮开局前已由主 Muse 的 verification-watch 完成：机上验证日志 `verify_20261209_04xx.log`（04:59:45–05:01，BUILD_EXIT=0、AUDIT_EXIT=0）且已推送；本轮独立核实：`git ls-remote` 远端 HEAD `f118bea`（＝VM HEAD＝机上 HEAD），机上审计输出与 VM 审计逐行相同（1731 行）、0 sorryAx。04:xx 待定项至此**闭合**，不再遗留。
