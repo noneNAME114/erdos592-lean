@@ -2002,3 +2002,11 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.ThreeIterState.bfsMixedChainCounted_to_bfsMixedChain
 #print axioms Erdos592.ThreeIterState.bfsMixedChain_counted_aux
 #print axioms Erdos592.ThreeIterState.bfsMixedChain_counted
+#print axioms Erdos592.e3TripleNodeOne
+#print axioms Erdos592.e3TripleDatumOne
+#print axioms Erdos592.e3Groups_one_mem
+#print axioms Erdos592.e3Groups_one_length
+#print axioms Erdos592.e3TripleTab_one
+#print axioms Erdos592.SigmaGenTable.genData_e3TripleTab_one
+#print axioms Erdos592.e3TripleNodeOne_children_length
+#print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one
