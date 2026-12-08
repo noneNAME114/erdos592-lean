@@ -2050,6 +2050,8 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_tab_zero_one
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_of_three_creates
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_of_four_creates
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_two_of_four_creates
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_zero_one
 #print axioms Erdos592.bfsBalancedRound_four
 #print axioms Erdos592.e3Groups_one_zero_mem
