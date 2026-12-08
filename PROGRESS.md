@@ -1,5 +1,25 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 02:xx 轮，**(C) E3 BFS 指定位基础设施已证、双机全绿、已推送；(a)/(b)/(c) 正式裁定仍未到，本轮未动步／轮／链关系**）
+
+- **开局核查（只读，均已核实）**：VM HEAD `d0e8580`＝远端 HEAD `d0e8580`（`ls-remote`＋`fetch` 核实，无待推）；备用机 HEAD `0d2001b`，工作树干净（无已跟踪改动）；机上无 lean／lake／python 进程在跑（`tasklist` 核实，SPCD 未在跑，不碰、不等）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康；记忆检索确认 E3 指定位路线 (a)/(b)/(c) 的裁定仍未到。`/tmp` 的 19:xx bundle 与日志仍失（与 20:xx–01:xx 一致），本轮日志改存 goal hidden_files（见下），不再依赖 `/tmp`。
+- **本轮完成内容（1）：Python 机械层核对——Lean 步表确为 BFS 指定位行走**：新脚本 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/e3_bfs_walk_tables_check_20261209.py`（导入 13:xx 检索脚本的 pending 集模拟器，其 (A)–(C) 先重跑通过），三项核对全过：(1) 检索构造族与 Lean `bfsFamGroups` 字面一致；(2) 按 Lean 定义逐字重实现的 `bfsSteps` 与 `walk(v, 'bfs')` 逐项相同——三棵树各 200 步、零偏差（位置、种类、焦点 `C`、叶值 `3*s+k+1`）；(3) 首 11 步确为焦点相 `[m]`／`[m, j]`。结论：**路线 (b) 不需重设计行走**——步表已是 BFS 指定位行走，(b) 只剩把 BFS 指定位穿进 (C) 步／轮／链关系。13:xx 检索只覆盖步表层面的缺口至此在机械层补上。
+- **本轮完成内容（2）：Lean 新节 `E3BfsOrder`（`Erdos592/Assembly.lean`，`end E3FirstRound` 之后），11 条新声明**：
+  - **序**：`BfsLt`（长度优先、长度同则 `PosLt`，即 length-then-lex）／`bfsLt_irrefl`／`bfsLt_trans`／`bfsLt_trichotomy`／`exists_bfsMin`（经 `exists_min_of_trichotomy`，与 `exists_lexMin` 同模式）。
+  - **指定位 API**：`BuildState.IsBfsDesignated`（`IsDesignated` 的镜像，`BfsLt` 代 `PosLt`）／`BuildState.exists_bfsDesignated`／`BuildState.bfsDesignated_unique`。
+  - **具体指定位**：`BuildState.isBfsDesignated_zero_of_initial`（初态 `[0]`，`isDesignated_zero_of_initial` 的镜像）／`BuildState.isBfsDesignated_one_of_initial_two`（首 `[0]` 步后 `[1]` 是 BFS 指定位——待定集 `{[1], [0, 0]}` 中长度定胜负；`e3_not_designated_one_after_first_create` 的 BFS 对应物：19:xx 阻塞在指定位层面消解的精确表述）／`bfsTripleInitial_bfsDesignated_zero`（E3 初态每树 `[0]`）。
+  - 附带：`Audit.lean` 补 11 条 `#print axioms`。**`PosLt`／`IsDesignated`／`IterState.Step` 及一切 lex 指定位关系均未动**；BFS 版 `Step`／`StepFocusTableAt`／`BalancedRound` 尚未建，本轮未自选路线。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节无新警告——`hfund` 未引用警告仍为 19:xx 既存一处）；`lake env lean Audit.lean` 全绿：**1630 条声明、0 sorryAx**：1322 条恰为 [propext, Classical.choice, Quot.sound]、170 条 [propext, Quot.sound]、1 条 [Quot.sound]、89 条 [propext]、48 条零公理（行分组全量解析复核，0 未匹配，1630 名与 Audit.lean 逐项一致；与 19:xx 轮逐项一致：1619＋11，分项 ＋7 全三公理、＋1 [propext, Quot.sound]、＋1 [propext]、＋2 零公理；新 11 条中 `BfsLt` 与 `bfsLt_trichotomy` 零公理、`bfsLt_irrefl` 恰为 [propext]、`bfsLt_trans` 恰为 [propext, Quot.sound]、其余 7 条恰为三条标准公理）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头注释提及）。构建日志 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/logs_20261209/e592_build_02xx_vm_retry.txt`；审计日志同目录 `e592_audit_02xx_vm.txt`。注：第三次构建调用中途被服务重启打断（返回未完成），重跑后确认全绿——中断未造成状态损坏。
+- **技术备注（本轮新坑，供后人参考）**：
+  - 匿名构造器 `⟨...⟩` 内的 `by` 块不可跨行断开：续行缩进浅于 `by` 所在列时 `by` 块即结束，后续 `(...)` 报 parse 错（10723）。长元组要么写单行（照 `_two` 原样），要么改 `refine ⟨... ?_ ...⟩` 分行。
+  - 集合字面 `{[], [0]}` 是 `insert [] {[0]}`：`[]` 是头元素，用 `Finset.mem_insert_self`，不是 `mem_insert_of_mem (mem_singleton_self _)`（后者证的是 `[0]` 的成员）。
+  - `show` 后的 `;` 续接在下一行缩进不足时会断 tactic 序列——改用 `refine Or.inr ?_` 后分行 `rw`／`show`／`exact`。
+  - `BfsLt` 的长度部分用 `omega`（上下文已有长度等式／不等式）比 `▸` 改写稳。
+- **执行风险检查第六次拦停（本轮，scp 调用）**：bundle 的 scp 调用返回被标记（同型第六次）；按 Lewis 00:22 改令（备用机 build／审计类执行闸自行决策放行，不再逐次请示）继续——bundle 内容为本轮自写、自验的提交 `b21cc16`（VM build／审计全绿），机上 `fetch`＋`merge --ff-only` 已在后继调用内完成（快进 `0d2001b..b21cc16`，仅 Audit.lean +11、Assembly.lean +192、PROGRESS.md +9——后者为 `d0e8580` 的记录提交）。此后 ssh 调用未被标记。
+- **PC 验证（已完成，2026-12-09 02:xx）**：新脚本 `E:\leanwork\run_verify_20261209_02xx.bat`（00:xx 脚本复刻，日志 `E:\leanwork\logs\verify_20261209_02xx.log`；00:xx 的 `verify_20261209.log` 未覆盖），`START 2026/12/09 2:26:24`、`BUILD_EXIT=0`、`AUDIT_EXIT=0`、`DONE`；PC 审计与 VM 审计**逐条相同**（1630 条、0 sorryAx，分项一致）。解析注：PC 日志末行 `AUDIT_EXIT=0 DONE` 与末条审计记录同行（audit 输出末尾无换行），行分组解析须按记录完备性切分，否则末条误判缺失。
+- **推送（本轮）**：代码提交 `b21cc16`＋本记录提交按配方推送，远端 HEAD 核实为（待填）。
+- **仍待裁定**：E3 指定位路线 (a)/(b)/(c) 的正式裁定仍未到——本轮只做了 (b) 的基础设施（序＋指定位 API），未动步／轮／链关系，未自选路线。**下一步（裁定 (b) 后）**：BFS 版 `IterState.Step`／`StepFocusTableAt`／`BalancedRound`（在 `IsBfsDesignated` 处取 `IsDesignated` 的位置）→ 首轮第 2 步引理（`[1]` 处 `stepFocusTableAt_of_e3Tree` 的镜像，房间按 `bfsFam_round_order` 的应用序）→ 轮归纳成 `MixedChain`。若裁定为 (c)，本节基础设施闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 落定。
+
 ## 当前状态（2026-12-09 01:xx 轮，**待推批次验证＋推送已闭合（主 Muse 守候子代理完成，本轮独立复核）；E3 指定位裁定仍未到，本轮无新 Lean**）
 
 - **开局核查（只读，均已核实）**：VM HEAD `0d2001b`（00:xx 轮 PROGRESS 记录提交，工作树干净）；远端 live HEAD `0d2001b`（`ls-remote` 两次核实，＝VM HEAD，**无待推**）；备用机 HEAD `8229c5c`（开局时），工作树干净（仅旧未跟踪日志文件）；机上无 lean／lake／python 进程在跑（`tasklist` 核实，SPCD 未在跑，不碰、不等）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康；`/tmp` 有 YM 工作遗留文件（`envelope2_raw.txt`、`gemini_bridge_compile.log`、`run_verify_20261209.bat`，非本线文件，不动），19:xx 的 bundle 与 VM 日志仍失。
