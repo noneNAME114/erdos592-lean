@@ -1,5 +1,13 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 20:xx 轮，**只读核查后停下——19:xx 轮的两项待裁定均未到，无新 Lean、无构建、无 bundle、无推送**）
+
+- **开局核查（只读，均已核实）**：VM HEAD `bafce8b`（代码 `9acfa29`＋PROGRESS 记录，工作树干净）；远端 HEAD 仍为 `e9480e8`（`ls-remote` 核实）；备用机 HEAD 仍为 `4cf6d5c`，工作树干净（仅旧未跟踪日志文件）；磁盘：C: 余 7.9 GB、D: 余 10.7 GB、E: 余 47.7 GB、F: 余 62.6 GB，皆健康。SPCD 未在跑（机上 python 进程 0 个；不碰、不等）。只读 ssh 核查未被标记。
+- **新发现——/tmp 已清空，19:xx 轮的 bundle 与日志皆不在**：`/tmp/e592.bundle`（779,423 字节）与 `/tmp/e592_audit_19xx_vm.txt`、`/tmp/e592_build_19xx_vm.txt` 均已消失（`/tmp` 现为空，应为两次运行之间 VM 重启或 tmp 清理所致）。后果：裁定放行后**须重打 bundle**（`git bundle create /tmp/e592.bundle main`，HEAD `9acfa29`），不可沿用 19:xx 记录的文件路径；机上审计核对时 VM 侧无原始日志可 `cmp`，须以 PROGRESS.md 所记 19:xx 审计结论（1619 条、0 sorryAx、分项 1315／169／88／1／46）为准，或重跑 VM 审计再生日志。代码本身无损（`9acfa29` 在 VM git 历史中完整，Audit.lean 含 7 条新增 `#print axioms`）。
+- **无裁定到达**：自 19:xx 轮以来无新提交、无记忆新增、无远端变化，两项待裁定原样待决：(1) 执行风险检查第四次拦停——是否继续处理 `9acfa29`（重打 bundle → 送备用机 → 机上复验 → 推送）；(2) E3 指定位 (b) 类阻塞——路线 (a)／(b)／(c) 的裁定。按未结的执行风险修复线程默认 stop-report-ask 与 16:xx 轮同型前例（拦停时不再写新 Lean、不跑 VM 构建），**本轮在此停下**：未重打 bundle、未送 bundle、未在机上 fetch／merge／build／审计、未推送、未写新 Lean。
+- **待办（裁定放行后，下轮按序）**：(1) 重打 bundle 并 `git bundle verify`；(2) 送备用机 `E:\leanwork\bundles\e592.bundle`，机上 fetch＋`merge --ff-only` 至 `9acfa29`，跑 `lake build` 与 `lake env lean Audit.lean`，审计结论与 19:xx 记录（1619 条、0 sorryAx）核对；(3) 全绿后按配方推送 `9acfa29`（远端 HEAD 核实）；(4) 等 (C) 路线裁定后，再续 E3 第 2 轮或 (R-dich) 重演函数本体。
+- **本轮无其他状态变更**：两台机器的仓库、远端 HEAD 皆与 19:xx 轮收尾一致；19:xx 轮的 VM 验证结论（1619 条、0 sorryAx）未变，仍待机上复验。
+
 ## 当前状态（2026-12-08 19:xx 轮，(C) E3 首轮已证、VM 全绿；**第 2 轮遇指定位阻塞（(b) 类）＋执行风险检查第四次拦停，bundle 未送、未推送，等裁定**）
 
 - **开局核查（已核实）**：VM HEAD `e9480e8`＝远端 HEAD `e9480e8`（`ls-remote` 核实，一致，无待推）；备用机 HEAD `4cf6d5c`，工作树干净（仅旧未跟踪日志文件）；磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。18:xx 轮的拦停已由 Lewis 批准「继续：处理这批并推送」后主 Muse 闭合（备用机复验全绿、已推送至 `e9480e8`），本轮开局状态干净。
