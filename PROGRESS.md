@@ -23,6 +23,7 @@
   - `decide` 只能证闭命题：带自由变量 `k : Fin 3` 的目标须先 `revert k` 成 `∀ k` 再 `decide`（`Fintype.decidableForallFintype` 供实例）；`![a, b, c]` 向量取值的核归约可过 `decide`／`rfl`。
 - **阻塞（无新增数学阻塞；(C) 设计裁定仍待定）**：(C) 单链族结构不可能性与出路 (E1)/(E2)/(E3) 仍待 Lewis／主 Muse 裁定（19:xx 轮记录不变，本轮未碰）。(R-dich) 剩余：重演函数本体（以 `replayTree` 为骨的规范态指派——须 (C) 落定后方可证 `hreal`；`hreal` 的其余缺口不变：σ 在静默扩张位置的取值与表步读取的一致、回复轮 `gSucc`／`Δ` 与表步的吻合须 `Good` 实例化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。(R-σ) `MatchedAt` 的兑现仍开放（须 σ 匹配表，见 07:xx 轮）。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (R-dich) 继续：(C) 落定后建重演函数（规范态指派＋`hreal` 兑现），或先攻 (R-σ) `MatchedAt` 的兑现（σ 匹配表）；(3) (C) 等裁定。
+- **PC 验证（已完成，2026-12-08 09:xx）**：bundle（717,723 字节）scp 至备用机 `D:\leanwork\e592.bundle`（修补版 helper）；机上 `git fetch`＋`merge --ff-only` 自 `4c0d015` 快进至 **`90af3d4`**（输出核实：Audit.lean +19、Dichotomy.lean +358、PROGRESS.md +28）。本轮 fetch／merge 未被执行风险检查标记，一次通过。备用机 `lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_20261208_09xx.txt`）；`lake env lean Audit.lean` 全绿（日志 `E:\leanwork\logs\e592_audit_20261208_09xx.txt`）：**1477 条声明、0 sorryAx**；PC 审计日志与 VM 审计日志 `/tmp/e592_audit_09xx_vm.txt` **逐字节相同**（135,457 B，`cmp` 通过）。随后按配方推送 509480f＋90af3d4＋本记录。SPCD 本轮未在跑（不碰、不等）。磁盘：D: 余 4.4 GB（仍告急，构建未受影响；E: 余 51.8 GB）。
 
 ## 当前状态（2026-12-08 08:xx 轮，(R-dich) 第十六步：受限位置归纳已证——Reach 守卫归纳＋对局层推论＋后继可达桥接引理，备用机复验通过已推送）
 
