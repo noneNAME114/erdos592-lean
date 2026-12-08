@@ -12289,6 +12289,531 @@ theorem BuildState.isBfsDesignated_zero_two_of_four_creates {B : BuildState}
       rw [hrq, hns01]
       exact Or.inl (by decide)
 
+/-- After five creates (round 1 `[0]`, round 2 `[1]`, round 3 `[0, 0]`,
+round 4 `[0, 1]`, round 5 `[1, 0]`), with `C₀ = 2` -- so tree `0`'s
+quota at `[0]` is spent (`C₀ - 2 = 0`) -- and `1 < C₁` -- so the quota
+at `[1]` survives one create (`C₁ - 1 > 0`) -- `[1, 1]` is the
+BFS-designated position: the pending set is `{[1, 1], [0, 0, 0],
+[0, 1, 0], [1, 0, 0]}` (`[0]` is not pending since its quota is `0`,
+and `[]` is not pending since its quota is `0`), and `[1, 1]` is
+shortest, hence BFS-first. This is the round-6 designation for tree
+`0`. -/
+theorem BuildState.isBfsDesignated_one_one_of_five_creates {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ : ℕ) (hC₀ : C₀ = 2) (hC₁ : 1 < C₁)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+      C₃).create [1] [1, 0] C₄).IsBfsDesignated [1, 1] := by
+  have hcr : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).created =
+      {[], [0], [1], [0, 0], [0, 1], [1, 0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (x := []) (qq := C₄) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h5, h4, h3, h2, h1]
+  have hq0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).quota [0] = C₀ - 2 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (x := [0]) (qq := C₄) (by decide) (by decide)
+    omega
+  have hq1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).quota [1] = C₁ - 1 := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (qq := C₄) (by simp)
+    rw [h4, h3, h2, h1]
+  have hnsR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm01 : m = 0 ∨ m = 1 := by omega
+      rcases hm01 with rfl | rfl <;> simp [hcr]
+  have hns0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [0] = 2 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) [0]) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm01 : m = 0 ∨ m = 1 := by omega
+      rcases hm01 with rfl | rfl <;> simp [hcr]
+  have hns1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [1] = 1 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) [1]) = 1
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm0 : m = 0 := by omega
+      subst hm0
+      simp [hcr]
+  have hns00 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [0, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) [0, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns01 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns10 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).nextSlot [1, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [1] [1, 0] C₄) [1, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[1], by rw [hcr]; simp, by rw [hq1]; omega, by rw [hns1]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · rw [hq0, hC₀] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns1]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns00]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns10]
+      exact Or.inl (by decide)
+
+/-- After five creates (round 1 `[0]`, round 2 `[1]`, round 3 `[0, 0]`,
+round 4 `[0, 1]`, round 5 `[0, 2]`), with `C₀ = 3` -- so tree `1`'s
+quota at `[0]` is spent (`C₀ - 3 = 0`) -- `[1, 0]` is the
+BFS-designated position: the pending set is `{[1, 0], [0, 0, 0],
+[0, 1, 0], [0, 2, 0]}` (`[0]` is not pending since its quota is `0`,
+and `[]` is not pending since its quota is `0`), and `[1, 0]` is
+shortest, hence BFS-first. This is the round-6 designation for tree
+`1`. -/
+theorem BuildState.isBfsDesignated_one_zero_of_five_creates {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ : ℕ) (hC₀ : C₀ = 3) (hC₁ : 0 < C₁)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+      C₃).create [0] [0, 2] C₄).IsBfsDesignated [1, 0] := by
+  have hcr : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := []) (qq := C₄) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h5, h4, h3, h2, h1]
+  have hq0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [0] = C₀ - 3 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (qq := C₄) (by simp)
+    omega
+  have hq1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [1] = C₁ := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [1]) (qq := C₄) (by decide) (by decide)
+    rw [h4, h3, h2, h1]
+  have hnsR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm01 : m = 0 ∨ m = 1 := by omega
+      rcases hm01 with rfl | rfl <;> simp [hcr]
+  have hns0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0] = 3 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0]) = 3
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm012 : m = 0 ∨ m = 1 ∨ m = 2 := by omega
+      rcases hm012 with rfl | rfl | rfl <;> simp [hcr]
+  have hns1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns00 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns01 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns02 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[1], by rw [hcr]; simp, by rw [hq1]; omega, by rw [hns1]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · rw [hq0, hC₀] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns1]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns00]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns02]
+      exact Or.inl (by decide)
+
+/-- After five creates (round 1 `[0]`, round 2 `[1]`, round 3 `[0, 0]`,
+round 4 `[0, 1]`, round 5 `[0, 2]`), with `3 < C₀` -- so tree `2` still
+has quota at `[0]` (`C₀ - 3 > 0`) -- `[0, 3]` is the BFS-designated
+position: the pending set is `{[0, 3], [1, 0], [0, 0, 0], [0, 1, 0],
+[0, 2, 0]}`, and `[0, 3]` is shortest and lex-first among the
+length-two pending positions. This is the round-6 designation for
+tree `2`. -/
+theorem BuildState.isBfsDesignated_zero_three_of_five_creates {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ : ℕ) (hC₀ : 3 < C₀)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+      C₃).create [0] [0, 2] C₄).IsBfsDesignated [0, 3] := by
+  have hcr : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := []) (qq := C₄) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h5, h4, h3, h2, h1]
+  have hq0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [0] = C₀ - 3 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (qq := C₄) (by simp)
+    omega
+  have hq1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).quota [1] = C₁ := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [1]) (qq := C₄) (by decide) (by decide)
+    rw [h4, h3, h2, h1]
+  have hnsR : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm01 : m = 0 ∨ m = 1 := by omega
+      rcases hm01 with rfl | rfl <;> simp [hcr]
+  have hns0 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0] = 3 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0]) = 3
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm012 : m = 0 ∨ m = 1 ∨ m = 2 := by omega
+      rcases hm012 with rfl | rfl | rfl <;> simp [hcr]
+  have hns1 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns00 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns01 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns02 : (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0]
+      C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).nextSlot [0, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1]
+        C₃).create [0] [0, 2] C₄) [0, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0], by rw [hcr]; simp, by rw [hq0]; omega, by rw [hns0]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns0]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns1]
+      exact Or.inr ⟨rfl, List.Lex.rel (by decide)⟩
+    · refine Or.inr ?_
+      rw [hrq, hns00]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inl (by decide)
+    · refine Or.inr ?_
+      rw [hrq, hns02]
+      exact Or.inl (by decide)
+
 end E3BfsOrder
 
 section E3BfsSteps
