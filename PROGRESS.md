@@ -1,5 +1,25 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 15:xx 轮，(C) E3 步引理已证——排序房间＋应用序存在性＋叶新鲜性，VM 全绿；**备用机隧道代理故障，本轮回落 VM 验证后推送**）
+
+- **本轮完成内容（已证，VM 全绿）**：(C) E3 步引理——新节 `E3Steps`（`Erdos592/Assembly.lean`，`end E3Rounds` 之后），2 个定义＋9 条定理，共 11 条新声明：
+  - **`bfsFamFocusC`（`def`）**：树 `k` 第 `r` 步的焦点子节点数（非焦点步为 0）。
+  - **`bfsFamFocusC_spec`**：焦点轮中树 `k` 的第 `r` 步确为 `CStep.focus pos (bfsFamFocusC r k)`。
+  - **`bfsFam_roundRoom_sorted`**：排序房间——三树焦点 `C` 升序后清 `3r+2, 3r+3, 3r+4`（核内 `decide` 对具体表一次证完，与 `bfsFam_roundRoom` 同规模）。
+  - **`sort3_*`（6 条）**：`sort3` 六种分支的等式（`sort3_abc`／`sort3_acb`／`sort3_cab`／`sort3_bac`／`sort3_bca`／`sort3_cba`），皆 `simp [sort3, ...]` 一行。
+  - **`bfsFam_round_order`（主定理）**：每焦点轮皆存在三树的**应用序**（`C` 升序），使第 `j` 个应用的焦点步清 `3r+j+2`——即面对界 `3r+j` 时房间成立。证明为 8 分支讨论：6 个真分支各取显式序并以对应 `sort3_*` 改写已证排序房间，2 个矛盾分支由 `omega` 从比较假设直接关闭。
+  - **`bfsStep_fresh`**：叶新鲜性——叶轮中叶步值 `3r+k+1` 大于步前界 `3r+k`（`bfsFam_round_leaf`＋注入）。
+  - 附带：`Audit.lean` 补 11 条 `#print axioms`。
+- **关键否定事实（本轮确认，写进引理陈述的注释）**：BFS 序下**逐树房间陈述 `3r+k+1 < C` 是假的**——第 1 轮树 2 在树序下面对界 5、需 `6 < 5`，仅当树 2 先走才通过。房间是轮内概念（取决于应用序），不是逐树概念；下游轮构造必须按 `bfsFam_round_order` 给出的序应用三步，不得按树序。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节无新警告；警告皆既存）；`lake env lean Audit.lean` 全绿：**1550 条声明、0 sorryAx**：1276 条恰为 [propext, Classical.choice, Quot.sound]、151 条 [propext, Quot.sound]、77 条 [propext]、1 条 [Quot.sound]、45 条零公理（全量解析复核，含带 `'` 后缀名与跨行打印逐条归位；与 14:xx 轮逐项一致：1539＋11，分项 ＋3 [propext, Quot.sound]（`bfsFamFocusC_spec`／`bfsFam_round_order`／`bfsStep_fresh`）、＋8 [propext]（`bfsFamFocusC`／`bfsFam_roundRoom_sorted`／6 条 `sort3_*`））。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头注释提及）。审计日志 `/tmp/e592_audit_15xx_vm.txt`（140,951 B）；构建日志 `/tmp/e592_build_15xx_vm.txt`。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `decide` 证 `∀ r < 11` 的排序房间与 `bfsFam_roundRoom` 同规模（33 次表构造），数秒内通过；`bfsFam_round_order` 未用 `decide`（存在量词 over `Fin 3` 三元组＋`bfsFamFocusC` 的核计算量大），改走排序房间＋分支讨论，更稳。
+  - `by_cases` 三连产生的 8 个目标按 `(h01, h12, h02)` 的真值表顺序排列：`(T,T,F)` 与 `(F,F,T)` 为矛盾分支（`omega` 直接关），其余 6 个各对一 `sort3_*` 引理；`rw [sort3_* ...] at h2 h3 h4` 后三元组投影 `(c₀,c₁,c₂).1` 与 `bfsFamFocusC r (0 : Fin 3).val` 皆由定义相等合上，`exact` 可直接用。
+  - 审计日志解析：带 `'` 后缀的声明名（如 `roundI_max'`）在日志中印为 `''` 结尾，正则须允许名内一个 `'`；跨行打印 11 处（`[propext,` 断行），解析前先把空白归一化。
+- **阻塞（无新增数学阻塞）**：(C) E3 步引理已完整；剩余缺口是 **E3 树＋初态＋轮构造**：叶值闭式 `3*(F+D+i)+k+1` 的树（`levelThree` 上的叶表）→ `bfsTripleInitial`（表沿用零界调度 datum 形）→ 每轮按 `bfsFam_round_order` 的序取三步（焦点轮 `BalancedRound`、叶轮 `LeafRound`，须 (R-σ) `MatchedAt`／调度一致接线）→ 200 轮归纳成 `MixedChain`。`no_mixedChain_levelThree` 的条件重述（distinctness 为假设）同样待链↔步表对应落定。(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **下一步**：(1) 下轮先恢复备用机通路并把本轮 bundle 重新送机上复验（见下）；(2) E3 树定义＋叶表 API（叶值闭式、长度、`atPath`、MemW）；(3) `bfsTripleInitial`＋初态不变性；(4) 轮构造（按序取步＋`MatchedAt` 接线）。
+- **PC 验证（本轮回落，隧道代理故障）**：本轮开局 15:08 备用机 ssh 正常（磁盘：C: 余 7.3 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB）；15:17 起 **Tailscale 隧道代理（hatch-egress-proxy:3130）对所有 tailnet 地址的 CONNECT 均空回复关闭**——备用机 `100.66.23.117:22`、Codespace `100.89.89.62:22` 皆然，属代理侧故障而非单机不可达（节点列表仍见 `desktop-1dga1at 100.66.23.117`）。ssh／scp 各重试多次皆同错，未见待批卡片，按任务书回落：**本轮以 VM 本地全量 build＋审计验证（见上，全绿）后推送**，未跳过验证。代码提交 `c5f3135` 已推送，远端 HEAD 已核实。**机上仓库仍停在 5613e4e**（14:xx 轮状态）；bundle（756,536 字节，`/tmp/e592.bundle`，未送达）须下轮重打重送、机上 `git fetch`＋`merge --ff-only` 至 `c5f3135` 后补跑 `lake build` 与 `lake env lean Audit.lean` 并核对审计日志。SPCD 本轮未确认（通路断，不碰、不等）。本记录随本批推送。
+
 ## 当前状态（2026-12-08 14:xx 轮，(C) E3 轮分析已证——BFS 步表下标引理＋构造族轮种类＋房间，备用机复验通过已推送；**备用机仓库已迁至 E: 盘**）
 
 - **本轮完成内容（已证，VM 全绿）**：(C) E3 轮分析——新节 `E3Rounds`（`Erdos592/Assembly.lean`，`end E3BFS` 之后），3 个定义＋12 条定理，共 15 条新声明：
