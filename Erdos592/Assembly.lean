@@ -9714,4 +9714,313 @@ theorem e3Tree_leaf_count (k : ℕ) (hk : k < 3) :
 
 end E3Trees
 
+section E3Initial
+
+/- Brick 7 part 7 step 10 (2026-12-08 18:xx): the (C) E3 initial triple state.
+
+The E3 trees (`e3Tree`, two top-level groups) get the same treatment
+the (C) single-group trees got in `CTree`/`CChain`: a per-tree template
+table `e3Tab` (all bounds `0` — the room decoupling; the bound is inert
+for generated steps since `sigmaGenData` overwrites `d₁`/`d₂` with σ's
+answers), the combined table `e3TripleTab` (tree index prefixed, so one
+`SigmaGenTable` serves all three trees), and the initial triple state
+`bfsTripleInitial` with its API. Downstream: the first focus step
+(`stepFocusTableAt_of_e3Tree`, mirror of `stepFocusTableAt_of_cTree`)
+and the round construction (each round's three steps, taken in the
+`bfsFam_round_order` application order, form a `MixedRound`). -/
+
+/-- The E3 template table for tree `k`: all bounds `0` — the room
+decoupling, the table carries no positive bound anywhere. The root
+carries the zero sum (never stepped, but the invariant's table
+component asks for a datum at every non-leaf position, root included);
+`[m]` and `[m, j]` carry the zero bound at their ranks. -/
+def e3Tab (k : ℕ) : DataTable
+  | [] => some (schedDatum (e3Tree k) 3 ⟨by decide, by decide⟩ 0)
+  | [m] => ((e3Groups k)[m]?).map
+      (fun g => schedDatum (levelTwo g) 2 ⟨by decide, by decide⟩ 0)
+  | [m, j] => ((e3Groups k)[m]?).bind fun g =>
+      (g[j]?).map (fun ns => schedDatum (levelOne ns) 1 ⟨by decide, by decide⟩ 0)
+  | _ => none
+
+theorem e3Tab_root (k : ℕ) :
+    e3Tab k [] = some (schedDatum (e3Tree k) 3 ⟨by decide, by decide⟩ 0) := rfl
+
+theorem e3Tab_single (k : ℕ) {m : ℕ} {g : List (List ℕ)}
+    (h : (e3Groups k)[m]? = some g) :
+    e3Tab k [m] = some (schedDatum (levelTwo g) 2 ⟨by decide, by decide⟩ 0) := by
+  simp [e3Tab, h]
+
+theorem e3Tab_pair (k : ℕ) {m j : ℕ} {g : List (List ℕ)} {ns : List ℕ}
+    (h : (e3Groups k)[m]? = some g) (h' : g[j]? = some ns) :
+    e3Tab k [m, j] =
+      some (schedDatum (levelOne ns) 1 ⟨by decide, by decide⟩ 0) := by
+  simp [e3Tab, h, h']
+
+/-- Group `0` of the E3 leaf lists exists on every tree of the family. -/
+theorem e3Groups_zero_mem (k : ℕ) (hk : k < 3) :
+    (0 : ℕ) < (e3Groups k).length := by
+  have h := e3Groups_length k hk
+  omega
+
+/-- No position of length `≥ 4` exists in an E3 tree. -/
+theorem e3Tree_atPath_none_of_long {k : ℕ} {r : List ℕ}
+    (h : 4 ≤ r.length) : (e3Tree k).atPath r = none := by
+  obtain ⟨a, b, c, d, rest, rfl⟩ : ∃ a b c d rest, r = a :: b :: c :: d :: rest := by
+    cases r with
+    | nil => simp at h
+    | cons a r1 =>
+      cases r1 with
+      | nil => simp at h
+      | cons b r2 =>
+        cases r2 with
+        | nil => simp at h
+        | cons c r3 =>
+          cases r3 with
+          | nil => simp at h
+          | cons d rest => exact ⟨a, b, c, d, rest, rfl⟩
+  show (levelThree (e3Groups k)).atPath
+      (a :: b :: c :: d :: rest) = none
+  rw [WTree.atPath_cons, children_levelThree, List.getElem?_map]
+  cases ha : (e3Groups k)[a]? with
+  | none => simp
+  | some g =>
+    show (levelTwo g).atPath (b :: c :: d :: rest) = none
+    rw [WTree.atPath_cons, children_levelTwo, List.getElem?_map]
+    cases hb : g[b]? with
+    | none => simp
+    | some h' =>
+      show (levelOne h').atPath (c :: d :: rest) = none
+      rw [WTree.atPath_cons, children_levelOne, List.getElem?_map]
+      cases hc : h'[c]? with
+      | none => simp
+      | some m =>
+        show (WTree.node 0 (some m) []).atPath (d :: rest) = none
+        rw [WTree.atPath_cons]
+        rfl
+
+/-- The E3 table meets the invariant's table component at every
+non-leaf position of the E3 tree: the datum is legal, its focus
+position is the node itself, and its label is the node's label.
+Proved by direct case analysis on the position (root / `[m]` /
+`[m, j]` / leaf / too long), mirroring `cTab_spec` without the
+successor-position characterisation — the E3 successor positions
+(two groups) need no `succPositions` lemma of their own here. -/
+theorem e3Tab_spec {k : ℕ}
+    {q : List ℕ} {nq : WTree.{0}}
+    (hat : (e3Tree k).atPath q = some nq) (h0 : nq.label ≠ 0) :
+    ∃ F, e3Tab k q = some F ∧ F.Legal ∧ F.pos.1 = nq ∧
+      (F.label : Ordinal) = nq.label := by
+  cases q with
+  | nil =>
+    refine ⟨schedDatum (e3Tree k) 3 ⟨by decide, by decide⟩ 0,
+      e3Tab_root k, schedDatum_legal _ _ _ _, ?_, ?_⟩
+    · have hnq : nq = e3Tree k := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_pos, hnq]
+    · have hnq : nq = e3Tree k := by
+        rw [WTree.atPath_nil] at hat
+        exact (Option.some.inj hat).symm
+      rw [schedDatum_label, hnq, e3Tree_label]
+      norm_cast
+  | cons m q' =>
+    cases q' with
+    | nil =>
+      have hat' : (levelThree (e3Groups k)).atPath [m] = some nq := hat
+      rw [atPath_levelThree] at hat'
+      obtain ⟨g, hg, hnq'⟩ := Option.map_eq_some_iff.mp hat'
+      have hnq : nq = levelTwo g := hnq'.symm
+      refine ⟨schedDatum (levelTwo g) 2 ⟨by decide, by decide⟩ 0,
+        e3Tab_single k hg, schedDatum_legal _ _ _ _, ?_, ?_⟩
+      · rw [schedDatum_pos, hnq]
+      · rw [schedDatum_label, hnq]
+        exact_mod_cast (label_levelTwo _).symm
+    | cons j q'' =>
+      cases q'' with
+      | nil =>
+        have hat' : (levelThree (e3Groups k)).atPath [m, j] = some nq := hat
+        rw [atPath_levelThree_pair] at hat'
+        obtain ⟨g, hg, h2⟩ := Option.bind_eq_some_iff.mp hat'
+        obtain ⟨ns, hns, hnq'⟩ := Option.map_eq_some_iff.mp h2
+        have hnq : nq = levelOne ns := hnq'.symm
+        refine ⟨schedDatum (levelOne ns) 1 ⟨by decide, by decide⟩ 0,
+          e3Tab_pair k hg hns, schedDatum_legal _ _ _ _, ?_, ?_⟩
+        · rw [schedDatum_pos, hnq]
+        · rw [schedDatum_label, hnq]
+          exact_mod_cast (label_levelOne _).symm
+      | cons i q''' =>
+        cases q''' with
+        | nil =>
+          have hat' : (levelThree (e3Groups k)).atPath [m, j, i] = some nq := hat
+          rw [atPath_levelThree_triple] at hat'
+          obtain ⟨g, hg, h2⟩ := Option.bind_eq_some_iff.mp hat'
+          obtain ⟨h', hh', h3⟩ := Option.bind_eq_some_iff.mp h2
+          obtain ⟨n, hn, hnq'⟩ := Option.map_eq_some_iff.mp h3
+          rw [← hnq'] at h0
+          exact (h0 rfl).elim
+        | cons d rest =>
+          have hlong : (e3Tree k).atPath (m :: j :: i :: d :: rest) = none :=
+            e3Tree_atPath_none_of_long (by
+              simp only [List.length_cons]; omega)
+          rw [hlong] at hat
+          exact (Option.some_ne_none _ hat.symm).elim
+
+/-- The σ-matched combined table for the E3 triple: at position
+`t :: q` it reads tree `t`'s own E3 table at `q`, and `none`
+elsewhere. -/
+def e3TripleTab : DataTable
+  | t :: q => e3Tab t q
+  | _ => none
+
+theorem e3TripleTab_cons (t : ℕ) (q : List ℕ) :
+    e3TripleTab (t :: q) = e3Tab t q := rfl
+
+/-- The designated node of tree `t` of the E3 triple: the
+level-two node at position `[0]` (group `0`). -/
+abbrev e3TripleNode (t : Fin 3) : WTree.{0} :=
+  levelTwo ((e3Groups t.val)[0]'(by have h := e3Groups_length t.val t.isLt; omega))
+
+/-- The E3 table datum at the designated node of tree `t`:
+label `2`, bound `0`. -/
+abbrev e3TripleDatum (t : Fin 3) : FocusData :=
+  schedDatum (e3TripleNode t) 2 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's designated position `[t, 0]` is
+that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_zero (t : Fin 3) :
+    e3TripleTab [t.val, 0] = some (e3TripleDatum t) := by
+  show e3Tab t.val [0] = some (e3TripleDatum t)
+  have h0 : (0 : ℕ) < (e3Groups t.val).length :=
+    e3Groups_zero_mem t.val t.isLt
+  rw [e3Tab_single t.val (List.getElem?_eq_getElem h0)]
+
+/-- The initial three-tree state over the E3 triple. -/
+noncomputable abbrev bfsTripleInitial (fund : Ordinal.{0} → ℕ → Ordinal.{0})
+    (hfund : IsFundSeq fund) : ThreeIterState :=
+  ThreeIterState.initial (e3Tree 0) (e3Tree 1) (e3Tree 2) fund hfund
+    (e3Tree_memW (by decide)) (e3Tree_memW (by decide)) (e3Tree_memW (by decide))
+    (e3Tab 0) (e3Tab 1) (e3Tab 2)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+
+/-- The E3 initial state satisfies the three-tree invariants. -/
+theorem bfsTripleInitial_threeInv {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    (bfsTripleInitial fund hfund).ThreeInv :=
+  ThreeIterState.initial_threeInv (e3Tree 0) (e3Tree 1) (e3Tree 2)
+    fund hfund
+    (e3Tree_memW (by decide)) (e3Tree_memW (by decide)) (e3Tree_memW (by decide))
+    (e3Tab 0) (e3Tab 1) (e3Tab 2)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+
+/-- Every pair play of the E3 initial state is empty. -/
+theorem bfsTripleInitial_plays_empty {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (k : Fin 3) :
+    (bfsTripleInitial fund hfund).plays k = [] :=
+  ThreeIterState.initial_plays_empty (e3Tree 0) (e3Tree 1) (e3Tree 2)
+    fund hfund
+    (e3Tree_memW (by decide)) (e3Tree_memW (by decide)) (e3Tree_memW (by decide))
+    (e3Tab 0) (e3Tab 1) (e3Tab 2)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0)
+    (fun q nq hat h0 => e3Tab_spec hat h0) k
+
+/-- Every tree of the E3 initial state has only the root created. -/
+theorem bfsTripleInitial_trees_created {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).build.created = {[]} := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Every tree of the E3 initial state has next slot `0` at the
+root. -/
+theorem bfsTripleInitial_trees_nextSlot {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).build.nextSlot [] = 0 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    · show Nat.find (exists_missing_slot
+        ((bfsTripleInitial fund hfund).trees _).build []) = 0
+      rw [Nat.find_eq_iff]
+      constructor
+      · show [0] ∉ ({[]} : Finset (List ℕ))
+        decide
+      · intro m hm
+        omega
+
+/-- Every tree of the E3 initial state has quota `2` at the root
+(the root has two children — the two top-level groups). -/
+theorem bfsTripleInitial_trees_quota {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).build.quota [] = 2 := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tree_children_length 0 (by decide)
+  · exact e3Tree_children_length 1 (by decide)
+  · exact e3Tree_children_length 2 (by decide)
+
+/-- The table datum at `[0]` of any tree of the E3 initial state is
+that tree's E3 datum. -/
+theorem bfsTripleInitial_trees_tab_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).tab [0] = some (e3TripleDatum t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_single 0
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 0 (by decide)))
+  · exact e3Tab_single 1
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 1 (by decide)))
+  · exact e3Tab_single 2
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 2 (by decide)))
+
+/-- The node at `[0]` of any tree of the E3 initial state is its
+level-two node. -/
+theorem bfsTripleInitial_trees_atPath_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0] =
+      some (e3TripleNode t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_zero _ (e3Groups_zero_mem _ (by decide))
+
+/-- Every tree of the E3 initial state has bound `0`. -/
+theorem bfsTripleInitial_trees_bound {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).strong.bound = 0 := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- Every tree of the E3 initial state carries the shared
+fundamental sequence. -/
+theorem bfsTripleInitial_trees_fund {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).fund = fund := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;> rfl
+
+/-- The E3 initial state is unfinished: tree `0` still carries the
+obligation `(3, 2)` (two top-level groups to create). -/
+theorem bfsTripleInitial_unfinished {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ¬ (bfsTripleInitial fund hfund).Complete := by
+  intro hcomp
+  have hunf : PlayState.Unfinished
+      (((bfsTripleInitial fund hfund).trees 0).play) := by
+    refine ⟨(3, 2), ?_, by decide⟩
+    have hlen : (e3Tree 0).children.length = 2 :=
+      e3Tree_children_length 0 (by decide)
+    show (3, (2 : ℕ)) ∈ [(3, (e3Tree 0).children.length)]
+    rw [hlen]
+    exact List.mem_singleton_self _
+  exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+
+/-- The σ-generation table with the combined E3 table generates, at a
+tree's designated position, the σ-generated datum from that tree's own
+E3 datum. -/
+theorem SigmaGenTable.genData_e3TripleTab {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 0] =
+      some (sigmaGenData T.σ G t (e3TripleDatum t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_zero t
+
+end E3Initial
+
 end Erdos592
