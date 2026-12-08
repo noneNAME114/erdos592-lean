@@ -5726,4 +5726,64 @@ canonical-state assignment for reachable positions, built on
 
 end CanonicalReplay
 
+section SigmaMatchingObstruction
+
+/-- (R-σ) obstruction, proved: `MatchedAt` cannot be discharged from a
+bound-respecting σ and the σ-matched scheduled table. The constant
+silent strategy `σ₀ = fun _ => (false, 0)` is bound-respecting
+(`boundRespecting_const_false`), and a table focus step exists for it
+at the scheduled initial state
+(`stepFocusTableAt_of_boundRespecting_initial`), yet `MatchedAt`
+fails there: the tab datum at the designated position `[0]` is the
+scheduled datum, whose first move is `true`, while the σ-generated
+datum's first move is `σ₀`'s answer `false`. So the six-field
+agreement is not a consequence of bound-respecting plus the scheduled
+table — it is a strictly stronger demand on σ (its answers at the
+reached plays must be the scheduled moves `(true, 0)` / `(false, 0)`),
+or the pullback must be restructured not to need move agreement. -/
+theorem matchedAt_false_of_const_false
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    (t : Fin 3) :
+    ¬ SigmaGenTable.MatchedAt
+      ⟨fun _ : GamePlay => (false, 0), schedTripleTab⟩
+      (schedTripleInitial fund hfund) t := by
+  intro hmatch
+  have hdes : ((schedTripleInitial fund hfund).trees t).build.IsDesignated [0] :=
+    BuildState.isDesignated_zero_of_initial
+      (schedTripleInitial_trees_created hfund t)
+      (schedTripleInitial_trees_nextSlot hfund t)
+      (by have hq := schedTripleInitial_trees_quota hfund t; omega)
+  have htab : ((schedTripleInitial fund hfund).trees t).tab [0] =
+      some (schedTripleDatum t) :=
+    schedTripleInitial_trees_tab_zero hfund t
+  have hgen : (⟨fun _ : GamePlay => (false, 0), schedTripleTab⟩ :
+        SigmaGenTable).genData (schedTripleInitial fund hfund) t [t.val, 0] =
+      some (sigmaGenData (fun _ : GamePlay => (false, 0))
+        (schedTripleInitial fund hfund) t (schedTripleDatum t)) :=
+    SigmaGenTable.genData_of_tab (schedTripleTab_zero t)
+  obtain ⟨hm1, -, -, -, -, -⟩ :=
+    hmatch [0] (schedTripleDatum t) hdes htab [t.val, 0] _ hgen
+  rw [sigmaGenData_moves₁] at hm1
+  exact Bool.noConfusion hm1
+
+/-- The `hmatch` hypothesis of `balancedRound_replayChain` is false
+for the constant silent strategy's table: a table focus step exists
+at the scheduled initial state, yet `MatchedAt` fails there. Hence
+the replay-chain theorem cannot be applied to the scheduled triple
+under a merely bound-respecting σ; discharging `hmatch` needs a
+strictly stronger σ hypothesis (agreement with the schedule at the
+reached plays) or a pullback that does not need move agreement. -/
+theorem no_matchedAt_hypothesis_of_const_false
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund) :
+    ¬ ∀ (Tb : SigmaGenTable) (t : Fin 3) (S S' : ThreeIterState),
+      ThreeIterState.StepFocusTableAt Tb S S' t →
+        SigmaGenTable.MatchedAt Tb S t := by
+  intro hmatch
+  obtain ⟨G', hstep⟩ := stepFocusTableAt_of_boundRespecting_initial hfund
+    (T := ⟨fun _ : GamePlay => (false, 0), schedTripleTab⟩) rfl
+    boundRespecting_const_false 0
+  exact matchedAt_false_of_const_false hfund 0 (hmatch _ 0 _ G' hstep)
+
+end SigmaMatchingObstruction
+
 end Erdos592

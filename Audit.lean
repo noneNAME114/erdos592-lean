@@ -1802,3 +1802,5 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.replayTree_odd
 #print axioms Erdos592.replayTree_succ_of_even
 #print axioms Erdos592.canonicalBalancedRound_replayTree
+#print axioms Erdos592.matchedAt_false_of_const_false
+#print axioms Erdos592.no_matchedAt_hypothesis_of_const_false
