@@ -2010,3 +2010,7 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.SigmaGenTable.genData_e3TripleTab_one
 #print axioms Erdos592.e3TripleNodeOne_children_length
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one
+#print axioms Erdos592.bfsTripleInitial_trees_tab_one
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one
+#print axioms Erdos592.ThreeIterState.stepFocus_tab_all
+#print axioms Erdos592.BuildState.isBfsDesignated_one_of_initial_two_gen
