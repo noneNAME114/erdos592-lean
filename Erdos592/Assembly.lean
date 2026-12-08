@@ -11013,6 +11013,213 @@ theorem bfsTripleInitial_trees_atPath_zero_one {fund : Ordinal.{0} → ℕ → O
 
 end E3ZeroOneApi
 
+section E3OneZeroApi
+
+/-! ### E3 `[1, 0]` datum / node API
+
+The fifth designated node / datum of the E3 triple (group `1`,
+first leaf list), placed after `E3ZeroOneApi`: the round-5 setup
+(the `bfsBalancedRound_four` extension) needs this API, and the
+`[1, 0]` focus-step lemma itself stays in `E3FifthRound` below.
+
+The node is `levelOne` of the first leaf list of group `1`, whose
+leaf count is `15, 17, 22` on trees `0, 1, 2` (no closed form in `t`:
+the round-5 step lemma states `commonMax` as `children.length - 1`,
+and the round-5 proof instantiates the concrete lengths `15, 17, 22`
+by kernel computation). Group `1` has `7 - k` leaf lists
+(`e3Groups_one_length`), so the first leaf list exists on every tree. -/
+
+/-- The first leaf list of group `1` exists on every tree of the family. -/
+theorem e3Groups_one_zero_mem (k : ℕ) (hk : k < 3) :
+    (0 : ℕ) < ((e3Groups k)[1]'(e3Groups_one_mem k hk)).length := by
+  have h := e3Groups_one_length k hk
+  omega
+
+/-- The fifth designated node of tree `t` of the E3 triple: the
+level-one node at position `[1, 0]` (group `1`, first leaf list). -/
+abbrev e3TripleNodeOneZero (t : Fin 3) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[1]'(e3Groups_one_mem t.val t.isLt))[0]'
+    (e3Groups_one_zero_mem t.val t.isLt))
+
+/-- The E3 table datum at the fifth designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumOneZero (t : Fin 3) : FocusData :=
+  schedDatum (e3TripleNodeOneZero t) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's fifth designated position
+`[t, 1, 0]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_one_zero (t : Fin 3) :
+    e3TripleTab [t.val, 1, 0] = some (e3TripleDatumOneZero t) := by
+  show e3Tab t.val [1, 0] = some (e3TripleDatumOneZero t)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_one_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_one_zero_mem t.val t.isLt))]
+
+/-- At the fifth designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_one_zero {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 1, 0] =
+      some (sigmaGenData T.σ G t (e3TripleDatumOneZero t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_one_zero t
+
+/-- The fifth designated node of tree `0` has `15` children (the
+first leaf list of group `1` holds fifteen leaf values). -/
+theorem e3TripleNodeOneZero_children_length_zero :
+    (e3TripleNodeOneZero 0).children.length = 15 := by decide
+
+/-- The fifth designated node of tree `1` has `17` children. -/
+theorem e3TripleNodeOneZero_children_length_one :
+    (e3TripleNodeOneZero 1).children.length = 17 := by decide
+
+/-- The fifth designated node of tree `2` has `22` children. -/
+theorem e3TripleNodeOneZero_children_length_two :
+    (e3TripleNodeOneZero 2).children.length = 22 := by decide
+
+/-- The fifth designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeOneZero_label (t : Fin 3) :
+    (e3TripleNodeOneZero t).label = 1 := label_levelOne _
+
+/-- The level-one node at `[1, 0]` is the first leaf list of group `1`. -/
+theorem e3Tree_atPath_one_zero (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [1, 0] = some (e3TripleNodeOneZero ⟨k, hk⟩) := by
+  exact e3Tree_atPath_pair k (e3Groups_one_mem k hk)
+    (e3Groups_one_zero_mem k hk)
+
+/-- The table datum at `[1, 0]` of any tree of the E3 initial state
+is that tree's E3 datum there. -/
+theorem bfsTripleInitial_trees_tab_one_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).tab [1, 0] =
+      some (e3TripleDatumOneZero t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_pair 0
+      (List.getElem?_eq_getElem (e3Groups_one_mem 0 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_zero_mem 0 (by decide)))
+  · exact e3Tab_pair 1
+      (List.getElem?_eq_getElem (e3Groups_one_mem 1 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_zero_mem 1 (by decide)))
+  · exact e3Tab_pair 2
+      (List.getElem?_eq_getElem (e3Groups_one_mem 2 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_zero_mem 2 (by decide)))
+
+/-- Every tree of the E3 initial state sits on its `[1, 0]` node. -/
+theorem bfsTripleInitial_trees_atPath_one_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [1, 0] =
+      some (e3TripleNodeOneZero t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_one_zero _ (by decide)
+
+end E3OneZeroApi
+
+section E3ZeroTwoApi
+
+/-! ### E3 `[0, 2]` datum / node API
+
+The sixth designated node / datum of the E3 triple (group `0`,
+third leaf list), placed after `E3OneZeroApi`: the round-5 setup
+(the `bfsBalancedRound_four` extension) needs this API, and the
+`[0, 2]` focus-step lemma itself stays in `E3FifthRound` below.
+
+The node is `levelOne` of the third leaf list of group `0`, whose
+leaf count is `16` on tree `1` and `14` on tree `2` (no closed form
+in `t`). Group `0` has `k + 2` leaf lists (`e3Groups_zero_length`),
+so the third leaf list exists only for `k ≥ 1` — tree `0` has no
+`[0, 2]` node, and every lemma here carries the hypothesis
+`ht : 1 ≤ t.val`. (That is exactly why round 5 splits: tree `0`
+designates `[1, 0]` while trees `1` and `2` designate `[0, 2]`.) -/
+
+/-- The third leaf list of group `0` exists when `1 ≤ k`. -/
+theorem e3Groups_zero_two_mem (k : ℕ) (hk : k < 3) (hk1 : 1 ≤ k) :
+    (2 : ℕ) < ((e3Groups k)[0]'(e3Groups_zero_mem k hk)).length := by
+  have h := e3Groups_zero_length k hk
+  omega
+
+/-- The sixth designated node of tree `t` of the E3 triple (for
+`1 ≤ t.val`): the level-one node at position `[0, 2]` (group `0`,
+third leaf list). -/
+abbrev e3TripleNodeZeroTwo (t : Fin 3) (ht : 1 ≤ t.val) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[0]'(e3Groups_zero_mem t.val t.isLt))[2]'
+    (e3Groups_zero_two_mem t.val t.isLt ht))
+
+/-- The E3 table datum at the sixth designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumZeroTwo (t : Fin 3) (ht : 1 ≤ t.val) : FocusData :=
+  schedDatum (e3TripleNodeZeroTwo t ht) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's sixth designated position
+`[t, 0, 2]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_zero_two (t : Fin 3) (ht : 1 ≤ t.val) :
+    e3TripleTab [t.val, 0, 2] = some (e3TripleDatumZeroTwo t ht) := by
+  show e3Tab t.val [0, 2] = some (e3TripleDatumZeroTwo t ht)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_zero_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_zero_two_mem t.val t.isLt ht))]
+
+/-- At the sixth designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_zero_two {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3)
+    (ht : 1 ≤ t.val) :
+    T.genData G t [t.val, 0, 2] =
+      some (sigmaGenData T.σ G t (e3TripleDatumZeroTwo t ht)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_zero_two t ht
+
+/-- The sixth designated node of tree `1` has `16` children (the
+third leaf list of group `0` holds sixteen leaf values). -/
+theorem e3TripleNodeZeroTwo_children_length_one :
+    (e3TripleNodeZeroTwo 1 (by decide)).children.length = 16 := by decide
+
+/-- The sixth designated node of tree `2` has `14` children. -/
+theorem e3TripleNodeZeroTwo_children_length_two :
+    (e3TripleNodeZeroTwo 2 (by decide)).children.length = 14 := by decide
+
+/-- The sixth designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeZeroTwo_label (t : Fin 3) (ht : 1 ≤ t.val) :
+    (e3TripleNodeZeroTwo t ht).label = 1 := label_levelOne _
+
+/-- The level-one node at `[0, 2]` is the third leaf list of group `0`. -/
+theorem e3Tree_atPath_zero_two (k : ℕ) (hk : k < 3) (hk1 : 1 ≤ k) :
+    (e3Tree k).atPath [0, 2] =
+      some (e3TripleNodeZeroTwo ⟨k, hk⟩ hk1) := by
+  exact e3Tree_atPath_pair k (e3Groups_zero_mem k hk)
+    (e3Groups_zero_two_mem k hk hk1)
+
+/-- The table datum at `[0, 2]` of tree `t` of the E3 initial state
+is that tree's E3 datum there (for `1 ≤ t.val`). -/
+theorem bfsTripleInitial_trees_tab_zero_two {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) (ht : 1 ≤ t.val) :
+    ((bfsTripleInitial fund hfund).trees t).tab [0, 2] =
+      some (e3TripleDatumZeroTwo t ht) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact absurd ht (by decide)
+  · exact e3Tab_pair 1
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 1 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_two_mem 1 (by decide) (by decide)))
+  · exact e3Tab_pair 2
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 2 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_two_mem 2 (by decide) (by decide)))
+
+/-- Every tree of the E3 initial state with `1 ≤ t.val` sits on its
+`[0, 2]` node. -/
+theorem bfsTripleInitial_trees_atPath_zero_two {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) (ht : 1 ≤ t.val) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 2] =
+      some (e3TripleNodeZeroTwo t ht) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact absurd ht (by decide)
+  · exact e3Tree_atPath_zero_two _ (by decide) (by decide)
+  · exact e3Tree_atPath_zero_two _ (by decide) (by decide)
+
+end E3ZeroTwoApi
+
 section E3BfsOrder
 
 /-! ### BFS designated-position order (route (b) infrastructure)
@@ -13575,6 +13782,12 @@ theorem bfsBalancedRound_four
       G₁₂.bound = 12 ∧
       (G₁₂.trees 0).play.entries = [(2, 7), (1, 10), (1, 11)] ∧
       ¬ G₁₂.Complete ∧
+      (G₁₂.trees 1).tab [0, 2] = some (e3TripleDatumZeroTwo 1 (by decide)) ∧
+      (G₁₂.trees 1).region.tree.atPath [0, 2] =
+        some (e3TripleNodeZeroTwo 1 (by decide)) ∧
+      (G₁₂.trees 2).tab [0, 2] = some (e3TripleDatumZeroTwo 2 (by decide)) ∧
+      (G₁₂.trees 2).region.tree.atPath [0, 2] =
+        some (e3TripleNodeZeroTwo 2 (by decide)) ∧
       ∀ t : Fin 3,
         (G₁₂.trees t).build =
           (((((bfsTripleInitial fund hfund).trees t).build.create [] [0]
@@ -13588,6 +13801,8 @@ theorem bfsBalancedRound_four
         (G₁₂.trees t).build.quota [0] = t.val ∧
         (G₁₂.trees t).build.nextSlot [1] = 0 ∧
         (G₁₂.trees t).build.quota [1] = 7 - t.val ∧
+        (G₁₂.trees t).tab [1, 0] = some (e3TripleDatumOneZero t) ∧
+        (G₁₂.trees t).region.tree.atPath [1, 0] = some (e3TripleNodeOneZero t) ∧
         (G₁₂.trees t).fund = fund ∧
         (G₁₂.trees t).region.tree =
           ((bfsTripleInitial fund hfund).trees t).region.tree := by
@@ -13886,6 +14101,8 @@ theorem bfsBalancedRound_four
         (G₁₂.trees t).build.quota [0] = t.val ∧
         (G₁₂.trees t).build.nextSlot [1] = 0 ∧
         (G₁₂.trees t).build.quota [1] = 7 - t.val ∧
+        (G₁₂.trees t).tab [1, 0] = some (e3TripleDatumOneZero t) ∧
+        (G₁₂.trees t).region.tree.atPath [1, 0] = some (e3TripleNodeOneZero t) ∧
         (G₁₂.trees t).fund = fund ∧
         (G₁₂.trees t).region.tree =
           ((bfsTripleInitial fund hfund).trees t).region.tree := by
@@ -14030,7 +14247,7 @@ theorem bfsBalancedRound_four
             (t.val + 2)).create [] [1] (7 - t.val)).quota [1] = 7 - t.val :=
           BuildState.create_quota_new
         rw [h2, h1, h3]
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · exact hbuild₁₂
       · exact hcr₁₂
       · exact hnsR₁₂
@@ -14039,13 +14256,33 @@ theorem bfsBalancedRound_four
       · exact hq0₁₂
       · exact hns1₁₂
       · exact hq1₁₂
+      · rw [htabG₁₂ t]
+        exact bfsTripleInitial_trees_tab_one_zero hfund t
+      · rw [htreeG₁₂ t]
+        exact bfsTripleInitial_trees_atPath_one_zero hfund t
       · rw [hfG₁₂ t]
         exact bfsTripleInitial_trees_fund hfund t
       · exact htreeG₁₂ t
+    have htab₀₂₁ : (G₁₂.trees 1).tab [0, 2] =
+        some (e3TripleDatumZeroTwo 1 (by decide)) := by
+      rw [htabG₁₂ 1]
+      exact bfsTripleInitial_trees_tab_zero_two hfund 1 (by decide)
+    have hat₀₂₁ : (G₁₂.trees 1).region.tree.atPath [0, 2] =
+        some (e3TripleNodeZeroTwo 1 (by decide)) := by
+      rw [htreeG₁₂ 1]
+      exact bfsTripleInitial_trees_atPath_zero_two hfund 1 (by decide)
+    have htab₀₂₂ : (G₁₂.trees 2).tab [0, 2] =
+        some (e3TripleDatumZeroTwo 2 (by decide)) := by
+      rw [htabG₁₂ 2]
+      exact bfsTripleInitial_trees_tab_zero_two hfund 2 (by decide)
+    have hat₀₂₂ : (G₁₂.trees 2).region.tree.atPath [0, 2] =
+        some (e3TripleNodeZeroTwo 2 (by decide)) := by
+      rw [htreeG₁₂ 2]
+      exact bfsTripleInitial_trees_atPath_zero_two hfund 2 (by decide)
     exact ⟨T₁, T₂, G₃, G₆, G₉, G₁₂, hround₁', hround₂, hround₃,
       ⟨0, 1, 2, T₁, T₁, G₁₀, G₁₁, by decide, by decide, by decide,
         Or.inl ⟨rfl, hfs₀⟩, ⟨rfl, hfs₁⟩, ⟨rfl, hfs₂⟩⟩,
-      hb₁₂, hentries₁₂, hunf₁₂, hpost₁₂⟩
+      hb₁₂, hentries₁₂, hunf₁₂, htab₀₂₁, hat₀₂₁, htab₀₂₂, hat₀₂₂, hpost₁₂⟩
   · -- Round 1's first step cannot be a leaf step: at the initial
     -- state the designated position `[0]` holds a level-two node
     -- (label `2`), not a leaf node (label `0`).
