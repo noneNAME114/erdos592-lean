@@ -1780,3 +1780,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.ThreeIterState.tableStepAt_source_threeInv
 #print axioms Erdos592.stepFocusTableAt_pullback
 #print axioms Erdos592.ThreeIterState.balancedRound_replayChain
+#print axioms Erdos592.determinedAt_of_position_induction_reach
+#print axioms Erdos592.pair_dichotomy_of_position_induction_reach
+#print axioms Erdos592.playReachable_of_inductionSuccessor

@@ -5129,4 +5129,253 @@ theorem ThreeIterState.balancedRound_replayChain {T T' : SigmaGenTable}
 
 end RoundToChain
 
+section RestrictedInduction
+
+/-- The position induction, restricted to reachable positions: the
+same assembly as `determinedAt_of_position_induction`, but the
+induction hypothesis is consumed only at reachable positions and
+`hsucc` is required only at reachable successors. The restriction is
+carried by an abstract predicate `Reach` (the concrete instantiation
+— a position reachable on some pair at some three-tree state, i.e.
+`∃ k G, PlayReachable k G p` — is the replay function's job): `Reach`
+is closed under successors (`hReach_succ`), and the well-founded
+order only has to descend at reachable successors. This is the form
+the induction needs: the unrestricted `hsucc` is unprovable, because
+a fake successor — a reply round whose `Δ` no step produces — has no
+`PairStep` witness and hence no Φ descent (see the `Replay` design
+record); the restricted form turns that impossibility into two
+obligations the replay function can discharge — successor-closure of
+reachability (`playReachable_of_inductionSuccessor` below, modulo
+realizability of the reply round) and Φ descent at reachable
+successors. -/
+theorem determinedAt_of_position_induction_reach
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {σ : ArchitectStrategy}
+    (Reach : GamePlay → Prop)
+    (lt : GamePlay → GamePlay → Prop) (hwf : WellFounded lt)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hblock : ∀ p, Block (DecisionSet σ p))
+    (hfactor : ∀ p K, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals p : Set ℕ) ∪ K → p <+: q →
+      ∃ s ∈ DecisionSet σ p, extendSilent p s <+: q)
+    (hfactor_move : ∀ q, (σ q).1 = true → ∀ R : Set ℕ, ∀ q', Good q' →
+      q <+: q' → (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ R →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hgSucc : ∀ q, (σ q).1 = true →
+      ∃ gstar : Finset ℕ → Bool, ∀ q' r, Good q' → q ++ [r] <+: q' →
+        (r.movesArch, r.d) = σ q → r.gSucc = gstar r.Δ)
+    (hσ_after_arch : ∀ q r, r.movesArch = true → (σ (q ++ [r])).1 = false)
+    (hReach_succ : ∀ p q, Reach p → InductionSuccessor σ p q → Reach q)
+    (hsucc : ∀ p q, Reach p → Reach q → InductionSuccessor σ p q → lt q p) :
+    ∀ p K, Reach p → K.Infinite → ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+  have key : ∀ p, (∀ q, lt q p → Reach q → ∀ K, K.Infinite →
+        ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+          DeterminedAt (outcome := outcome) (Good := Good) q H') → Reach p →
+      ∀ K, K.Infinite → ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+        DeterminedAt (outcome := outcome) (Good := Good) p H' := by
+    intro p ih hpR K hK
+    -- Determination at a reply position, from the induction hypothesis
+    -- at its decision successors (the move step's `hlocal` input).
+    -- The successors are `InductionSuccessor`s of `p`, so their
+    -- reachability comes from `hReach_succ` and their descent from
+    -- `hsucc`; the induction hypothesis is consumed only there.
+    have hlocal_of_ih : ∀ q₀ : GamePlay, (σ q₀).1 = true →
+        (∀ r : GameRound, (r.movesArch, r.d) = σ q₀ →
+          ∀ t ∈ DecisionSet σ (q₀ ++ [r]),
+            lt (extendSilent (q₀ ++ [r]) t) p) →
+        (∀ r : GameRound, (r.movesArch, r.d) = σ q₀ →
+          ∀ t ∈ DecisionSet σ (q₀ ++ [r]),
+            Reach (extendSilent (q₀ ++ [r]) t)) →
+        ∀ r : GameRound, (r.movesArch, r.d) = σ q₀ → ∀ R₀ : Set ℕ,
+          R₀ ⊆ K → R₀.Infinite →
+          ∃ R'' : Set ℕ, R'' ⊆ R₀ ∧ R''.Infinite ∧
+            DeterminedAt (outcome := outcome) (Good := Good) (q₀ ++ [r]) R'' := by
+      intro q₀ hd₀ hsucc₀ hreach₀ r hmove R₀ hR₀sub hR₀inf
+      refine determinedAt_of_locally_determined (outcome := outcome) (Good := Good)
+        (p := q₀ ++ [r]) (Y := DecisionSet σ (q₀ ++ [r])) (K := R₀)
+        (hblock (q₀ ++ [r])) ?_ hR₀inf hOR hGoodHBig (hfactor (q₀ ++ [r]) R₀) ?_
+      · -- Decision sets above a reply position are nonempty: after an
+        -- Architect-move round it is the Builder's turn.
+        intro s hs
+        by_contra hs0
+        rw [Finset.not_nonempty_iff_eq_empty] at hs0
+        subst hs0
+        have hrarch : r.movesArch = true :=
+          (congrArg Prod.fst hmove).trans hd₀
+        have hσr : (σ (q₀ ++ [r])).1 = false := hσ_after_arch q₀ r hrarch
+        have h1 := hs.1
+        rw [extendSilent_empty, hσr] at h1
+        exact Bool.false_ne_true h1
+      · -- The induction hypothesis at the reply's decision successors.
+        intro s hs R₁ hR₁sub hR₁inf
+        have hlt : lt (extendSilent (q₀ ++ [r]) s) p := hsucc₀ r hmove s hs
+        have hR : Reach (extendSilent (q₀ ++ [r]) s) := hreach₀ r hmove s hs
+        exact ih _ hlt hR R₁ hR₁inf
+    by_cases hp : (σ p).1 = true
+    · -- The Architect already moves at `p`: the move step directly.
+      have hEmpty : (∅ : Finset ℕ) ∈ DecisionSet σ p := by
+        refine ⟨?_, ?_⟩
+        · rw [extendSilent_empty]; exact hp
+        · intro u hu hne
+          exact absurd (Finset.eq_empty_iff_forall_notMem.mpr
+            (fun x hx => (Finset.notMem_empty x) (hu.1 hx))) hne
+      refine determinedAt_of_move_step hp hK hOR hGoodHBig
+        (hfactor_move p hp) (hgSucc p hp) ?_
+      intro r hmove R hRK hRinf
+      exact hlocal_of_ih p hp
+        (fun r' hmove' t ht => by
+          have hw : InductionSuccessor σ p (extendSilent (p ++ [r']) t) :=
+            ⟨∅, hEmpty, r', by rw [extendSilent_empty]; exact hmove', t,
+              by rw [extendSilent_empty]; exact ht, by rw [extendSilent_empty]⟩
+          exact hsucc p _ hpR (hReach_succ p _ hpR hw) hw)
+        (fun r' hmove' t ht => hReach_succ p _ hpR
+          ⟨∅, hEmpty, r', by rw [extendSilent_empty]; exact hmove', t,
+            by rw [extendSilent_empty]; exact ht, by rw [extendSilent_empty]⟩)
+        r hmove R hRK hRinf
+    · -- Otherwise the per-position assembly applies, with `hshrink`
+      -- discharged by the move step at each decision point.
+      have hpfalse : (σ p).1 = false := by
+        cases h1 : (σ p).1 with
+        | false => rfl
+        | true => exact absurd h1 hp
+      refine determinedAt_of_locally_determined (outcome := outcome) (Good := Good)
+        (p := p) (Y := DecisionSet σ p) (K := K)
+        (hblock p) ?_ hK hOR hGoodHBig (hfactor p K) ?_
+      · -- Decision sets above `p` are nonempty: `σ` does not move at `p`.
+        intro s hs
+        by_contra hs0
+        rw [Finset.not_nonempty_iff_eq_empty] at hs0
+        subst hs0
+        have h1 := hs.1
+        rw [extendSilent_empty, hpfalse] at h1
+        exact Bool.false_ne_true h1
+      · intro s hs R hRK hRinf
+        have hd₀ : (σ (extendSilent p s)).1 = true := hs.1
+        refine determinedAt_of_move_step hd₀ hRinf hOR hGoodHBig
+          (hfactor_move (extendSilent p s) hd₀)
+          (hgSucc (extendSilent p s) hd₀) ?_
+        intro r hmove R₀ hR₀sub hR₀inf
+        exact hlocal_of_ih (extendSilent p s) hd₀
+          (fun r' hmove' t ht => by
+            have hw : InductionSuccessor σ p
+                (extendSilent (extendSilent p s ++ [r']) t) :=
+              ⟨s, hs, r', hmove', t, ht, rfl⟩
+            exact hsucc p _ hpR (hReach_succ p _ hpR hw) hw)
+          (fun r' hmove' t ht => hReach_succ p _ hpR ⟨s, hs, r', hmove', t, ht, rfl⟩)
+          r hmove R₀ (Set.Subset.trans hR₀sub hRK) hR₀inf
+  intro p K hpR hK
+  exact hwf.induction p key hpR K hK
+
+/-- The pair-level Ramsey dichotomy, restricted to reachable
+positions: the same conclusion as
+`pair_dichotomy_of_position_induction` at the empty position, under
+the restricted induction's hypotheses. The empty position's
+reachability (`Reach []`) is supplied by the caller — for the
+concrete instantiation it is `playReachable_nil_initial`. -/
+theorem pair_dichotomy_of_position_induction_reach
+    {outcome : GamePlay → Fin 2} {Good : GamePlay → Prop}
+    {σ : ArchitectStrategy}
+    (Reach : GamePlay → Prop)
+    (lt : GamePlay → GamePlay → Prop) (hwf : WellFounded lt)
+    (hOR : ∀ R : Set ℕ, R.Infinite → OpenRamsey R)
+    (hGoodHBig : ∀ q, Good q → q.IsHBig)
+    (hfactor : ∀ p K, ∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals p : Set ℕ) ∪ K → p <+: q →
+      ∃ s ∈ DecisionSet σ p, extendSilent p s <+: q)
+    (hfactor_move : ∀ q, (σ q).1 = true → ∀ R : Set ℕ, ∀ q', Good q' →
+      q <+: q' → (GamePlay.vals q' : Set ℕ) ⊆ (GamePlay.vals q : Set ℕ) ∪ R →
+      ∃ r, (r.movesArch, r.d) = σ q ∧ q ++ [r] <+: q')
+    (hgSucc : ∀ q, (σ q).1 = true →
+      ∃ gstar : Finset ℕ → Bool, ∀ q' r, Good q' → q ++ [r] <+: q' →
+        (r.movesArch, r.d) = σ q → r.gSucc = gstar r.Δ)
+    (hσ_after_arch : ∀ q r, r.movesArch = true → (σ (q ++ [r])).1 = false)
+    (hReach_succ : ∀ p q, Reach p → InductionSuccessor σ p q → Reach q)
+    (hsucc : ∀ p q, Reach p → Reach q → InductionSuccessor σ p q → lt q p)
+    {K : Set ℕ} (hK : K.Infinite) (hReach_empty : Reach []) :
+    ∃ H' : Set ℕ, H' ⊆ K ∧ H'.Infinite ∧
+      ((∃ τ : ArchitectStrategy, ∀ q, Good q →
+          (GamePlay.vals q : Set ℕ) ⊆ H' →
+          GamePlay.FollowsFrom τ [] q → outcome q = 1) ∨
+       (∀ q, Good q → (GamePlay.vals q : Set ℕ) ⊆ H' → outcome q = 0)) := by
+  obtain ⟨H', hH'K, hH'inf, hdet⟩ :=
+    determinedAt_of_position_induction_reach (outcome := outcome) (Good := Good)
+      Reach lt hwf hOR hGoodHBig (fun p => pairGameBlock σ p)
+      hfactor hfactor_move hgSucc hσ_after_arch hReach_succ hsucc [] K hReach_empty hK
+  refine ⟨H', hH'K, hH'inf, ?_⟩
+  have hvals : ∀ q : GamePlay, (GamePlay.vals q : Set ℕ) ⊆
+      (GamePlay.vals [] : Set ℕ) ∪ H' ↔ (GamePlay.vals q : Set ℕ) ⊆ H' := by
+    intro q
+    simp [GamePlay.vals_nil]
+  rcases hdet with ⟨τ, hτ⟩ | hB
+  · left
+    refine ⟨τ, fun q hG hqH' hfol => ?_⟩
+    exact hτ q hG List.nil_prefix ((hvals q).mpr hqH') hfol
+  · right
+    intro q hG hqH'
+    exact hB q hG List.nil_prefix ((hvals q).mpr hqH')
+
+/-- Successor reachability, given a realizable reply round: if `p`
+is reachable on pair `k` at state `G`, and the successor's reply
+round `r` is produced by a real step (`PairStep`) from `G`, then the
+successor position is reachable at the step's end state. Silent
+extensions do not move the state, so the reply step starts from `G`
+itself. The `hreal` hypothesis — every reply round prescribed by `σ`
+at a reachable position is produced by a step — is exactly what the
+replay function must supply; until then it is the precise gap between
+the abstract restricted induction above and its concrete
+instantiation with `Reach p := ∃ k G, PlayReachable k G p`. -/
+theorem playReachable_of_inductionSuccessor {k : Fin 3} {σ : ArchitectStrategy}
+    {G : ThreeIterState} {p q : GamePlay}
+    (h : PlayReachable k G p) (hsucc : InductionSuccessor σ p q)
+    (hreal : ∀ {s : Finset ℕ} {r : GameRound}, s ∈ DecisionSet σ p →
+      (r.movesArch, r.d) = σ (extendSilent p s) → ∃ G', PairStep k G G' r) :
+    ∃ G', PlayReachable k G' q := by
+  obtain ⟨s, hs, r, hr, t, ht, rfl⟩ := hsucc
+  obtain ⟨G', hstep⟩ := hreal hs hr
+  exact ⟨G', PlayReachable.silent t (PlayReachable.step r (PlayReachable.silent s h) hstep)⟩
+
+/-! ### Design record: the restricted induction is built; the replay
+function is the remaining gap
+
+This round (2026-12-08 08:xx) threaded reachability through the
+position induction in abstract form: `determinedAt_of_position_induction_reach`
+(`Reach` as a parameter, `hReach_succ` for closure under successors,
+`hsucc` required only at reachable successors) plus its pair-level
+corollary `pair_dichotomy_of_position_induction_reach` and the bridge
+lemma `playReachable_of_inductionSuccessor` (a successor is reachable
+when its reply round is realizable as a `PairStep`). What this buys,
+and what it does not yet buy:
+
+* **The unrestricted `hsucc` is retired as a hypothesis.** The old
+  `determinedAt_of_position_induction` required descent at every
+  successor, including fake ones — unprovable by the 04:xx record
+  (a fake successor's reply round is produced by no step, so no Φ
+  descent exists there). The restricted form requires descent only
+  where the successor is reachable, which is where a step — and
+  hence `pairStep_totalPhi_decrease` — exists.
+* **The concrete instantiation is still open, and its obligations
+  are now precise.** With `Reach p := ∃ k G, PlayReachable k G p`:
+  (a) `hReach_succ` needs `hreal` — every reply round at a
+  reachable position is realizable as a `PairStep` on that pair
+  (the replay function's existence content, per pair); (b) `hsucc`
+  needs the Φ descent at reachable successors, i.e. `lt` taken as
+  the `totalPhi` Dershowitz–Manna order on the replay states
+  (`pairStep_totalPhi_decrease` along the successor's chain, plus
+  `playReachable_totalPhi_le` for the silent parts); (c) `Reach []`
+  is `playReachable_nil_initial`. The tree-selection rule (05:xx
+  record: canonical balanced-round stepping order vs triple replay)
+  is the design point that decides how (a) is proved — the replay
+  function must pick, for each reply round, which tree's step
+  produces it.
+* **What is NOT claimed here.** No concrete `Reach` is instantiated
+  and no replay function is built; `hfactor` / `hfactor_move` /
+  `hgSucc` / `hσ_after_arch` are still abstract hypotheses, as are
+  `outcome` / `Good`, `χ'` from `χ`, the `OpenRamsey` body, and
+  `hDich` + (R-build). (C) still awaits Lewis / main-Muse decision.
+-/
+
+end RestrictedInduction
+
 end Erdos592
