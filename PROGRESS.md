@@ -1,5 +1,20 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 12:xx 轮，(C) E1 **证伪**——多顶层组 `levelThree` 族同样结构性不可能，Lean 组合核心已证，VM 全绿，待备用机复验推送）
+
+- **本轮完成内容（已证，VM 全绿）**：(C) E1 设计搜索＋驳斥——新节 `E1Obstruction`（`Erdos592/Assembly.lean`，`end CChain` 之后），4 个定义＋12 条定理，共 16 条新声明：
+  - **设计搜索（Python，先行）**：脚本 `~/workspace/goals/erdos592-three-summand-campaign/hidden_files/e1_design_check_20261208.py`——正确 succStep 规则下（共享 bound、焦点步 `C ≥ B+2`、步后 bound `= C-1`、叶值 `= B+1`、2 焦点轮叶步先行），5 组手选多组族＋500 组随机 2–4 组族的最早首边界轮**全部**为单焦点轮；等总数小族全模拟在第 8 轮同时报“单焦点轮无效”与 room 失败。结论：19:xx 轮“首边界论证失效”的猜测是错的。
+  - **驳斥（精确论证）**：首边界论证只涉及每棵树的第 0 顶层组，与顶层组个数无关——第 2 轮三焦点步 `[0,0]`（`C = g₀[k][0]`）迫使三树 `g₀[0]` 两两不同（room：轮内先后焦点步的 `C` 须严格递增）；每树首个边界焦点 `[0,1]` 在步下标 `2 + g₀[k][0]`，三下标各不相同；最小下标 `s*` 处，另两树仍在组 0 叶步（叶程跨下标 `2 .. 1 + g₀[k][0]`），且其余一切焦点步（`[0]`／`[0,0]` 在 `0`／`1`；`[1]`／`[1,0]`／`[0,j≥2]` 皆在组 0 耗尽之后，下标 `≥ 3 + g₀[k][0] > s*`）皆不在 `s*`——故轮 `s*+1` 恰含一个焦点步，既非叶轮亦非平衡轮，不是 `MixedRound`，而混合链每轮必走每树一步，该轮无法绕过。**故 E1 在 `levelThree` 形内同样结构性不可能**；单链与多组死于同一原因。
+  - **Lean 组合核心（已证）**：`e1StepsGroupGo`／`e1StepsOneGroup`／`e1StepsGroups`／`e1Steps`（多组步表，计数层，与 `cSteps` 同构；叶值沿用 `cStepsGo` 闭式）＋长度引理＋`getElem?` 叶程／边界引理＋`e1Steps_cons`／`e1Steps_getElem?_succ_succ`／`e1Steps_head`／`e1Steps_getElem?_leaf`／`e1Steps_getElem?_firstBoundary`（`[0,1]` 在下标 `L₀+2`）＋单焦点定理三情形（`e1_firstBoundary_singleton_zero/one/two`：取最小 `g₀[0]` 的树在下标 `a+2` 走 `[0,1]` 焦点步，另两树走叶步）＋析取包装 `e1_firstBoundary_singleton`（`g₀[0]` 两两不同 ⇒ 三情形之一）。`Audit.lean` 补 16 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节无新警告；警告皆既存）；`lake env lean Audit.lean` 全绿：**1512 条声明、0 sorryAx**：1276 条恰为 [propext, Classical.choice, Quot.sound]、137 条 [propext, Quot.sound]、61 条 [propext]、1 条 [Quot.sound]、37 条零公理（多行正则全量解析复核，含带 `'` 后缀名逐条归位；与 11:xx 轮逐项一致：1496＋16，分项 ＋8 全三公理、＋1 [propext, Quot.sound]、＋5 [propext]、＋2 零公理；新 16 条中 8 条恰为三条标准公理、1 条 [propext, Quot.sound]、5 条 [propext]、2 条（`e1StepsGroupGo`／`e1StepsOneGroup`）零公理）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实）。审计日志 `/tmp/e592_audit_12xx_vm.txt`。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `::`（优先级 67）比 `++`（65）结合更紧：`a :: b :: xs ++ ys` 解析为 `(a :: b :: xs) ++ ys`，不是 `a :: b :: (xs ++ ys)`——`e1Steps_cons` 须显式加括号写成 `focus :: (focus :: (groupGo ++ tail))`，`getElem?_cons_succ` 才能剥下前两步；`simp` 需补 `List.cons_append` 才能把两种括号形式合起来。
+  - `e1StepsGroupGo_getElem?_boundary` 的显式参数只有 `(k D j m)` 与尾表 `Ls`，`L`／`L'` 皆隐式——调用须传尾表 `r₀` 而非 `L₁`，由目标类型反推隐式参数。
+  - `lt_trichotomy` 的等值分支给等式 `a₀ = a₂`：`absurd h02 hdist.2.1`（`h02` 本身即等式，不要取 `.symm`）；`e1_firstBoundary_singleton_two` 的两参数次序是 `(a₂ < a₀) (a₂ < a₁)`——`a₂ < a₁` 情形下第一参须用 `lt_trans h12 h01` 合成。
+- **阻塞（已证，(b) 类上报）**：**(C) 路线 E1 已死**——`levelThree` 形内不存在混合链，无论单链还是多顶层组。完整定理 `no_mixedChain_levelThree`（无混合链自初态达完备态）尚缺最后一步：把 `g₀[0]` 两两不同从 `MixedChain` 的第 2 轮 room 兑现——须证链的轮按步表走（链语义↔步表的对应），本轮未做，属明确缺口而非未发现的问题。(C) 的出路只剩三条，皆须设计裁定：(E2) 换轮／链结构（某树某轮可不走步——须重证 `threeInv`／`follows`／`plays_length` 记账）；(E3) 换指定位行走序（`PosLt` 牵连总装机械）；或换非 `levelThree` 的 `W₃` 树形（根子节点混标号——`MemW`／`WLT`／`Blk` 须重做，且首边界论证未必失效，须重验）。**本轮不再沿 E1 推进**。(R-dich) 不受此阻塞影响：重演函数本体可先行定义（`hreal` 的兑现仍须 (C) 落定）。(R-σ-round) 待办不变。
+- **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) 等裁定：(C) 新路线（E2／E3／非 levelThree 形）；(3) (R-dich) 重演函数本体（定义先行，`hreal` 待 (C)）。
+- **PC 验证（待补）**：VM 预检已全绿如上；bundle＋备用机复验＋推送待本轮收尾执行。
+
 ## 当前状态（2026-12-08 11:xx 轮，(R-σ) 调度一致路线落地——桥接引理＋总装显式假设＋重演链推论已证，VM 全绿，待备用机复验推送）
 
 - **本轮完成内容（已证，VM 全绿）**：(R-σ) 按 2026-12-08 裁定走「σ 与调度一致」路线——新节 `ScheduleConsistency`（`Erdos592/Dichotomy.lean`，`end SigmaMatchingObstruction` 之后），共 17 条新声明：

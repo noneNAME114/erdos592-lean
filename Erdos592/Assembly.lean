@@ -8338,4 +8338,312 @@ theorem cBalancedRound_of_boundRespecting_initial
 
 end CChain
 
+section E1Obstruction
+
+/- Brick 7 part 7 step 6 (2026-12-08 12:xx): the (C) E1 refutation.
+The 19:xx round proved the single-chain `levelThree` family
+structurally impossible and guessed that multi-top-level-group
+`levelThree [A, B, ...]` families would escape the first-boundary
+argument, because the step order gains extra focus steps `[1]`,
+`[1, 0]`, ... That guess is WRONG, and this section proves the
+combinatorial core in Lean: the extra focus steps all occur strictly
+after group 0 is exhausted, hence strictly after the earliest
+first-boundary round, so the earliest first-boundary round is a
+singleton-focus round for EVERY `levelThree` triple, single-chain or
+multi-group.
+
+The argument (all steps checked against the Lean sources):
+- The designated walk is the lex-minimum pending position
+  (`BuildState.IsDesignated`), so tree `k`'s steps in group 0 are:
+  focus `[0]`, focus `[0, 0]`, the `g₀[k][0]` leaf steps of `[0, 0]`,
+  then the focus step `[0, 1]` at step index `2 + g₀[k][0]`.
+- Round 2 is three focus steps `[0, 0]` with `C = g₀[k][0]`; room
+  (`FocusStep.IsLegal` needs `B < C - 1`, bound after a focus step is
+  `C - 1` by `ThreeIterState.stepFocus_bound`) forces the three
+  `g₀[k][0]` pairwise distinct — hence the three `[0, 1]` indices are
+  pairwise distinct.
+- At the earliest `[0, 1]` index `s* = 2 + min g₀[k][0]`, the other
+  two trees are still taking group-0 leaf steps (their leaf runs span
+  indices `2 .. 1 + g₀[k][0]`), and every other focus step of those
+  trees is at index `0`, `1`, or strictly after `s*` — so round
+  `s* + 1` has exactly one focus step, hence is neither a leaf round
+  nor a balanced round, hence not a `MixedRound`. A mixed chain must
+  step every tree once per round, so no mixed chain exists.
+
+This section proves the step-list part: the general multi-group step
+list (`e1Steps`, the count-level analogue of `cSteps`), and the
+earliest-first-boundary singleton theorem in its three argmin cases
+plus the disjunctive wrapper. The hypothesis taken as given is the
+pairwise distinctness of the first leaf-counts; discharging it from a
+`MixedChain` needs the chain-semantics step (round-2 room, i.e. the
+chain's rounds following the step list), which is the remaining gap
+toward a full `no_mixedChain_levelThree` theorem — recorded in
+PROGRESS.md. -/
+
+/-- The multi-group analogue of `cStepsGo`: the steps contributed by
+one top group's leaf lists, in DF order — group `j`'s leaves, then
+(unless last) the focus step creating `[m, j+1]`. Leaf values use the
+same closed form as `cStepsGo`, with `j` the GLOBAL leaf-list index
+and `D` the running sum of all earlier leaf-lists' counts. -/
+def e1StepsGroupGo (k : ℕ) (D : ℕ) (j : ℕ) (m : ℕ) : List ℕ → List CStep
+  | [] => []
+  | [L] => (List.range L).map (fun i => CStep.leaf [m, j, i]
+      (7 + 3 * D + 3 * j + 3 * i + k))
+  | L :: L' :: Ls =>
+    ((List.range L).map (fun i => CStep.leaf [m, j, i]
+      (7 + 3 * D + 3 * j + 3 * i + k))) ++
+      CStep.focus [m, j + 1] L' ::
+      e1StepsGroupGo k (D + L) (j + 1) m (L' :: Ls)
+
+/-- The steps contributed by one top group: the focus step creating
+`[m]` (with the group's leaf-list count as children), the focus step
+creating `[m, 0]`, then the group's leaf-list steps. Empty groups
+contribute nothing (degenerate; the theorems assume nonempty groups). -/
+def e1StepsOneGroup (k : ℕ) (D : ℕ) (j : ℕ) (m : ℕ) : List ℕ → List CStep
+  | [] => []
+  | L :: Ls => CStep.focus [m] (L :: Ls).length ::
+      CStep.focus [m, 0] L ::
+      e1StepsGroupGo k D j m (L :: Ls)
+
+/-- The steps of a multi-top-level-group tree, top group by top group. -/
+def e1StepsGroups (k : ℕ) (D : ℕ) (j : ℕ) (m : ℕ) : List (List ℕ) → List CStep
+  | [] => []
+  | g :: gs => e1StepsOneGroup k D j m g ++
+      e1StepsGroups k (D + g.sum) (j + g.length) (m + 1) gs
+
+/-- The step list of the `levelThree groups` tree of rank `k`, at
+count level (each top group is its list of leaf-counts, as in
+`cVec`); the leaf values are the closed form of `cStepsGo`. -/
+def e1Steps (k : ℕ) (groups : List (List ℕ)) : List CStep :=
+  e1StepsGroups k 0 0 0 groups
+
+/-- The group steps are as long as the leaf counts sum to, plus one
+boundary focus step per group but the last. -/
+theorem e1StepsGroupGo_length (k D j m : ℕ) (Ls : List ℕ) :
+    (e1StepsGroupGo k D j m Ls).length = Ls.sum + (Ls.length - 1) := by
+  induction Ls generalizing D j with
+  | nil => rfl
+  | cons L Ls ih =>
+    cases Ls with
+    | nil =>
+      show ((List.range L).map (fun i => CStep.leaf [m, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))).length =
+        [L].sum + ([L].length - 1)
+      rw [List.length_map, List.length_range]
+      simp
+    | cons L' Ls' =>
+      have hlen' : 0 < (L' :: Ls').length := by simp
+      have hih := ih (D + L) (j + 1)
+      show (((List.range L).map (fun i => CStep.leaf [m, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))) ++
+          CStep.focus [m, j + 1] L' ::
+            e1StepsGroupGo k (D + L) (j + 1) m (L' :: Ls')).length =
+        (L :: L' :: Ls').sum + ((L :: L' :: Ls').length - 1)
+      rw [List.length_append, List.length_map, List.length_range,
+        List.length_cons, hih]
+      simp only [List.sum_cons, List.length_cons]
+      omega
+
+/-- A step inside the first group's leaf run is the corresponding
+leaf step, with the closed-form value. -/
+theorem e1StepsGroupGo_getElem?_leaf (k D j m : ℕ) {L : ℕ} (Ls : List ℕ)
+    (t : ℕ) (ht : t < L) :
+    (e1StepsGroupGo k D j m (L :: Ls))[t]? =
+      some (CStep.leaf [m, j, t] (7 + 3 * (D + j + t) + k)) := by
+  cases Ls with
+  | nil =>
+    show ((List.range L).map (fun i => CStep.leaf [m, j, i]
+        (7 + 3 * D + 3 * j + 3 * i + k)))[t]? = _
+    rw [List.getElem?_map, List.getElem?_range ht, Option.map_some]
+    have hval : 7 + 3 * D + 3 * j + 3 * t + k = 7 + 3 * (D + j + t) + k := by
+      omega
+    rw [hval]
+  | cons L' Ls' =>
+    have hunfold : e1StepsGroupGo k D j m (L :: L' :: Ls') =
+        ((List.range L).map (fun i => CStep.leaf [m, j, i]
+          (7 + 3 * D + 3 * j + 3 * i + k))) ++
+          CStep.focus [m, j + 1] L' ::
+            e1StepsGroupGo k (D + L) (j + 1) m (L' :: Ls') := rfl
+    rw [hunfold, List.getElem?_append]
+    have hmaplen : ((List.range L).map (fun i => CStep.leaf [m, j, i]
+        (7 + 3 * D + 3 * j + 3 * i + k))).length = L := by
+      rw [List.length_map, List.length_range]
+    rw [hmaplen, if_pos ht, List.getElem?_map, List.getElem?_range ht,
+      Option.map_some]
+    have hval : 7 + 3 * D + 3 * j + 3 * t + k = 7 + 3 * (D + j + t) + k := by
+      omega
+    rw [hval]
+
+/-- At the index just past the first group's leaf run sits the
+boundary focus step creating `[m, j+1]`. -/
+theorem e1StepsGroupGo_getElem?_boundary (k D j m : ℕ) {L L' : ℕ}
+    (Ls : List ℕ) :
+    (e1StepsGroupGo k D j m (L :: L' :: Ls))[L]? =
+      some (CStep.focus [m, j + 1] L') := by
+  have hunfold : e1StepsGroupGo k D j m (L :: L' :: Ls) =
+      ((List.range L).map (fun i => CStep.leaf [m, j, i]
+        (7 + 3 * D + 3 * j + 3 * i + k))) ++
+        CStep.focus [m, j + 1] L' ::
+          e1StepsGroupGo k (D + L) (j + 1) m (L' :: Ls) := rfl
+  rw [hunfold, List.getElem?_append]
+  have hmaplen : ((List.range L).map (fun i => CStep.leaf [m, j, i]
+      (7 + 3 * D + 3 * j + 3 * i + k))).length = L := by
+    rw [List.length_map, List.length_range]
+  rw [hmaplen, if_neg (Nat.lt_irrefl L)]
+  simp
+
+/-- The step list of a tree whose first top group is `L₀ :: Ls₀`:
+the two initial focus steps, the first group's steps, then the rest. -/
+theorem e1Steps_cons {k : ℕ} {L₀ : ℕ} {Ls₀ : List ℕ} {Gs : List (List ℕ)} :
+    e1Steps k ((L₀ :: Ls₀) :: Gs) =
+      CStep.focus [0] (L₀ :: Ls₀).length ::
+      (CStep.focus [0, 0] L₀ ::
+      (e1StepsGroupGo k 0 0 0 (L₀ :: Ls₀) ++
+      e1StepsGroups k (L₀ :: Ls₀).sum (L₀ :: Ls₀).length 1 Gs)) := by
+  simp [e1Steps, e1StepsGroups, e1StepsOneGroup, List.cons_append]
+
+/-- Skipping the two initial focus steps: the `t + 2`-th step of a
+tree is the `t`-th step of its first group's steps onward. -/
+theorem e1Steps_getElem?_succ_succ {k : ℕ} {L₀ : ℕ} {Ls₀ : List ℕ}
+    {Gs : List (List ℕ)} (t : ℕ) :
+    (e1Steps k ((L₀ :: Ls₀) :: Gs))[t + 2]? =
+      (e1StepsGroupGo k 0 0 0 (L₀ :: Ls₀) ++
+        e1StepsGroups k (L₀ :: Ls₀).sum (L₀ :: Ls₀).length 1 Gs)[t]? := by
+  rw [e1Steps_cons]
+  show (CStep.focus [0] (L₀ :: Ls₀).length :: (CStep.focus [0, 0] L₀ ::
+      (e1StepsGroupGo k 0 0 0 (L₀ :: Ls₀) ++
+      e1StepsGroups k (L₀ :: Ls₀).sum (L₀ :: Ls₀).length 1 Gs)))[t + 1 + 1]? = _
+  rw [List.getElem?_cons_succ, List.getElem?_cons_succ]
+
+/-- The first two steps of a multi-group tree are the focus steps
+creating `[0]` and `[0, 0]`. -/
+theorem e1Steps_head {k : ℕ} {L₀ : ℕ} {Ls₀ : List ℕ} {Gs : List (List ℕ)} :
+    (e1Steps k ((L₀ :: Ls₀) :: Gs))[0]? =
+      some (CStep.focus [0] (L₀ :: Ls₀).length) ∧
+    (e1Steps k ((L₀ :: Ls₀) :: Gs))[1]? =
+      some (CStep.focus [0, 0] L₀) := by
+  constructor
+  · rw [e1Steps_cons]
+    exact List.getElem?_cons_zero
+  · rw [e1Steps_cons, List.getElem?_cons_succ, List.getElem?_cons_zero]
+
+/-- A step inside the first leaf run is the corresponding leaf step. -/
+theorem e1Steps_getElem?_leaf {k : ℕ} {L₀ : ℕ} {Ls₀ : List ℕ}
+    {Gs : List (List ℕ)} {t : ℕ} (ht : t < L₀) :
+    (e1Steps k ((L₀ :: Ls₀) :: Gs))[t + 2]? =
+      some (CStep.leaf [0, 0, t] (7 + 3 * t + k)) := by
+  rw [e1Steps_getElem?_succ_succ, List.getElem?_append]
+  have hlen : (e1StepsGroupGo k 0 0 0 (L₀ :: Ls₀)).length =
+      (L₀ :: Ls₀).sum + ((L₀ :: Ls₀).length - 1) :=
+    e1StepsGroupGo_length k 0 0 0 (L₀ :: Ls₀)
+  rw [if_pos (by rw [hlen]; simp only [List.sum_cons, List.length_cons]; omega)]
+  rw [e1StepsGroupGo_getElem?_leaf k 0 0 0 Ls₀ t ht]
+  have hval : 7 + 3 * (0 + 0 + t) + k = 7 + 3 * t + k := by omega
+  rw [hval]
+
+/-- The first boundary focus step `[0, 1]` sits at step index
+`L₀ + 2`, just past the first leaf run. -/
+theorem e1Steps_getElem?_firstBoundary {k : ℕ} {L₀ L₁ : ℕ} {r₀ : List ℕ}
+    {Gs : List (List ℕ)} :
+    (e1Steps k ((L₀ :: L₁ :: r₀) :: Gs))[L₀ + 2]? =
+      some (CStep.focus [0, 1] L₁) := by
+  rw [e1Steps_getElem?_succ_succ, List.getElem?_append]
+  have hlen : (e1StepsGroupGo k 0 0 0 (L₀ :: L₁ :: r₀)).length =
+      (L₀ :: L₁ :: r₀).sum + ((L₀ :: L₁ :: r₀).length - 1) :=
+    e1StepsGroupGo_length k 0 0 0 (L₀ :: L₁ :: r₀)
+  rw [if_pos (by rw [hlen]; simp only [List.sum_cons, List.length_cons]; omega)]
+  exact e1StepsGroupGo_getElem?_boundary k 0 0 0 r₀
+
+/-- Earliest-first-boundary singleton, tree 0 minimal: at step index
+`a₀ + 2` tree 0 takes its first boundary focus step `[0, 1]`, while
+trees 1 and 2 are still taking group-0 leaf steps. -/
+theorem e1_firstBoundary_singleton_zero
+    {a₀ a₁ a₂ L₁₀ L₁₁ L₁₂ : ℕ} {r₀ r₁ r₂ : List ℕ}
+    {Gs₀ Gs₁ Gs₂ : List (List ℕ)}
+    (h01 : a₀ < a₁) (h02 : a₀ < a₂) :
+    (e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₀ + 2]? =
+        some (CStep.focus [0, 1] L₁₀) ∧
+    (∃ v, (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₀ + 2]? =
+        some (CStep.leaf [0, 0, a₀] v)) ∧
+    (∃ v, (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₀ + 2]? =
+        some (CStep.leaf [0, 0, a₀] v)) := by
+  refine ⟨e1Steps_getElem?_firstBoundary, ⟨7 + 3 * a₀ + 1, ?_⟩,
+    ⟨7 + 3 * a₀ + 2, ?_⟩⟩
+  · exact e1Steps_getElem?_leaf h01
+  · exact e1Steps_getElem?_leaf h02
+
+/-- Earliest-first-boundary singleton, tree 1 minimal. -/
+theorem e1_firstBoundary_singleton_one
+    {a₀ a₁ a₂ L₁₀ L₁₁ L₁₂ : ℕ} {r₀ r₁ r₂ : List ℕ}
+    {Gs₀ Gs₁ Gs₂ : List (List ℕ)}
+    (h10 : a₁ < a₀) (h12 : a₁ < a₂) :
+    (∃ v, (e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₁ + 2]? =
+        some (CStep.leaf [0, 0, a₁] v)) ∧
+    (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₁ + 2]? =
+        some (CStep.focus [0, 1] L₁₁) ∧
+    (∃ v, (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₁ + 2]? =
+        some (CStep.leaf [0, 0, a₁] v)) := by
+  refine ⟨⟨7 + 3 * a₁ + 0, ?_⟩, e1Steps_getElem?_firstBoundary,
+    ⟨7 + 3 * a₁ + 2, ?_⟩⟩
+  · exact e1Steps_getElem?_leaf h10
+  · exact e1Steps_getElem?_leaf h12
+
+/-- Earliest-first-boundary singleton, tree 2 minimal. -/
+theorem e1_firstBoundary_singleton_two
+    {a₀ a₁ a₂ L₁₀ L₁₁ L₁₂ : ℕ} {r₀ r₁ r₂ : List ℕ}
+    {Gs₀ Gs₁ Gs₂ : List (List ℕ)}
+    (h20 : a₂ < a₀) (h21 : a₂ < a₁) :
+    (∃ v, (e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₂ + 2]? =
+        some (CStep.leaf [0, 0, a₂] v)) ∧
+    (∃ v, (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₂ + 2]? =
+        some (CStep.leaf [0, 0, a₂] v)) ∧
+    (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₂ + 2]? =
+        some (CStep.focus [0, 1] L₁₂) := by
+  refine ⟨⟨7 + 3 * a₂ + 0, ?_⟩, ⟨7 + 3 * a₂ + 1, ?_⟩,
+    e1Steps_getElem?_firstBoundary⟩
+  · exact e1Steps_getElem?_leaf h20
+  · exact e1Steps_getElem?_leaf h21
+
+/-- Earliest-first-boundary singleton, disjunctive form: when the
+three first leaf-counts are pairwise distinct, the earliest
+first-boundary round has exactly one focus step — whichever tree
+holds the minimum first leaf-count takes its `[0, 1]` focus step
+there, and the other two trees take leaf steps. -/
+theorem e1_firstBoundary_singleton
+    {a₀ a₁ a₂ L₁₀ L₁₁ L₁₂ : ℕ} {r₀ r₁ r₂ : List ℕ}
+    {Gs₀ Gs₁ Gs₂ : List (List ℕ)}
+    (hdist : a₀ ≠ a₁ ∧ a₀ ≠ a₂ ∧ a₁ ≠ a₂) :
+    ((e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₀ + 2]? =
+        some (CStep.focus [0, 1] L₁₀) ∧
+      (∃ v, (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₀ + 2]? =
+        some (CStep.leaf [0, 0, a₀] v)) ∧
+      (∃ v, (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₀ + 2]? =
+        some (CStep.leaf [0, 0, a₀] v))) ∨
+    ((∃ v, (e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₁ + 2]? =
+        some (CStep.leaf [0, 0, a₁] v)) ∧
+      (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₁ + 2]? =
+        some (CStep.focus [0, 1] L₁₁) ∧
+      (∃ v, (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₁ + 2]? =
+        some (CStep.leaf [0, 0, a₁] v))) ∨
+    ((∃ v, (e1Steps 0 ((a₀ :: L₁₀ :: r₀) :: Gs₀))[a₂ + 2]? =
+        some (CStep.leaf [0, 0, a₂] v)) ∧
+      (∃ v, (e1Steps 1 ((a₁ :: L₁₁ :: r₁) :: Gs₁))[a₂ + 2]? =
+        some (CStep.leaf [0, 0, a₂] v)) ∧
+      (e1Steps 2 ((a₂ :: L₁₂ :: r₂) :: Gs₂))[a₂ + 2]? =
+        some (CStep.focus [0, 1] L₁₂)) := by
+  rcases lt_trichotomy a₀ a₁ with h01 | h01 | h01
+  · rcases lt_trichotomy a₀ a₂ with h02 | h02 | h02
+    · exact Or.inl (e1_firstBoundary_singleton_zero h01 h02)
+    · exact absurd h02 hdist.2.1
+    · exact Or.inr (Or.inr (e1_firstBoundary_singleton_two h02
+        (lt_trans h02 h01)))
+  · exact absurd h01 hdist.1
+  · rcases lt_trichotomy a₁ a₂ with h12 | h12 | h12
+    · exact Or.inr (Or.inl (e1_firstBoundary_singleton_one h01 h12))
+    · exact absurd h12 hdist.2.2
+    · exact Or.inr (Or.inr (e1_firstBoundary_singleton_two
+        (lt_trans h12 h01) h12))
+
+end E1Obstruction
+
 end Erdos592
