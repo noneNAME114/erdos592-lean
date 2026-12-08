@@ -10769,6 +10769,108 @@ theorem bfsBalancedRound_one
 
 end E3FirstRound
 
+section E3ZeroZeroApi
+
+/-! ### E3 `[0, 0]` datum / node API
+
+The third designated node / datum of the E3 triple (group `0`, first
+leaf list), placed after `E3FirstRound`: the round-2 extension
+(post-round-2 setup facts for round 3) needs this API, and the
+`[0, 0]` focus-step lemma itself stays in `E3ThirdRound` below.
+
+The node is `levelOne` of the first leaf list of group `0`, whose
+leaf count is `10, 8, 9` on trees `0, 1, 2` (no closed form in `t`:
+the round-3 step lemma states `commonMax` as `children.length - 1`,
+and the round-3 proof instantiates the concrete lengths `8, 9, 10`
+by kernel computation). -/
+
+/-- The first leaf list of group `0` exists on every tree of the family. -/
+theorem e3Groups_zero_zero_mem (k : ℕ) (hk : k < 3) :
+    (0 : ℕ) < ((e3Groups k)[0]'(e3Groups_zero_mem k hk)).length := by
+  have h := e3Groups_zero_length k hk
+  omega
+
+/-- The third designated node of tree `t` of the E3 triple: the
+level-one node at position `[0, 0]` (group `0`, first leaf list). -/
+abbrev e3TripleNodeZeroZero (t : Fin 3) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[0]'(e3Groups_zero_mem t.val t.isLt))[0]'
+    (e3Groups_zero_zero_mem t.val t.isLt))
+
+/-- The E3 table datum at the third designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumZeroZero (t : Fin 3) : FocusData :=
+  schedDatum (e3TripleNodeZeroZero t) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's third designated position
+`[t, 0, 0]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_zero_zero (t : Fin 3) :
+    e3TripleTab [t.val, 0, 0] = some (e3TripleDatumZeroZero t) := by
+  show e3Tab t.val [0, 0] = some (e3TripleDatumZeroZero t)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_zero_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_zero_zero_mem t.val t.isLt))]
+
+/-- At the third designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_zero_zero {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 0, 0] =
+      some (sigmaGenData T.σ G t (e3TripleDatumZeroZero t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_zero_zero t
+
+/-- The third designated node of tree `0` has `10` children (the
+first leaf list of group `0` holds ten leaf values). -/
+theorem e3TripleNodeZeroZero_children_length_zero :
+    (e3TripleNodeZeroZero 0).children.length = 10 := by decide
+
+/-- The third designated node of tree `1` has `8` children. -/
+theorem e3TripleNodeZeroZero_children_length_one :
+    (e3TripleNodeZeroZero 1).children.length = 8 := by decide
+
+/-- The third designated node of tree `2` has `9` children. -/
+theorem e3TripleNodeZeroZero_children_length_two :
+    (e3TripleNodeZeroZero 2).children.length = 9 := by decide
+
+/-- The third designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeZeroZero_label (t : Fin 3) :
+    (e3TripleNodeZeroZero t).label = 1 := label_levelOne _
+
+/-- The level-one node at `[0, 0]` is the first leaf list of group `0`. -/
+theorem e3Tree_atPath_zero_zero (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [0, 0] = some (e3TripleNodeZeroZero ⟨k, hk⟩) := by
+  exact e3Tree_atPath_pair k (e3Groups_zero_mem k hk)
+    (e3Groups_zero_zero_mem k hk)
+
+/-- The table datum at `[0, 0]` of any tree of the E3 initial state
+is that tree's E3 datum there. -/
+theorem bfsTripleInitial_trees_tab_zero_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).tab [0, 0] =
+      some (e3TripleDatumZeroZero t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_pair 0
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 0 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_zero_mem 0 (by decide)))
+  · exact e3Tab_pair 1
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 1 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_zero_mem 1 (by decide)))
+  · exact e3Tab_pair 2
+      (List.getElem?_eq_getElem (e3Groups_zero_mem 2 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_zero_zero_mem 2 (by decide)))
+
+/-- Every tree of the E3 initial state sits on its `[0, 0]` node. -/
+theorem bfsTripleInitial_trees_atPath_zero_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 0] =
+      some (e3TripleNodeZeroZero t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_zero_zero _ (by decide)
+
+end E3ZeroZeroApi
+
 section E3BfsOrder
 
 /-! ### BFS designated-position order (route (b) infrastructure)
@@ -11007,6 +11109,89 @@ theorem BuildState.isBfsDesignated_one_of_initial_two_gen {B : BuildState} (C : 
       rw [hrq, hns0]
       show BfsLt [1] [0, 0]
       exact Or.inl (by decide)
+
+theorem BuildState.isBfsDesignated_zero_zero_of_two_creates {B : BuildState}
+    (C₀ C₁ : ℕ) (hC₀ : 0 < C₀) (hC₁ : 0 < C₁)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    ((B.create [] [0] C₀).create [] [1] C₁).IsBfsDesignated [0, 0] := by
+  have hcr : ((B.create [] [0] C₀).create [] [1] C₁).created =
+      {[], [0], [1]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl)
+      · exact Or.inr (Or.inr rfl)
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl)
+      · exact Or.inr (Or.inr rfl)
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hq0 : ((B.create [] [0] C₀).create [] [1] C₁).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    rw [hq] at h1
+    rw [h2, h1]
+  have hq00 : ((B.create [] [0] C₀).create [] [1] C₁).quota [0] = C₀ := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    rw [h2, h1]
+  have hchild : B.ChildrenInitial := by
+    intro p k hmem j _
+    rw [hcreated, Finset.mem_singleton] at hmem
+    have hlen := congrArg List.length hmem
+    simp at hlen
+  have hchild1 : (B.create [] [0] C₀).ChildrenInitial := by
+    have h := BuildState.create_childrenInitial B (p := []) (qq := C₀) hchild
+    rw [hns] at h
+    exact h
+  have hnsR : ((B.create [] [0] C₀).create [] [1] C₁).nextSlot [] = 2 := by
+    have h1 := BuildState.nextSlot_create_parent B (p := []) (qq := C₀) hchild
+    rw [hns] at h1
+    simp only [List.nil_append] at h1
+    have h2 := BuildState.nextSlot_create_parent (B.create [] [0] C₀)
+      (p := []) (qq := C₁) hchild1
+    rw [h1] at h2
+    exact h2
+  have hns0 : ((B.create [] [0] C₀).create [] [1] C₁).nextSlot [0] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((B.create [] [0] C₀).create [] [1] C₁) [0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns1 : ((B.create [] [0] C₀).create [] [1] C₁).nextSlot [1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((B.create [] [0] C₀).create [] [1] C₁) [1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0], by rw [hcr]; simp, by rw [hq00]; exact hC₀, by rw [hns0]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl
+    · rw [hq0] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns0]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns1]
+      exact Or.inr ⟨rfl, List.Lex.rel (by decide)⟩
 
 /-- Every tree of the E3 initial state is BFS-designated at `[0]`. -/
 theorem bfsTripleInitial_bfsDesignated_zero {fund : Ordinal.{0} → ℕ → Ordinal.{0}}

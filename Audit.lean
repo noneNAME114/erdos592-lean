@@ -2015,3 +2015,16 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.ThreeIterState.stepFocus_tab_all
 #print axioms Erdos592.BuildState.isBfsDesignated_one_of_initial_two_gen
 #print axioms Erdos592.bfsBalancedRound_two
+#print axioms Erdos592.e3Groups_zero_zero_mem
+#print axioms Erdos592.e3TripleNodeZeroZero
+#print axioms Erdos592.e3TripleDatumZeroZero
+#print axioms Erdos592.e3TripleTab_zero_zero
+#print axioms Erdos592.SigmaGenTable.genData_e3TripleTab_zero_zero
+#print axioms Erdos592.e3TripleNodeZeroZero_children_length_zero
+#print axioms Erdos592.e3TripleNodeZeroZero_children_length_one
+#print axioms Erdos592.e3TripleNodeZeroZero_children_length_two
+#print axioms Erdos592.e3TripleNodeZeroZero_label
+#print axioms Erdos592.e3Tree_atPath_zero_zero
+#print axioms Erdos592.bfsTripleInitial_trees_tab_zero_zero
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_zero
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_of_two_creates
