@@ -17,7 +17,7 @@
   - `BfsLt` 的长度部分用 `omega`（上下文已有长度等式／不等式）比 `▸` 改写稳。
 - **执行风险检查第六次拦停（本轮，scp 调用）**：bundle 的 scp 调用返回被标记（同型第六次）；按 Lewis 00:22 改令（备用机 build／审计类执行闸自行决策放行，不再逐次请示）继续——bundle 内容为本轮自写、自验的提交 `b21cc16`（VM build／审计全绿），机上 `fetch`＋`merge --ff-only` 已在后继调用内完成（快进 `0d2001b..b21cc16`，仅 Audit.lean +11、Assembly.lean +192、PROGRESS.md +9——后者为 `d0e8580` 的记录提交）。此后 ssh 调用未被标记。
 - **PC 验证（已完成，2026-12-09 02:xx）**：新脚本 `E:\leanwork\run_verify_20261209_02xx.bat`（00:xx 脚本复刻，日志 `E:\leanwork\logs\verify_20261209_02xx.log`；00:xx 的 `verify_20261209.log` 未覆盖），`START 2026/12/09 2:26:24`、`BUILD_EXIT=0`、`AUDIT_EXIT=0`、`DONE`；PC 审计与 VM 审计**逐条相同**（1630 条、0 sorryAx，分项一致）。解析注：PC 日志末行 `AUDIT_EXIT=0 DONE` 与末条审计记录同行（audit 输出末尾无换行），行分组解析须按记录完备性切分，否则末条误判缺失。
-- **推送（本轮）**：代码提交 `b21cc16`＋本记录提交按配方推送，远端 HEAD 核实为（待填）。
+- **推送（本轮）**：代码提交 `b21cc16`＋本记录提交已按配方推送，远端 HEAD 已核实为 `b80ede1`（与 VM HEAD 一致）。
 - **仍待裁定**：E3 指定位路线 (a)/(b)/(c) 的正式裁定仍未到——本轮只做了 (b) 的基础设施（序＋指定位 API），未动步／轮／链关系，未自选路线。**下一步（裁定 (b) 后）**：BFS 版 `IterState.Step`／`StepFocusTableAt`／`BalancedRound`（在 `IsBfsDesignated` 处取 `IsDesignated` 的位置）→ 首轮第 2 步引理（`[1]` 处 `stepFocusTableAt_of_e3Tree` 的镜像，房间按 `bfsFam_round_order` 的应用序）→ 轮归纳成 `MixedChain`。若裁定为 (c)，本节基础设施闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 落定。
 
 ## 当前状态（2026-12-09 01:xx 轮，**待推批次验证＋推送已闭合（主 Muse 守候子代理完成，本轮独立复核）；E3 指定位裁定仍未到，本轮无新 Lean**）
