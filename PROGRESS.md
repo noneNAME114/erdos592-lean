@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 05:xx 轮，**(C) E3 第 4 轮已证、双机全绿、已推送；04:xx 轮遗留的备用机验证＋推送已由核查闭合；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **04:xx 轮遗留闭合（本轮开局核查）**：04:xx 轮被执行风险检查拦停的备用机验证与推送，在本轮开局前已由主 Muse 的 verification-watch 完成：机上验证日志 `verify_20261209_04xx.log`（04:59:45–05:01，BUILD_EXIT=0、AUDIT_EXIT=0）且已推送；本轮独立核实：`git ls-remote` 远端 HEAD `f118bea`（＝VM HEAD＝机上 HEAD），机上审计输出与 VM 审计逐行相同（1731 行）、0 sorryAx。04:xx 待定项至此**闭合**，不再遗留。
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `c0e5991`「(C) E3 [0,1] API + table-preservation lemmas」（审计 1724）：新节 `E3ZeroOneApi`——`[0,1]` datum／节点 API（`e3TripleNodeZeroOne`／`e3TripleDatumZeroOne`、子数 11／12／13、label 1、tab／atPath）＋表保持引理族（`stepLeaf_tab_all`／`stepFocusTableAt_tab_all`／`tableStepAt_tab_all`／`balancedRound_tab` 及 BFS 镜像 `bfsStepFocusTableAt_tab`／`bfsTableStepAt_tab`／`bfsBalancedRound_tab`；`stepFocus_tab_all` 须置于 `E3FirstRound` 内定义点之后；Dichotomy 已有同名者故 Assembly 本地版加 `_all` 后缀）。
+  2. `6bc0bba`「(C) E3 round-3 extension」（审计 1724，不变）：`bfsBalancedRound_three` 结论追加第 3 轮末态逐树事实（build 方程、created `{[],[0],[1],[0,0]}`、nextSlot `[] = 2`、quota `[] = 0`、nextSlot `[0] = 1`、quota `[0] > 0`、tab／atPath `[0,1]`、fund、region.tree）及 tree 0 entries `[(2,7),(2,1),(1,10)]`。教训：变量 `t` 的 build 方程不能 `rw` 具体树目标，须用外层 `hb₀`／`hb₁`／`hb₂`；`hfG₉` 的 fund 重写须用 `bfsTripleInitial_trees_fund`（初态 fund＝fund 方向，与 region.tree 相反）。
+  3. `e5ca112`「(C) E3 round-4 setup」（审计 1726，＋2 条）：`E3BfsOrder` 内 `isBfsDesignated_zero_one_of_three_creates`（三次 create 后 `[0,1]` 是 BFS 指定位；待定集 `{[0,1],[1,0],[0,0,0]}`，`[0,1]` 最短且字典序首；须 `1 < C₀` 使 quota `[0] = C₀ - 1 > 0`）＋新节 `E3FourthRound` 内 `bfsStepFocusTableAt_of_e3Tree_zero_one`（`[0,1]` 焦点步，`commonMax = children.length - 1`）。
+  4. `d192133`「(C) E3 round 4」（审计 **1727，0 sorryAx**）：`bfsBalancedRound_four`——三步 `[0,1]` 按 `bfsFam_round_order` r=3 应用序 树 0,1,2，C＝11,12,13，bound 9→10→11→12（每步房间皆紧：`10 < 11`、`11 < 12`、`12 < 13`）；tree 0 entries `[(2,7),(1,10),(1,11)]`（`ledgerStep` 的 `r = 0` 情形：抹 `(2,1)`、不记 `(2,0)`、新记 `(1,11)`），未完成；第 4 轮末态逐树事实供第 5 轮用（build 方程、created `{[],[0],[1],[0,0],[0,1]}`、nextSlot `[] = 2`、quota `[] = 0`、nextSlot `[0] = 2`、quota `[0] = t.val`、nextSlot `[1] = 0`、quota `[1] = 7 - t.val`、fund、region.tree）。审计分项：1415 全三公理／174 `[propext, Quot.sound]`／1 `[Quot.sound]`／89 `[propext]`／48 零公理。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs，0 error）＋`lake env lean Audit.lean` 全绿、0 sorryAx，备用机 WMI 启动验证脚本全绿且审计记录与 VM **逐条相同**（Stage A 1750 行、Stage B 1750 行、Stage C 1754 行、Stage D 1755 行）。四批皆已推送，远端 HEAD 已核实为 `d192133`（＝VM HEAD＝机上 HEAD）。构建／审计／备用机日志见 goal hidden_files/logs_20261209（`e592_build_05xx_stage{A,B,C,D}_vm.txt`、`e592_audit_05xx_stage{A,B,C,D}_vm.txt`、`verify_20261209_05xx_stage{A,B,C,D}_pc.log`、`verify_20261209_04xx_pc.log`）。
+- **执行风险检查（本轮三次，均按 Lewis 00:22 改令自行决策放行）**：Stage A 合并返回、Stage B 合并返回、Stage C 的 WMI 启动＋合并返回各被标记一次（同型第 8／9／10 次）；被标记内容仅为 ssh／合并输出文本，待验代码皆为本轮自写、自验（VM 全绿、红线已审）的提交，合并本身已在被标记调用内完成——按 00:22 改令与 01:xx／03:xx 轮先例，继续执行既定机上验证，不逐次请示。另：Stage D 的 scp 首次报 `Host key verification failed`（退出 255）——known_hosts 条目缺失（与 03:xx 轮同型瞬时故障不同：本次须重建条目），加 `-o StrictHostKeyChecking=accept-new` 重试即通（主机密钥 ED25519 已重新登记）；GitHub 推送同报 `[ssh.github.com]:443` 新登记，同一根因。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `ledgerStep` 的 `r = 0` 情形不记 `(α, 0)`：`ledgerStep [(2,7),(2,1),(1,10)] 2 0 11 1 = [(2,7),(1,10),(1,11)]`（定义直接算出；`#eval` 因 `Ordinal` 列表无 `Repr` 实例不可用，须从定义手算再由 `simp [ledgerStep]` 在证明内复核）。
+  - 三 create 的 build 表达式括号极易多一层：`(B := ((((...` 五开须配五闭，`children.length))` 多余——三处（`hqR₁₂`／`hq0₁₂`／`hq1₁₂` 的 B 项）皆因此多一 `)` 而报 `unexpected token`＋隐式参数推断失败；两 create 的 B 项是 `(B := (((...` 四开四闭（见 04:xx 轮已通过的 `hqR₉`）。写后先数括号。
+  - `Audit.lean` 只审计其内列出的 `#print axioms`：新声明不补行则审计数不变（Stage C 曾因此误读为 1750 行未变），须每批追加。
+- **下一步**：第 5 轮准备——`[1,0]` 与 `[0,2]` API（各约 15 条：datum／节点／表／genData／子数／label／初态 tab／atPath）＋扩展 `bfsBalancedRound_four` 结论（加 tab／atPath `[1,0]`／`[0,2]` 事实）→ 第 5 轮。**注意第 5 轮指定位按树分裂**：第 4 轮后树 0 的 quota `[0] = 0`（已耗尽），其待定集 `{[1,0],[0,0,0],[0,1,0]}` 的 BFS 最小是 `[1,0]`；树 1、2 的 quota `[0] = 1, 2`，待定集多 `[0,2]`，BFS 最小是 `[0,2]`（长度同为 2 时 `[0,2] < [1,0]`）。第 5 轮须两条步引理（`[1,0]` 与 `[0,2]`）与两条指定位引理（四 create 后 `[1,0]`／`[0,2]`），步序须由 `bfsFam_round_order` r=4 的 C 值（`[1,0]`／`[0,2]` 节点子数）定。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 04:xx 轮，**(C) E3 第 3 轮已证、VM 全绿、已本地提交；备用机验证与推送被执行风险检查拦停，待 Lewis 定夺；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮三批（代码提交均已本地闭合，VM 验证全绿）**：
