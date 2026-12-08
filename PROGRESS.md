@@ -1,5 +1,25 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 17:xx 轮，(C) E3 树定义＋叶表 API 已证、VM 全绿；**bundle 已送备用机但该 exec 返回被执行风险检查标记，机上复验与推送未做，本轮停下待裁定**）
+
+- **开局核查（已核实）**：Lewis 16:12 已批准「继续」处理 16:xx 轮被拦停的 bundle，主 Muse 已补完机上复验（build／审计全绿、0 sorryAx）并确认远端 HEAD ff150cf；本轮开局 VM HEAD 367611c（ahead origin 1，仅 16:xx 拦停记录），备用机 HEAD ff150cf，GitHub 出口代理已恢复（`git ls-remote` 成功）；367611c 已按配方推送，远端 HEAD 已核实为 367611c。磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。
+- **本轮完成内容（已证，VM 全绿）**：(C) E3 树定义＋叶表 API——新节 `E3Trees`（`Erdos592/Assembly.lean`，`end E3Steps` 之后），6 个定义＋32 条定理，共 38 条新声明：
+  - **定义**：`e3F`（焦点相长）／`leafOffset`（叶表偏移）／`e3LeafListsGo`（单组叶值表）／`e3GroupsGo`（两级叶值表）／`e3Groups`（构造族叶值表）／`e3Tree`（`levelThree (e3Groups k)`）。
+  - **叶值闭式 `e3Tree_leaf_value`（主定理）**：叶 `[m, j, i]` 的值恰为 `3 * (e3F k + leafOffset (bfsFamGroups k) m j + i) + k + 1`——即全局步下标 `+1`，与 `bfsSteps` 的叶步值逐字对应，是轮构造的树↔步表桥。
+  - **结构 API**：`e3Groups_length`（2 组）／`e3Tree_blk`（块型 2）／`e3Tree_goodPair`（三树两两 good）／`atPath` 三引理（`[m]`／`[m, j]`／`[m, j, i]`）／`e3Tree_label`（= 3）。
+  - **MemW `e3Tree_memW`**：经 `memW_levelThree`——叶表 flatten 严格递增（单组 `e3LeafListsGo_flatten_pairwise`＋组间 `e3GroupsGo_flatten_pairwise`，下界／上界引理各一）＋每组／每叶表非空（族计数值皆正，`bfsFamGroups_all_pos`／`bfsFamGroups_nonempty`）。
+  - **计数**：`e3Tree_leaf_count`（每树 189 叶＝200 步 − 11 焦点步，与设计一致）／`e3F_eq`（= 11）。
+  - 附带：`Audit.lean` 补 38 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节零新警告——一处 `g₀` 未引用 linter 警告已消）；`lake env lean Audit.lean` 全绿：**1588 条声明、0 sorryAx**：1286 条恰为 [propext, Classical.choice, Quot.sound]、167 条 [propext, Quot.sound]、88 条 [propext]、1 条 [Quot.sound]、46 条零公理（与 15:xx 轮逐项一致：1550＋38，分项 ＋10 全三公理、＋16 [propext, Quot.sound]、＋11 [propext]、＋1 零公理）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头注释提及）。审计日志 `/tmp/e592_audit_17xx_vm.txt`（143,678 B）；构建日志 `/tmp/e592_build_17xx_vm.txt`。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `rw` 后自动试 `rfl` 只在 reducible 透明度下进行：`Option.map` 的展开、`List.take`／`List.sum`／`getElem` 的定义相等不能由它闭合——两处 `getElem?` 零情形与 `e3Tree_leaf_value` 的 `hval` 末尾须补显式 `rfl`（默认透明度）收尾。
+  - `atPath_triple` 的陈述须照 `cTree` 的分行＋外层括号写法（`(some (((...)[i]'hi))`）；单行嵌套 `some (WTree.node 0 (some ...))` 会在 `[i]` 处报解析错（`unexpected token ']'`）。原因未深究，照抄 cTree 版式即可。
+  - `bfsFamGroups_nonempty` 的隐式 `{g₀}` 在应用点须省略、由 `hg₀` 反推（显式传参会错位）；`List.getElem?_eq_getElem` 的长度证明须经 `List.length_range` 转换（`hi''`）。
+  - `List.Pairwise.map`＋`pairwise_range`＋`List.pairwise_append` 是 flatten 严格递增的标准拼法（沿用 cLeafListsGo 模式）；组间交叉步须另备上界引理（`e3LeafListsGo_flatten_lt`）。
+- **拦停点（精确记录）**：代码提交 `6e87918`（Assembly.lean +496、Audit.lean +38）已本地落盘；bundle 已打出（`/tmp/e592.bundle`，775,279 字节，`git bundle verify` 通过，HEAD `6e87918`）并 scp 至备用机 `E:\leanwork\bundles\e592.bundle`（修补版 helper，`SCP_EXIT=0`），但**该 exec 调用的返回被系统执行风险检查标记**——通知明令不得运行／克隆／检出／解包／应用／构建／测试该内容，不得自行例外，须向用户问明是否继续后等待。**本轮未在机上 fetch／merge、未跑机上 build／审计、未推送**；备用机仓库仍停在 `ff150cf`，bundle 在机上 `E:\leanwork\bundles\e592.bundle` 处未处理。本轮为无人值守定时运行，无法当场问 Lewis，按 11:xx／16:xx 轮同型前例与未结的执行风险修复线程（默认 stop-report-ask），**本轮在此停下，等主 Muse／Lewis 裁定是否继续**。
+- **待办（裁定放行后，下轮按序）**：(1) 机上 fetch＋`merge --ff-only` 至 `6e87918`，跑 `lake build` 与 `lake env lean Audit.lean`，审计日志与 VM `/tmp/e592_audit_17xx_vm.txt`（1588 条、0 sorryAx）核对；(2) 全绿后按配方推送 `6e87918`（远端 HEAD 核实）；(3) 再续 E3：`bfsTripleInitial`＋初态不变性→轮构造（按序取步＋`MatchedAt` 接线）。
+- **本轮无状态变更（除本地提交外）**：两台机器的仓库、远端 HEAD 皆与开局一致（远端 `367611c`，机上 `ff150cf`）；17:xx 轮的 VM 验证结论（1588 条、0 sorryAx）未变，仍待机上复验。
+
 ## 当前状态（2026-12-08 16:xx 轮，**执行风险检查拦停——bundle 已打未送，备用机复验与推送均未做，本轮只读核查后停下待裁定**）
 
 - **开局核查（只读，均已核实）**：VM HEAD `ff150cf`（ahead origin 2：`c5f3135`＋`ff150cf`，工作树干净）；备用机 Tailscale 通路已恢复（15:xx 轮的隧道代理故障不再出现，ssh 一次接通），机上仓库仍在 `E:\leanwork\erdos592-lean`，HEAD `5613e4e`，工作树干净（仅旧未跟踪日志文件，无改动）；磁盘：C: 余 7.3 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未确认（不碰、不等）。
