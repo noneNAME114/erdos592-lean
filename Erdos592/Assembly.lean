@@ -9218,4 +9218,500 @@ theorem bfsStep_fresh (r : ℕ) (hr11 : 11 ≤ r) (hr200 : r < 200)
 
 end E3Steps
 
+section E3Trees
+
+/- Brick 7 part 7 step 9 (2026-12-08 17:xx): the (C) E3 trees.
+
+The BFS step tables (`bfsSteps`) are the walk; this section builds the
+actual `levelThree` trees they walk on. The construction family is
+`bfsFamGroups` (two count groups per tree); the leaf VALUES are the
+closed form from the step tables: leaf `[m, j, i]` -- the `i`-th leaf
+of the `j`-th leaf-list of group `m`, at global leaf index
+`t = leafOffset + i` -- carries `3 * (F + t) + k + 1`, where `F = 11`
+is the focus-phase length and `leafOffset` counts the leaves in
+earlier leaf-lists (group-major order). The value is one more than the
+global step index `3 * (F + t) + k` of that leaf step, so it is fresh
+by construction (`bfsStep_fresh`).
+
+Downstream: `bfsTripleInitial` (the initial triple state on these
+trees) and the round construction (each round's three steps, taken in
+the `bfsFam_round_order` application order, form a `MixedRound`). -/
+
+/-- The focus-phase length of tree `k`: groups + leaf-lists. -/
+def e3F (k : ℕ) : ℕ :=
+  (bfsFamGroups k).length + ((bfsFamGroups k).map List.length).sum
+
+/-- The focus phase is 11 steps long on every tree of the family. -/
+theorem e3F_eq (k : ℕ) (hk : k < 3) : e3F k = 11 :=
+  bfsFam_focusCount k hk
+
+/-- Leaf offset of leaf-list `(m, j)` in a count vector: leaves in
+earlier groups plus leaves in earlier leaf-lists of group `m`. -/
+def leafOffset (groups : List (List ℕ)) (m j : ℕ) : ℕ :=
+  ((groups.take m).map List.sum).sum + (((groups[m]?).getD []).take j).sum
+
+/-- One group's E3 leaf lists: leaf-list `L` contributes the values
+`3 * (F + D + i) + k + 1` for `i ∈ range L`, with `D` the running leaf
+count. -/
+def e3LeafListsGo (k F D : ℕ) : List ℕ → List (List ℕ)
+  | [] => []
+  | L :: Ls =>
+    ((List.range L).map (fun i => 3 * (F + D + i) + k + 1)) ::
+      e3LeafListsGo k F (D + L) Ls
+
+/-- The E3 leaf lists of a count vector, group by group, with `D`
+threaded across groups. -/
+def e3GroupsGo (k F D : ℕ) : List (List ℕ) → List (List (List ℕ))
+  | [] => []
+  | g :: gs =>
+    e3LeafListsGo k F D g :: e3GroupsGo k F (D + g.sum) gs
+
+/-- The E3 leaf lists of tree `k`: the construction family's count
+vector with leaf values filled in. -/
+def e3Groups (k : ℕ) : List (List (List ℕ)) :=
+  e3GroupsGo k (e3F k) 0 (bfsFamGroups k)
+
+/-- The E3 tree of rank `k`. -/
+def e3Tree (k : ℕ) : WTree.{0} := levelThree (e3Groups k)
+
+/-- The E3 leaf-list recursion preserves the count list's length. -/
+theorem e3LeafListsGo_length (k F D : ℕ) (g : List ℕ) :
+    (e3LeafListsGo k F D g).length = g.length := by
+  induction g generalizing D with
+  | nil => rfl
+  | cons L Ls ih => simp only [e3LeafListsGo, List.length_cons, ih]
+
+/-- The E3 leaf-list recursion preserves the count list, as lengths. -/
+theorem e3LeafListsGo_lengths (k F D : ℕ) (g : List ℕ) :
+    (e3LeafListsGo k F D g).map List.length = g := by
+  induction g generalizing D with
+  | nil => rfl
+  | cons L Ls ih =>
+    simp only [e3LeafListsGo, List.map_cons, List.length_map,
+      List.length_range, ih]
+
+/-- One group's E3 leaf lists have as many entries as the count
+vector sums to. -/
+theorem e3LeafListsGo_flatten_length (k F D : ℕ) (g : List ℕ) :
+    (e3LeafListsGo k F D g).flatten.length = g.sum := by
+  rw [List.length_flatten, e3LeafListsGo_lengths]
+
+/-- Every value in one group's E3 leaf lists is at least the
+closed-form minimum `3 * (F + D) + k + 1`. -/
+theorem e3LeafListsGo_flatten_ge (k F D : ℕ) (g : List ℕ) {b : ℕ}
+    (hb : b ∈ (e3LeafListsGo k F D g).flatten) :
+    3 * (F + D) + k + 1 ≤ b := by
+  induction g generalizing D with
+  | nil => simp only [e3LeafListsGo, List.flatten_nil, List.not_mem_nil] at hb
+  | cons L Ls ih =>
+    simp only [e3LeafListsGo, List.flatten_cons, List.mem_append] at hb
+    rcases hb with hb | hb
+    · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hb
+      omega
+    · have htail := ih (D + L) hb
+      omega
+
+/-- Every value in one group's E3 leaf lists is below the next
+group's minimum `3 * (F + D + g.sum) + k + 1`. -/
+theorem e3LeafListsGo_flatten_lt (k F D : ℕ) (g : List ℕ) {a : ℕ}
+    (ha : a ∈ (e3LeafListsGo k F D g).flatten) :
+    a < 3 * (F + D + g.sum) + k + 1 := by
+  induction g generalizing D with
+  | nil => simp only [e3LeafListsGo, List.flatten_nil, List.not_mem_nil] at ha
+  | cons L Ls ih =>
+    simp only [e3LeafListsGo, List.flatten_cons, List.mem_append] at ha
+    rw [List.sum_cons]
+    rcases ha with ha | ha
+    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
+      rw [List.mem_range] at hi
+      omega
+    · have htail := ih (D + L) ha
+      omega
+
+/-- One group's E3 leaf lists are strictly increasing when every
+count is positive. -/
+theorem e3LeafListsGo_flatten_pairwise (k F D : ℕ) (g : List ℕ)
+    (hpos : ∀ L ∈ g, 0 < L) :
+    (e3LeafListsGo k F D g).flatten.Pairwise (· < ·) := by
+  induction g generalizing D with
+  | nil => exact List.Pairwise.nil
+  | cons L Ls ih =>
+    have hL : 0 < L := hpos L List.mem_cons_self
+    have hpos' : ∀ M ∈ Ls, 0 < M := fun M hM => hpos M (List.mem_cons_of_mem _ hM)
+    have hhead : ((List.range L).map
+        (fun i => 3 * (F + D + i) + k + 1)).Pairwise (· < ·) := by
+      refine List.Pairwise.map (fun i => 3 * (F + D + i) + k + 1) ?_
+        (pairwise_range L)
+      intro a b hab
+      have hab' : a < b := hab
+      show 3 * (F + D + a) + k + 1 < 3 * (F + D + b) + k + 1
+      omega
+    have htail : (e3LeafListsGo k F (D + L) Ls).flatten.Pairwise (· < ·) :=
+      ih (D + L) hpos'
+    have hcross : ∀ a ∈ (List.range L).map
+        (fun i => 3 * (F + D + i) + k + 1),
+        ∀ b ∈ (e3LeafListsGo k F (D + L) Ls).flatten, a < b := by
+      intro a ha b hb
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
+      rw [List.mem_range] at hi
+      have hbge := e3LeafListsGo_flatten_ge k F (D + L) Ls hb
+      omega
+    show ((List.range L).map (fun i => 3 * (F + D + i) + k + 1) ++
+      (e3LeafListsGo k F (D + L) Ls).flatten).Pairwise (· < ·)
+    exact List.pairwise_append.mpr ⟨hhead, htail, hcross⟩
+
+/-- Every E3 leaf list is nonempty, when every count is positive. -/
+theorem e3LeafListsGo_mem_nonempty (k F D : ℕ) (g : List ℕ)
+    (hpos : ∀ L ∈ g, 0 < L) {h : List ℕ}
+    (hh : h ∈ e3LeafListsGo k F D g) : h ≠ [] := by
+  induction g generalizing D with
+  | nil => simp only [e3LeafListsGo, List.not_mem_nil] at hh
+  | cons L Ls ih =>
+    simp only [e3LeafListsGo, List.mem_cons] at hh
+    rcases hh with rfl | hh
+    · intro hnil
+      have hlen : ((List.range L).map
+          (fun i => 3 * (F + D + i) + k + 1)).length = 0 := by
+        rw [hnil]; rfl
+      rw [List.length_map, List.length_range] at hlen
+      have hL : 0 < L := hpos L List.mem_cons_self
+      omega
+    · exact ih (D + L) (fun M hM => hpos M (List.mem_cons_of_mem _ hM)) hh
+
+/-- The `j`-th leaf list of one group's E3 leaf lists, with the
+running offset made explicit. -/
+theorem e3LeafListsGo_getElem? (k F D : ℕ) (g : List ℕ) {j : ℕ}
+    (hj : j < g.length) :
+    (e3LeafListsGo k F D g)[j]? =
+      some ((List.range (g[j]'hj)).map
+        (fun i => 3 * (F + (D + (g.take j).sum) + i) + k + 1)) := by
+  induction g generalizing D j with
+  | nil => simp at hj
+  | cons L Ls ih =>
+    cases j with
+    | zero =>
+      show ((List.range L).map (fun i => 3 * (F + D + i) + k + 1) ::
+        e3LeafListsGo k F (D + L) Ls)[0]? = _
+      rw [List.getElem?_cons_zero]
+      rfl
+    | succ j =>
+      have hj' : j < Ls.length := by
+        simp only [List.length_cons] at hj; omega
+      have hrec := ih (D + L) hj'
+      show ((List.range L).map (fun i => 3 * (F + D + i) + k + 1) ::
+        e3LeafListsGo k F (D + L) Ls)[j + 1]? = _
+      rw [List.getElem?_cons_succ, hrec, List.getElem_cons_succ]
+      have hfun : (fun i => 3 * (F + (D + ((L :: Ls).take (j + 1)).sum) + i) + k + 1)
+          = (fun i => 3 * (F + ((D + L) + (Ls.take j).sum) + i) + k + 1) := by
+        funext i
+        have htake : (L :: Ls).take (j + 1) = L :: Ls.take j := rfl
+        rw [htake, List.sum_cons]
+        omega
+      rw [hfun]
+
+/-- The E3 leaf lists of a count vector have as many groups as the
+count vector. -/
+theorem e3GroupsGo_length (k F D : ℕ) (gs : List (List ℕ)) :
+    (e3GroupsGo k F D gs).length = gs.length := by
+  induction gs generalizing D with
+  | nil => rfl
+  | cons g gs ih => simp only [e3GroupsGo, List.length_cons, ih]
+
+/-- Every value in the E3 leaf lists of a count vector is at least
+`3 * (F + D) + k + 1`. -/
+theorem e3GroupsGo_flatten_ge (k F D : ℕ) (gs : List (List ℕ)) {b : ℕ}
+    (hb : b ∈ (e3GroupsGo k F D gs).flatten.flatten) :
+    3 * (F + D) + k + 1 ≤ b := by
+  induction gs generalizing D with
+  | nil => simp only [e3GroupsGo, List.flatten_nil, List.not_mem_nil] at hb
+  | cons g gs ih =>
+    simp only [e3GroupsGo, List.flatten_cons, List.flatten_append,
+      List.mem_append] at hb
+    rcases hb with hb | hb
+    · exact e3LeafListsGo_flatten_ge k F D g hb
+    · have htail := ih (D + g.sum) hb
+      omega
+
+/-- The E3 leaf lists of a count vector are strictly increasing,
+when every count is positive. -/
+theorem e3GroupsGo_flatten_pairwise (k F D : ℕ) (gs : List (List ℕ))
+    (hpos : ∀ g ∈ gs, ∀ L ∈ g, 0 < L) :
+    (e3GroupsGo k F D gs).flatten.flatten.Pairwise (· < ·) := by
+  induction gs generalizing D with
+  | nil => exact List.Pairwise.nil
+  | cons g gs ih =>
+    have hposg : ∀ L ∈ g, 0 < L := hpos g List.mem_cons_self
+    have hpos' : ∀ g' ∈ gs, ∀ L ∈ g', 0 < L :=
+      fun g' hg' L hL => hpos g' (List.mem_cons_of_mem _ hg') L hL
+    have hhead : (e3LeafListsGo k F D g).flatten.Pairwise (· < ·) :=
+      e3LeafListsGo_flatten_pairwise k F D g hposg
+    have htail : (e3GroupsGo k F (D + g.sum) gs).flatten.flatten.Pairwise (· < ·) :=
+      ih (D + g.sum) hpos'
+    have hcross : ∀ a ∈ (e3LeafListsGo k F D g).flatten,
+        ∀ b ∈ (e3GroupsGo k F (D + g.sum) gs).flatten.flatten, a < b := by
+      intro a ha b hb
+      have halt := e3LeafListsGo_flatten_lt k F D g ha
+      have hbge := e3GroupsGo_flatten_ge k F (D + g.sum) gs hb
+      omega
+    have hflat : (e3GroupsGo k F D (g :: gs)).flatten.flatten =
+        (e3LeafListsGo k F D g).flatten ++
+          (e3GroupsGo k F (D + g.sum) gs).flatten.flatten := by
+      have h1 : (e3GroupsGo k F D (g :: gs)).flatten =
+          e3LeafListsGo k F D g ++ (e3GroupsGo k F (D + g.sum) gs).flatten := rfl
+      rw [h1, List.flatten_append]
+    rw [hflat]
+    exact List.pairwise_append.mpr ⟨hhead, htail, hcross⟩
+
+/-- The E3 leaf lists of a count vector have as many entries as the
+count vector sums to. -/
+theorem e3GroupsGo_flatten_length (k F D : ℕ) (gs : List (List ℕ)) :
+    (e3GroupsGo k F D gs).flatten.flatten.length = (gs.map List.sum).sum := by
+  induction gs generalizing D with
+  | nil => rfl
+  | cons g gs ih =>
+    have h1 : (e3GroupsGo k F D (g :: gs)).flatten =
+        e3LeafListsGo k F D g ++ (e3GroupsGo k F (D + g.sum) gs).flatten := rfl
+    rw [h1, List.flatten_append, List.length_append,
+      e3LeafListsGo_flatten_length, ih]
+    simp [List.map_cons, List.sum_cons]
+
+/-- Every group of the E3 leaf lists of a count vector is a nonempty
+list of nonempty leaf lists, when every count is positive and every
+group is nonempty. -/
+theorem e3GroupsGo_mem_nonempty (k F D : ℕ) (gs : List (List ℕ))
+    (hpos : ∀ g₀ ∈ gs, ∀ L ∈ g₀, 0 < L)
+    (hne : ∀ g₀ ∈ gs, g₀ ≠ []) {g : List (List ℕ)}
+    (hg : g ∈ e3GroupsGo k F D gs) : g ≠ [] ∧ ∀ h ∈ g, h ≠ [] := by
+  induction gs generalizing D with
+  | nil => simp only [e3GroupsGo, List.not_mem_nil] at hg
+  | cons g₀ gs ih =>
+    simp only [e3GroupsGo, List.mem_cons] at hg
+    rcases hg with rfl | hg
+    · have hposg : ∀ L ∈ g₀, 0 < L := hpos g₀ List.mem_cons_self
+      refine ⟨?_, ?_⟩
+      · intro hnil
+        have hlen := e3LeafListsGo_length k F D g₀
+        rw [hnil, List.length_nil] at hlen
+        have hne0 := hne g₀ List.mem_cons_self
+        exact hne0 (by simpa using hlen.symm)
+      · intro h hh
+        exact e3LeafListsGo_mem_nonempty k F D g₀ hposg hh
+    · exact ih (D + g₀.sum)
+        (fun g' hg' => hpos g' (List.mem_cons_of_mem _ hg'))
+        (fun g' hg' => hne g' (List.mem_cons_of_mem _ hg')) hg
+
+/-- The `m`-th group of the E3 leaf lists, with the running offset
+made explicit. -/
+theorem e3GroupsGo_getElem? (k F D : ℕ) (gs : List (List ℕ)) {m : ℕ}
+    (hm : m < gs.length) :
+    (e3GroupsGo k F D gs)[m]? =
+      some (e3LeafListsGo k F (D + ((gs.take m).map List.sum).sum) (gs[m]'hm)) := by
+  induction gs generalizing D m with
+  | nil => simp at hm
+  | cons g gs ih =>
+    cases m with
+    | zero =>
+      show (e3LeafListsGo k F D g :: e3GroupsGo k F (D + g.sum) gs)[0]? = _
+      rw [List.getElem?_cons_zero]
+      rfl
+    | succ m =>
+      have hm' : m < gs.length := by
+        simp only [List.length_cons] at hm; omega
+      have hrec := ih (D + g.sum) hm'
+      show (e3LeafListsGo k F D g :: e3GroupsGo k F (D + g.sum) gs)[m + 1]? = _
+      rw [List.getElem?_cons_succ, hrec, List.getElem_cons_succ]
+      have htake : (g :: gs).take (m + 1) = g :: gs.take m := rfl
+      rw [htake, List.map_cons, List.sum_cons]
+      have hD : (D + g.sum) + ((gs.take m).map List.sum).sum =
+          D + (g.sum + ((gs.take m).map List.sum).sum) := by omega
+      rw [hD]
+
+/-- The E3 leaf lists have as many groups as the count vector. -/
+theorem e3Groups_length' (k : ℕ) :
+    (e3Groups k).length = (bfsFamGroups k).length :=
+  e3GroupsGo_length k (e3F k) 0 (bfsFamGroups k)
+
+/-- The E3 leaf lists have two groups on every tree of the family. -/
+theorem e3Groups_length (k : ℕ) (hk : k < 3) : (e3Groups k).length = 2 := by
+  rw [e3Groups_length' k]
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> decide
+
+/-- The E3 leaf lists are nonempty on every tree of the family. -/
+theorem e3Groups_nonempty (k : ℕ) (hk : k < 3) : e3Groups k ≠ [] := by
+  intro hnil
+  have hlen := e3Groups_length k hk
+  rw [hnil, List.length_nil] at hlen
+  omega
+
+/-- Every count in the construction family is positive. -/
+theorem bfsFamGroups_all_pos (k : ℕ) (hk : k < 3) :
+    ∀ g₀ ∈ bfsFamGroups k, ∀ L ∈ g₀, 0 < L := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;>
+    intro g₀ hg₀ L hL <;>
+    simp only [bfsFamGroups, List.mem_cons, List.not_mem_nil, or_false] at hg₀ <;>
+    rcases hg₀ with rfl | rfl <;>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hL <;>
+    omega
+
+/-- Every group of the construction family is nonempty. -/
+theorem bfsFamGroups_nonempty (k : ℕ) (hk : k < 3) {_g₀ : List ℕ}
+    (hg₀ : _g₀ ∈ bfsFamGroups k) : _g₀ ≠ [] := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;>
+    simp only [bfsFamGroups, List.mem_cons, List.not_mem_nil, or_false] at hg₀ <;>
+    rcases hg₀ with rfl | rfl <;> decide
+
+/-- Every group of the E3 leaf lists is a nonempty list of nonempty
+leaf lists. -/
+theorem e3Groups_mem_nonempty (k : ℕ) (hk : k < 3) {g : List (List ℕ)}
+    (hg : g ∈ e3Groups k) : g ≠ [] ∧ ∀ h ∈ g, h ≠ [] :=
+  e3GroupsGo_mem_nonempty k (e3F k) 0 (bfsFamGroups k)
+    (fun g₀ hg₀ => bfsFamGroups_all_pos k hk g₀ hg₀)
+    (fun _g₀ hg₀ => bfsFamGroups_nonempty k hk hg₀) hg
+
+/-- The E3 leaf lists have as many entries as the count vector
+sums to. -/
+theorem e3Groups_flatten_length (k : ℕ) :
+    (e3Groups k).flatten.flatten.length = ((bfsFamGroups k).map List.sum).sum :=
+  e3GroupsGo_flatten_length k (e3F k) 0 (bfsFamGroups k)
+
+/-- The E3 trees are labelled `3`. -/
+theorem e3Tree_label (k : ℕ) : (e3Tree k).label = 3 :=
+  label_levelThree (e3Groups k)
+
+/-- The E3 trees have two top-level groups. -/
+theorem e3Tree_children_length (k : ℕ) (hk : k < 3) :
+    (e3Tree k).children.length = 2 := by
+  show (levelThree (e3Groups k)).children.length = 2
+  rw [children_length_levelThree, e3Groups_length k hk]
+
+/-- The E3 trees have block type `2`. -/
+theorem e3Tree_blk (k : ℕ) (hk : k < 3) : Blk (e3Tree k) = 2 :=
+  e3Tree_children_length k hk
+
+/-- Any two E3 trees form a good pair, by equal block type. -/
+theorem e3Tree_goodPair (fund : Ordinal.{0} → ℕ → Ordinal.{0}) {a b : ℕ}
+    (ha : a < 3) (hb : b < 3) : GoodPair fund (e3Tree a) (e3Tree b) :=
+  goodPair_of_blk_eq (by rw [e3Tree_blk a ha, e3Tree_blk b hb])
+
+/-- The level-two node at `[m]` is the `m`-th E3 group. -/
+theorem e3Tree_atPath_zero (k : ℕ) {m : ℕ}
+    (hm : m < (e3Groups k).length) :
+    (e3Tree k).atPath [m] = some (levelTwo ((e3Groups k)[m]'hm)) := by
+  show (levelThree (e3Groups k)).atPath [m] = _
+  exact atPath_levelThree_of_getElem? (List.getElem?_eq_getElem hm)
+
+/-- The level-one node at `[m, j]` is the `j`-th E3 leaf list. -/
+theorem e3Tree_atPath_pair (k : ℕ) {m j : ℕ}
+    (hm : m < (e3Groups k).length)
+    (hj : j < ((e3Groups k)[m]'hm).length) :
+    (e3Tree k).atPath [m, j] =
+      some (levelOne (((e3Groups k)[m]'hm)[j]'hj)) := by
+  show (levelThree (e3Groups k)).atPath [m, j] = _
+  exact atPath_levelThree_pair_of_getElem?
+    (List.getElem?_eq_getElem hm) (List.getElem?_eq_getElem hj)
+
+/-- The leaf at `[m, j, i]` carries the `i`-th terminal value of the
+`j`-th E3 leaf list of group `m`. -/
+theorem e3Tree_atPath_triple (k : ℕ) {m j i : ℕ}
+    (hm : m < (e3Groups k).length)
+    (hj : j < ((e3Groups k)[m]'hm).length)
+    (hi : i < (((e3Groups k)[m]'hm)[j]'hj).length) :
+    (e3Tree k).atPath [m, j, i] =
+      some (WTree.node 0
+        (some ((((e3Groups k)[m]'hm)[j]'hj)[i]'hi)) []) := by
+  show (levelThree (e3Groups k)).atPath [m, j, i] = _
+  exact atPath_levelThree_triple_of_getElem?
+    (List.getElem?_eq_getElem hm) (List.getElem?_eq_getElem hj)
+    (List.getElem?_eq_getElem hi)
+
+/-- The leaf at `[m, j, i]` carries the closed-form value
+`3 * (e3F k + leafOffset (bfsFamGroups k) m j + i) + k + 1`. -/
+theorem e3Tree_leaf_value (k : ℕ) {m j i : ℕ}
+    (hm : m < (e3Groups k).length)
+    (hj : j < ((e3Groups k)[m]'hm).length)
+    (hi : i < (((e3Groups k)[m]'hm)[j]'hj).length) :
+    (((e3Groups k)[m]'hm)[j]'hj)[i]'hi =
+      3 * (e3F k + leafOffset (bfsFamGroups k) m j + i) + k + 1 := by
+  have hmlen : m < (bfsFamGroups k).length := by
+    rw [← e3Groups_length' k]; exact hm
+  have hgm : (e3Groups k)[m]'hm =
+      e3LeafListsGo k (e3F k) (((bfsFamGroups k).take m).map List.sum).sum
+        ((bfsFamGroups k)[m]'hmlen) := by
+    have h1 : (e3Groups k)[m]? =
+        some (e3LeafListsGo k (e3F k)
+          (0 + (((bfsFamGroups k).take m).map List.sum).sum)
+          ((bfsFamGroups k)[m]'hmlen)) :=
+      e3GroupsGo_getElem? k (e3F k) 0 (bfsFamGroups k) hmlen
+    rw [List.getElem?_eq_getElem hm] at h1
+    have hgm0 := Option.some.inj h1
+    rw [zero_add] at hgm0
+    exact hgm0
+  have hjlen : j < ((bfsFamGroups k)[m]'hmlen).length := by
+    rw [hgm, e3LeafListsGo_length] at hj
+    exact hj
+  have hgj : ((e3Groups k)[m]'hm)[j]'hj =
+      (List.range (((bfsFamGroups k)[m]'hmlen)[j]'hjlen)).map
+        (fun i => 3 * (e3F k + ((((bfsFamGroups k).take m).map List.sum).sum +
+          (((bfsFamGroups k)[m]'hmlen).take j).sum) + i) + k + 1) := by
+    have h2 : (e3LeafListsGo k (e3F k)
+        (((bfsFamGroups k).take m).map List.sum).sum
+        ((bfsFamGroups k)[m]'hmlen))[j]? =
+        some ((List.range (((bfsFamGroups k)[m]'hmlen)[j]'hjlen)).map
+          (fun i => 3 * (e3F k + ((((bfsFamGroups k).take m).map List.sum).sum +
+            (((bfsFamGroups k)[m]'hmlen).take j).sum) + i) + k + 1)) :=
+      e3LeafListsGo_getElem? k (e3F k)
+        (((bfsFamGroups k).take m).map List.sum).sum
+        ((bfsFamGroups k)[m]'hmlen) hjlen
+    rw [← hgm] at h2
+    rw [List.getElem?_eq_getElem hj] at h2
+    exact Option.some.inj h2
+  have hi' : i < ((bfsFamGroups k)[m]'hmlen)[j]'hjlen := by
+    have hlen : (((e3Groups k)[m]'hm)[j]'hj).length =
+        ((bfsFamGroups k)[m]'hmlen)[j]'hjlen := by
+      rw [hgj, List.length_map, List.length_range]
+    rw [hlen] at hi
+    exact hi
+  have hval : (((e3Groups k)[m]'hm)[j]'hj)[i]'hi =
+      3 * (e3F k + ((((bfsFamGroups k).take m).map List.sum).sum +
+        (((bfsFamGroups k)[m]'hmlen).take j).sum) + i) + k + 1 := by
+    have h2 : (((e3Groups k)[m]'hm)[j]'hj)[i]? =
+        some (3 * (e3F k + ((((bfsFamGroups k).take m).map List.sum).sum +
+          (((bfsFamGroups k)[m]'hmlen).take j).sum) + i) + k + 1) := by
+      have hi'' : i <
+          (List.range (((bfsFamGroups k)[m]'hmlen)[j]'hjlen)).length := by
+        rw [List.length_range]; exact hi'
+      rw [hgj, List.getElem?_map, List.getElem?_eq_getElem hi'',
+        List.getElem_range]
+      rfl
+    rw [List.getElem?_eq_getElem hi] at h2
+    exact Option.some.inj h2
+  have hgetD : ((bfsFamGroups k)[m]?).getD [] =
+      (bfsFamGroups k)[m]'hmlen := by
+    simp [List.getElem?_eq_getElem hmlen]
+  rw [hval]
+  simp only [leafOffset, hgetD]
+
+/-- The E3 trees are genuine `W₃` trees. -/
+theorem e3Tree_memW {fund : Ordinal.{0} → ℕ → Ordinal.{0}} {k : ℕ} (hk : k < 3) :
+    MemW fund 3 (e3Tree k) := by
+  apply memW_levelThree
+  · intro g hg
+    exact e3Groups_mem_nonempty k hk hg
+  · exact e3Groups_nonempty k hk
+  · exact e3GroupsGo_flatten_pairwise k (e3F k) 0 (bfsFamGroups k)
+      (fun g₀ hg₀ => bfsFamGroups_all_pos k hk g₀ hg₀)
+
+/-- The E3 trees have 189 leaves each (200 steps minus 11 focus steps). -/
+theorem e3Tree_leaf_count (k : ℕ) (hk : k < 3) :
+    (e3Tree k).terminals.length = 189 := by
+  show (levelThree (e3Groups k)).terminals.length = 189
+  rw [terminals_levelThree, e3Groups_flatten_length]
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> decide
+
+end E3Trees
+
 end Erdos592
