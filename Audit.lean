@@ -1864,3 +1864,14 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsFam_round_focus
 #print axioms Erdos592.bfsFam_round_leaf
 #print axioms Erdos592.bfsFam_roundRoom
+#print axioms Erdos592.bfsFamFocusC
+#print axioms Erdos592.bfsFamFocusC_spec
+#print axioms Erdos592.bfsFam_roundRoom_sorted
+#print axioms Erdos592.sort3_abc
+#print axioms Erdos592.sort3_acb
+#print axioms Erdos592.sort3_cab
+#print axioms Erdos592.sort3_bac
+#print axioms Erdos592.sort3_bca
+#print axioms Erdos592.sort3_cba
+#print axioms Erdos592.bfsFam_round_order
+#print axioms Erdos592.bfsStep_fresh

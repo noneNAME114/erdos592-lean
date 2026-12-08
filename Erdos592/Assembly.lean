@@ -9090,4 +9090,132 @@ theorem bfsFam_roundRoom (r : ℕ) (hr : r < 11) :
 
 end E3Rounds
 
+section E3Steps
+
+/- Brick 7 part 7 step 9 (2026-12-08 15:xx): the (C) E3 step lemmas --
+the BFS-order analogues of `cStep_room` / `cStep_fresh`.
+
+Room in the BFS order is round-local, not per-tree: in focus round `r`
+the three focus steps face the bounds `3r, 3r+1, 3r+2` in application
+order, so the steps must be applied in ascending-`C` order -- the
+sorted child counts must clear `3r+2, 3r+3, 3r+4` (already proved as
+`bfsFam_roundRoom`). A per-tree room statement `3r+k+1 < C` is FALSE
+here (round 1, tree 2: `6 < 5` fails in tree order; it passes only
+when tree 2 goes first). What is proved here is the sorted room
+(`bfsFam_roundRoom_sorted`), the existence of an application order
+realising it (`bfsFam_round_order`), and leaf freshness
+(`bfsStep_fresh`). -/
+
+/-- The focus child count of tree `k`'s `r`-th step (0 when the step
+is not a focus step). -/
+def bfsFamFocusC (r k : ℕ) : ℕ :=
+  match (bfsSteps k (bfsFamGroups k))[r]? with
+  | some (CStep.focus _ C) => C
+  | _ => 0
+
+/-- Tree `k`'s `r`-th step (a focus round) is the focus step creating
+its designated position, with `bfsFamFocusC r k` children. -/
+theorem bfsFamFocusC_spec (r : ℕ) (hr : r < 11) (k : ℕ) (hk : k < 3) :
+    ∃ pos, (bfsSteps k (bfsFamGroups k))[r]? =
+      some (CStep.focus pos (bfsFamFocusC r k)) := by
+  obtain ⟨pos, C, hC⟩ := bfsFam_round_focus r hr k hk
+  refine ⟨pos, ?_⟩
+  have hCC : bfsFamFocusC r k = C := by
+    unfold bfsFamFocusC
+    rw [hC]
+  rw [hCC]
+  exact hC
+
+/-- Room in every focus round, in sorted form: the three focus child
+counts, sorted ascending, clear `3r+2, 3r+3, 3r+4` (checked by kernel
+computation over the concrete tables, as in `bfsFam_roundRoom`). -/
+theorem bfsFam_roundRoom_sorted (r : ℕ) (hr : r < 11) :
+    3 * r + 2 ≤
+      (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).1 ∧
+    3 * r + 3 ≤
+      (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).2.1 ∧
+    3 * r + 4 ≤
+      (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).2.2 := by
+  have hall : ∀ r < 11,
+      3 * r + 2 ≤
+        (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).1 ∧
+      3 * r + 3 ≤
+        (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).2.1 ∧
+      3 * r + 4 ≤
+        (sort3 (bfsFamFocusC r 0) (bfsFamFocusC r 1) (bfsFamFocusC r 2)).2.2 := by
+    decide
+  exact hall r hr
+
+/-- `sort3` on an already-sorted triple. -/
+theorem sort3_abc {a b c : ℕ} (h1 : a ≤ b) (h2 : b ≤ c) :
+    sort3 a b c = (a, b, c) := by
+  simp [sort3, h1, h2]
+
+/-- `sort3` with the middle value last. -/
+theorem sort3_acb {a b c : ℕ} (h1 : a ≤ b) (h2 : ¬ b ≤ c) (h3 : a ≤ c) :
+    sort3 a b c = (a, c, b) := by
+  simp [sort3, h1, h2, h3]
+
+/-- `sort3` with the first value last. -/
+theorem sort3_cab {a b c : ℕ} (h1 : a ≤ b) (h2 : ¬ b ≤ c) (h3 : ¬ a ≤ c) :
+    sort3 a b c = (c, a, b) := by
+  simp [sort3, h1, h2, h3]
+
+/-- `sort3` with the second value first. -/
+theorem sort3_bac {a b c : ℕ} (h1 : ¬ a ≤ b) (h2 : a ≤ c) :
+    sort3 a b c = (b, a, c) := by
+  simp [sort3, h1, h2]
+
+/-- `sort3` with the second value first and the third in the middle. -/
+theorem sort3_bca {a b c : ℕ} (h1 : ¬ a ≤ b) (h2 : ¬ a ≤ c) (h3 : b ≤ c) :
+    sort3 a b c = (b, c, a) := by
+  simp [sort3, h1, h2, h3]
+
+/-- `sort3` on a reverse-sorted triple. -/
+theorem sort3_cba {a b c : ℕ} (h1 : ¬ a ≤ b) (h2 : ¬ a ≤ c) (h3 : ¬ b ≤ c) :
+    sort3 a b c = (c, b, a) := by
+  simp [sort3, h1, h2, h3]
+
+/-- In every focus round there is an application order of the three
+trees (ascending child count) under which each focus step has room:
+the tree applied `j`-th faces bound `3r + j` and needs
+`3r + j + 2 ≤ C`. -/
+theorem bfsFam_round_order (r : ℕ) (hr : r < 11) :
+    ∃ (t₀ t₁ t₂ : Fin 3), t₀ ≠ t₁ ∧ t₀ ≠ t₂ ∧ t₁ ≠ t₂ ∧
+      3 * r + 2 ≤ bfsFamFocusC r t₀.val ∧
+      3 * r + 3 ≤ bfsFamFocusC r t₁.val ∧
+      3 * r + 4 ≤ bfsFamFocusC r t₂.val := by
+  obtain ⟨h2, h3, h4⟩ := bfsFam_roundRoom_sorted r hr
+  by_cases h01 : bfsFamFocusC r 0 ≤ bfsFamFocusC r 1 <;>
+    by_cases h12 : bfsFamFocusC r 1 ≤ bfsFamFocusC r 2 <;>
+    by_cases h02 : bfsFamFocusC r 0 ≤ bfsFamFocusC r 2
+  · rw [sort3_abc h01 h12] at h2 h3 h4
+    exact ⟨0, 1, 2, by decide, by decide, by decide, h2, h3, h4⟩
+  · omega
+  · rw [sort3_acb h01 h12 h02] at h2 h3 h4
+    exact ⟨0, 2, 1, by decide, by decide, by decide, h2, h3, h4⟩
+  · rw [sort3_cab h01 h12 h02] at h2 h3 h4
+    exact ⟨2, 0, 1, by decide, by decide, by decide, h2, h3, h4⟩
+  · rw [sort3_bac h01 h02] at h2 h3 h4
+    exact ⟨1, 0, 2, by decide, by decide, by decide, h2, h3, h4⟩
+  · rw [sort3_bca h01 h02 h12] at h2 h3 h4
+    exact ⟨1, 2, 0, by decide, by decide, by decide, h2, h3, h4⟩
+  · omega
+  · rw [sort3_cba h01 h02 h12] at h2 h3 h4
+    exact ⟨2, 1, 0, by decide, by decide, by decide, h2, h3, h4⟩
+
+/-- Freshness at a leaf step: the bound before the step is the global
+index `3 * r + k`, and the leaf value is one more — so freshness
+`bound < v` is automatic. -/
+theorem bfsStep_fresh (r : ℕ) (hr11 : 11 ≤ r) (hr200 : r < 200)
+    (k : ℕ) (hk : k < 3) (pos : List ℕ) (v : ℕ)
+    (h : (bfsSteps k (bfsFamGroups k))[r]? = some (CStep.leaf pos v)) :
+    3 * r + k < v := by
+  obtain ⟨pos', hpos'⟩ := bfsFam_round_leaf r hr11 hr200 k hk
+  rw [hpos'] at h
+  injection (Option.some.inj h) with _ hv
+  omega
+
+end E3Steps
+
 end Erdos592
