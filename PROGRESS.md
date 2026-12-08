@@ -17,7 +17,7 @@
   - BFS 步行的相结构（供 Lean 轮分析用）：每树步表 = A 相（`[m]` 焦点，`m` 枚）＋B 相（`[m,j]` 焦点，`Σ len` 枚）＋C 相（叶，`Σ sum` 枚）；焦点相止步 `F = #groups + Σ len`，叶相始步 `F`；叶 `[m,j,i]` 的步下标 `= F + D + i`（`D` 为之前叶表计数和），值 `= 3*(F+D+i)+k+1`。
 - **阻塞（无新增数学阻塞；(C) 路线已定为 E3，(R-σ-round)／(R-dich) 待办不变）**：(C) E3 设计检索通过，Lean 落地待续：步表下标引理（焦点／叶相的 `getElem?` 刻画）＋轮种类定理（构造族的每轮皆 0／2／3 焦点步且房间成立）＋链构造（把步表兑现为 `MixedChain`，须 (R-σ) 的 `MatchedAt` 配合）。`no_mixedChain_levelThree` 重述为条件定理（distinctness 为假设），其链↔步表对应仍缺。E3 的 Lean 落地须裁定：`PosLt` 是全局重定义为 BFS，还是只在 (C) 节内另 threading 一条 BFS 序——检索模型把序作参数，未触 `PosLt` 本体。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) E3 Lean 轮分析：`bfsSteps` 下标引理＋构造族轮种类定理；(3) (R-dich) 重演函数本体（须 (C) 落定，E3 现有设计）；(4) (R-σ-round) 待办不变。
-- **PC 验证（待补）**：
+- **PC 验证（已完成，2026-12-08 13:xx）**：bundle（747,539 字节）scp 至备用机 `D:\leanwork\e592.bundle`（修补版 helper，一次成功）；机上 `git fetch`＋`merge --ff-only` 自 `4bc8762` 快进至 **`7e88e90`**（输出核实：含本轮 12 条新声明）。备用机 `lake build` 全绿（1122 jobs，日志 `E:\leanwork\logs\e592_build_20261208_13xx.txt`）；`lake env lean Audit.lean` 全绿（日志 `E:\leanwork\logs\e592_audit_20261208_13xx.txt`）：**1524 条声明、0 sorryAx**；PC 审计日志与 VM 审计日志 `/tmp/e592_audit_13xx_vm.txt` **`cmp` 逐字节相同**（139,300 B）。随后按配方推送 7e88e90，远端 HEAD 已核实。SPCD 本轮未在跑（机上无 python 进程；不碰、不等）。磁盘：C: 余 8.4 GB、D: 余 4.7 GB（仍告急，增量构建未受影响）、E: 余 55.7 GB、F: 余 62.6 GB。本记录随本批一并推送。
 
 ## 当前状态（2026-12-08 12:xx 轮，(C) E1 **证伪**——多顶层组 `levelThree` 族同样结构性不可能，Lean 组合核心已证，VM 全绿，待备用机复验推送）
 
