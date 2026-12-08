@@ -13,7 +13,7 @@
   - `lt_trichotomy` 的等值分支给等式 `a₀ = a₂`：`absurd h02 hdist.2.1`（`h02` 本身即等式，不要取 `.symm`）；`e1_firstBoundary_singleton_two` 的两参数次序是 `(a₂ < a₀) (a₂ < a₁)`——`a₂ < a₁` 情形下第一参须用 `lt_trans h12 h01` 合成。
 - **阻塞（已证，(b) 类上报）**：**(C) 路线 E1 已死**——`levelThree` 形内不存在混合链，无论单链还是多顶层组。完整定理 `no_mixedChain_levelThree`（无混合链自初态达完备态）尚缺最后一步：把 `g₀[0]` 两两不同从 `MixedChain` 的第 2 轮 room 兑现——须证链的轮按步表走（链语义↔步表的对应），本轮未做，属明确缺口而非未发现的问题。(C) 的出路只剩三条，皆须设计裁定：(E2) 换轮／链结构（某树某轮可不走步——须重证 `threeInv`／`follows`／`plays_length` 记账）；(E3) 换指定位行走序（`PosLt` 牵连总装机械）；或换非 `levelThree` 的 `W₃` 树形（根子节点混标号——`MemW`／`WLT`／`Blk` 须重做，且首边界论证未必失效，须重验）。**本轮不再沿 E1 推进**。(R-dich) 不受此阻塞影响：重演函数本体可先行定义（`hreal` 的兑现仍须 (C) 落定）。(R-σ-round) 待办不变。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) 等裁定：(C) 新路线（E2／E3／非 levelThree 形）；(3) (R-dich) 重演函数本体（定义先行，`hreal` 待 (C)）。
-- **PC 验证（待补）**：VM 预检已全绿如上；bundle＋备用机复验＋推送待本轮收尾执行。
+- **PC 验证（已完成，2026-12-08 12:xx）**：bundle（738,208 字节）scp 至备用机 `D:\leanwork\e592.bundle`（修补版 helper，一次成功）；机上 `git fetch`＋`merge --ff-only` 自 `a000a31` 快进至 **`221e21a`**（输出核实：Audit.lean +16、Dichotomy.lean 未动、Assembly.lean +308、PROGRESS.md +22/-1；含中间提交 8d68194、ab6b755）。备用机 `lake build` 全绿（增量，日志 `E:\leanwork\logs\e592_build_20261208_12xx.txt`）；`lake env lean Audit.lean` 全绿（日志 `E:\leanwork\logs\e592_audit_20261208_12xx.txt`）：**1512 条声明、0 sorryAx**；PC 审计日志与 VM 审计日志 `/tmp/e592_audit_12xx_vm.txt` **`cmp` 逐字节相同**（138,642 B）。随后按配方推送 221e21a，远端 HEAD 已核实。SPCD 本轮未在跑（机上无 python 进程；不碰、不等）。磁盘：C: 余 8.0 GB、D: 余 4.7 GB（仍告急，增量构建未受影响）、E: 余 55.7 GB、F: 余 62.6 GB。本记录随本批一并推送。
 
 ## 当前状态（2026-12-08 11:xx 轮，(R-σ) 调度一致路线落地——桥接引理＋总装显式假设＋重演链推论已证，VM 全绿，待备用机复验推送）
 
