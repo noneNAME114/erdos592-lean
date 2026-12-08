@@ -812,15 +812,16 @@ The step data: the designated position is the next slot of a created
 parent with positive quota; the table supplies `σ`-compatible focus
 data there; the focus step is legal and exact; and the step's label is
 recovered from the `X`-sets the step itself chooses and records at
-the new node. -/
+the new node. (2026-12-09 03:xx: the designated-position hypothesis,
+the table entry, legality, and the pos equation were removed from the
+signature — the proof never consults them, so the same lemma now
+serves steps under any designation order, in particular the BFS order
+of the (C) E3 section; see `IterState.step_of_bfsStep`.) -/
 theorem IterState.step_ledgerStep {G : IterState} {p : List ℕ} {F : FocusData}
     {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
     (hG : G.Inv)
     (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
-    (_hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
-    (_htab : G.tab (p ++ [G.build.nextSlot p]) = some F) (_hF : F.Legal)
     (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
-    (_hFpos : F.pos.1 = nq)
     (hFlabel : (F.label : Ordinal) = nq.label)
     (hTp : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound)
     (hrecI : (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq)
@@ -965,7 +966,7 @@ step. -/
 theorem IterState.step_of_step {G G₂ : IterState} (hG : G.Inv)
     (hstep : IterState.Step G G₂) :
     PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
-  obtain ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hdes, htab, hF, hat, hnq, hFpos,
+  obtain ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, _hdes, htab, _hF, hat, hnq, _hFpos,
     hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩ := hstep
   have hInv := hG
   obtain ⟨-, -, -, -, -, -, -, -, hData⟩ := hInv
@@ -974,8 +975,7 @@ theorem IterState.step_of_step {G G₂ : IterState} (hG : G.Inv)
   rw [hFeq] at hFlabel'
   have hTp' : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound :=
     ⟨hTpD, hTpL, hTpE⟩
-  exact IterState.step_ledgerStep hG hp hqpos hdes htab hF hat hFpos
-    hFlabel' hTp' hrecI hrecJ
+  exact IterState.step_ledgerStep hG hp hqpos hat hFlabel' hTp' hrecI hrecJ
 
 /-- One leaf step preserves every invariant and takes a ledger step.
 The step data: the designated position is the next slot of a created
@@ -984,12 +984,15 @@ ledger books the empty new obligation `(0, 0)`; the strong play is
 extended by the leaf label; the region records the leaf label, which
 is exact by `deltaLabel_leaf`; and the weakened `DataAvailable` is
 kept — the new position is a leaf, so it is exempt, and every other
-position keeps its old datum. -/
+position keeps its old datum. (2026-12-09 03:xx: the designated-position
+hypothesis was removed from the signature — the proof never consults
+it, so the same lemma now serves leaf steps under any designation
+order, in particular the BFS order of the (C) E3 section; see
+`IterState.leafStep_of_bfsLeafStep`.) -/
 theorem IterState.leafStep_ledgerStep {G : IterState} {p : List ℕ} {n : ℕ}
     {nq : WTree.{0}}
     (hG : G.Inv)
     (hp : p ∈ G.build.created) (hqpos : 0 < G.build.quota p)
-    (_hdes : G.build.IsDesignated (p ++ [G.build.nextSlot p]))
     (hat : G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq)
     (hnq : nq = WTree.node 0 (some n) []) :
     PlayState.LedgerStep G.play (G.leafStep p n nq).play ∧
@@ -1115,8 +1118,8 @@ ledger step. -/
 theorem IterState.leafStep_of_leafStep {G G₂ : IterState} (hG : G.Inv)
     (hstep : IterState.LeafStep G G₂) :
     PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
-  obtain ⟨p, n, nq, hp, hqpos, hdes, hat, hnq, rfl⟩ := hstep
-  exact IterState.leafStep_ledgerStep hG hp hqpos hdes hat hnq
+  obtain ⟨p, n, nq, hp, hqpos, _hdes, hat, hnq, rfl⟩ := hstep
+  exact IterState.leafStep_ledgerStep hG hp hqpos hat hnq
 
 /-- Either step relation: a focus step or a leaf step. The iteration
 runs on this union — a designated position is either a leaf (built by

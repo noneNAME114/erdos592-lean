@@ -10743,4 +10743,575 @@ theorem bfsTripleInitial_bfsDesignated_zero {fund : Ordinal.{0} → ℕ → Ordi
 
 end E3BfsOrder
 
+section E3BfsSteps
+
+/-! ### BFS step / round / chain machinery (route (b))
+
+BACKGROUND (19:xx round): the E3 round construction stops at round 1
+under the lex step machinery — `IterState.Step` forces the stepped
+position to be the `PosLt` (lex) designated position, while BFS round 2
+needs `[1]` (`e3_not_designated_one_after_first_create`).
+
+ROUTE (b) (main Muse's recorded judgement, memory 2026-12-08: build a
+separate BFS designated-position mechanism inside the (C) section and
+re-prove the preservation lemmas, leaving `PosLt` itself unchanged
+globally; Lewis 2026-12-08 "你觉得哪个好就走哪个" delegates the route
+choice): this section is that mechanism — exact mirrors of the lex
+step / table-step / round / chain relations, with `IsBfsDesignated`
+(`BfsLt`: length first, then lex) in place of `IsDesignated`, built on
+the `E3BfsOrder` API. `PosLt`, `IsDesignated`, `IterState.Step`,
+`StepFocusTableAt`, `BalancedRound`, `LeafRound`, `MixedChain` and all
+their lemmas are untouched.
+
+The mirrors are thin by design: the ledger/invariant preservation
+(`step_ledgerStep` / `leafStep_ledgerStep`, refactored this round to
+drop their unused designation hypotheses — the proofs never consulted
+them) and every `follows` / `plays` / `region_tree` / `fund` lemma is
+proved at function level, so the BFS versions reuse them unchanged.
+Only the designation condition itself is swapped.
+
+DEFERRED to a later round: `bfsStepLeafAt_totalPhi_decrease` /
+`bfsLeafRound_totalPhi_decrease` (need BFS `phi`-decrease mirrors),
+`bfsStepLeafAt_plays_shape` / `bfsLeafRound_follows` (need the
+plays-shape mirror), `bfsMixedRound_follows` / `bfsMixedChain_follows`
+(need `bfsLeafRound_follows`), and the counting lemmas for
+`BfsMixedChainCounted` (need `treeSuccLeafSum` BFS mirrors). -/
+
+/-- One game step under the BFS designated-position order: the exact
+mirror of `IterState.Step`, with `IsBfsDesignated` in place of
+`IsDesignated`. -/
+def IterState.BfsStep (G G' : IterState) : Prop :=
+  ∃ p F Tp nq Xi Xj,
+    p ∈ G.build.created ∧ 0 < G.build.quota p ∧
+    G.build.IsBfsDesignated (p ++ [G.build.nextSlot p]) ∧
+    G.tab (p ++ [G.build.nextSlot p]) = some F ∧ F.Legal ∧
+    G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+    nq.label ≠ 0 ∧
+    F.pos.1 = nq ∧
+    Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound ∧
+    (↑Tp.label.Δi : Set ℕ) = deltaLabel G.fund Xi nq ∧
+    (↑Tp.label.Δj : Set ℕ) = deltaLabel G.fund Xj nq ∧
+    G' = G.step p F Tp nq Xi Xj
+
+/-- One leaf step under the BFS designated-position order: the exact
+mirror of `IterState.LeafStep`. -/
+def IterState.BfsLeafStep (G G' : IterState) : Prop :=
+  ∃ p n nq,
+    p ∈ G.build.created ∧ 0 < G.build.quota p ∧
+    G.build.IsBfsDesignated (p ++ [G.build.nextSlot p]) ∧
+    G.region.tree.atPath (p ++ [G.build.nextSlot p]) = some nq ∧
+    nq = WTree.node 0 (some n) [] ∧
+    G' = G.leafStep p n nq
+
+/-- A BFS focus step preserves every invariant and takes a ledger step:
+the mirror of `IterState.step_of_step`, through the designation-free
+`step_ledgerStep`. -/
+theorem IterState.step_of_bfsStep {G G₂ : IterState} (hG : G.Inv)
+    (hstep : IterState.BfsStep G G₂) :
+    PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
+  obtain ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, _hdes, htab, _hF, hat, hnq, _hFpos,
+    hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩ := hstep
+  have hInv := hG
+  obtain ⟨-, -, -, -, -, -, -, -, hData⟩ := hInv
+  obtain ⟨F', htab', -, -, hFlabel'⟩ := hData _ _ hat hnq
+  have hFeq : F' = F := Option.some.inj (htab'.symm.trans htab)
+  rw [hFeq] at hFlabel'
+  have hTp' : Tp.data = F ∧ Tp.IsLegal G.strong.bound ∧ Tp.Exact G.strong.bound :=
+    ⟨hTpD, hTpL, hTpE⟩
+  exact IterState.step_ledgerStep hG hp hqpos hat hFlabel' hTp' hrecI hrecJ
+
+/-- A BFS leaf step preserves every invariant and takes a ledger step:
+the mirror of `IterState.leafStep_of_leafStep`. -/
+theorem IterState.leafStep_of_bfsLeafStep {G G₂ : IterState} (hG : G.Inv)
+    (hstep : IterState.BfsLeafStep G G₂) :
+    PlayState.LedgerStep G.play G₂.play ∧ G₂.Inv := by
+  obtain ⟨p, n, nq, hp, hqpos, _hdes, hat, hnq, rfl⟩ := hstep
+  exact IterState.leafStep_ledgerStep hG hp hqpos hat hnq
+
+/-- A BFS focus step of the three-tree iteration preserves the
+three-tree invariants: the mirror of `ThreeIterState.stepFocus_threeInv`. -/
+theorem ThreeIterState.stepFocus_threeInv_bfs {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {F : FocusData} {Tp : FocusStep} {nq : WTree.{0}} {Xi Xj : Finset ℕ}
+    {hG : G.ThreeInv} {hT : Tp.IsLegal G.bound}
+    (hstep : IterState.BfsStep (G.trees t) ((G.trees t).step p F Tp nq Xi Xj)) :
+    (G.stepFocus t p F Tp nq Xi Xj hG hT).ThreeInv := by
+  have hInvT : ((G.trees t).step p F Tp nq Xi Xj).Inv :=
+    (IterState.step_of_bfsStep (hG.1 t) hstep).2
+  refine ⟨?_, ?_⟩
+  · intro i
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).Inv
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepFocusTrees, if_true]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ hInvT ?_
+      rw [IterState.step_bound, G.hbound t 0, FocusStep.roundI_max',
+        FocusStep.roundJ_max', max_self]
+    · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ (hG.1 i) ?_
+      rw [FocusStep.roundI_max', FocusStep.roundJ_max', max_self, G.hbound i 0]
+      exact Nat.le_max_left _ _
+  · intro i
+    show (G.stepFocusTrees t p F Tp nq Xi Xj hG hT i).strong.PlayBounded
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepFocusTrees, if_true]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+    · simp only [ThreeIterState.stepFocusTrees, hi, if_false]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+
+/-- A BFS leaf step of the three-tree iteration preserves the
+three-tree invariants: the mirror of `ThreeIterState.stepLeaf_threeInv`. -/
+theorem ThreeIterState.stepLeaf_threeInv_bfs {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n}
+    (hstep : IterState.BfsLeafStep (G.trees t) ((G.trees t).leafStep p n nq)) :
+    (G.stepLeaf t p n nq hG hfresh).ThreeInv := by
+  have hInvT : ((G.trees t).leafStep p n nq).Inv :=
+    (IterState.leafStep_of_bfsLeafStep (hG.1 t) hstep).2
+  refine ⟨?_, ?_⟩
+  · intro i
+    show (G.stepLeafTrees t p n nq hG hfresh i).Inv
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepLeafTrees, if_true]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ hInvT ?_
+      rw [IterState.leafStep_bound, G.hbound t 0, SimLabel.leafLabel_commonMax,
+        leafRound_max', max_self]
+    · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+      refine IterState.syncTwoRounds_inv _ _ _ _ _ _ (hG.1 i) ?_
+      rw [leafRound_max', max_self, G.hbound i 0]
+      exact Nat.le_max_left _ _
+  · intro i
+    show (G.stepLeafTrees t p n nq hG hfresh i).strong.PlayBounded
+    by_cases hi : i = t
+    · subst i
+      simp only [ThreeIterState.stepLeafTrees, if_true]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+    · simp only [ThreeIterState.stepLeafTrees, hi, if_false]
+      exact IterState.syncTwoRounds_playBounded _ _ _ _ _ _
+
+/-- One BFS table-driven focus step at tree `t`: the mirror of
+`ThreeIterState.StepFocusTableAt`, with `BfsStep` in place of `Step`. -/
+def ThreeIterState.BfsStepFocusTableAt (T : SigmaGenTable) (G G' : ThreeIterState)
+    (t : Fin 3) : Prop :=
+  ∃ p q F Tp nq Xi Xj, ∃ (hG : G.ThreeInv) (hT : Tp.IsLegal G.bound),
+    T.genData G t q = some F ∧ Tp.data = F ∧
+    IterState.BfsStep (G.trees t) ((G.trees t).step p F Tp nq Xi Xj) ∧
+    G' = G.stepFocus t p F Tp nq Xi Xj hG hT
+
+/-- A BFS tree-indexed focus step preserves the three-tree invariants. -/
+theorem ThreeIterState.bfsStepFocusTableAt_threeInv {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepFocusTableAt T G G' t) : G'.ThreeInv := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocus_threeInv_bfs hstep
+
+/-- A BFS tree-indexed focus step keeps every pair play following the
+table's σ, with no separation hypothesis: the generated data is
+σ-compatible by construction. -/
+theorem ThreeIterState.bfsStepFocusTableAt_follows {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepFocusTableAt T G G' t)
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) :
+    ∀ k, GamePlay.Follows T.σ (G'.plays k) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  exact ThreeIterState.stepFocusTable_follows hgen hdata hfol
+
+/-- A BFS tree-indexed focus step appends one round to each of the two
+pair plays through `t` and leaves the third play untouched. -/
+theorem ThreeIterState.bfsStepFocusTableAt_plays_length {T : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepFocusTableAt T G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  obtain ⟨p, q, F, Tp, nq, Xi, Xj, hG, hT, hgen, hdata, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepFocus_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · rw [if_pos hk1, if_pos (Or.inl hk1)]
+    simp
+  · by_cases hk2 : k = treeGamePair t 1
+    · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+      simp
+    · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+      simp
+
+/-- One BFS fixed-table leaf step at tree `t`: the mirror of
+`ThreeIterState.StepLeafAt`, with `BfsLeafStep` in place of `LeafStep`. -/
+def ThreeIterState.BfsStepLeafAt (G G' : ThreeIterState) (t : Fin 3) : Prop :=
+  ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    IterState.BfsLeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A BFS tree-indexed fixed-table leaf step preserves the three-tree
+invariants. -/
+theorem ThreeIterState.bfsStepLeafAt_threeInv {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepLeafAt G G' t) : G'.ThreeInv := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_threeInv_bfs hstep
+
+/-- A BFS tree-indexed fixed-table leaf step keeps the ambient tree of
+every tree. -/
+theorem ThreeIterState.bfsStepLeafAt_region_tree {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepLeafAt G G' t) (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_region_tree G t p n nq hG hfresh i
+
+/-- A BFS tree-indexed fixed-table leaf step keeps the fundamental sequence
+of every tree. -/
+theorem ThreeIterState.bfsStepLeafAt_fund {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepLeafAt G G' t) (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_fund G t p n nq hG hfresh i
+
+/-- A BFS tree-indexed fixed-table leaf step appends one round to each
+of the two pair plays through `t` and leaves the third play untouched. -/
+theorem ThreeIterState.bfsStepLeafAt_plays_length {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepLeafAt G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  rw [ThreeIterState.stepLeaf_plays]
+  by_cases hk1 : k = treeGamePair t 0
+  · rw [if_pos hk1, if_pos (Or.inl hk1)]
+    simp
+  · by_cases hk2 : k = treeGamePair t 1
+    · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+      simp
+    · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+      simp
+
+/-- A BFS tree-indexed fixed-table leaf step keeps every pair play
+σ-following, when σ prescribes the silent move `(false, 0)` on the
+two pair prefixes through the stepping tree. -/
+theorem ThreeIterState.bfsStepLeafAt_follows {σ : ArchitectStrategy}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsStepLeafAt G G' t)
+    (hfol : ∀ k, GamePlay.Follows σ (G.plays k))
+    (hleaf : σ (G.plays (treeGamePair t 0)) = (false, 0) ∧
+      σ (G.plays (treeGamePair t 1)) = (false, 0)) :
+    ∀ k, GamePlay.Follows σ (G'.plays k) := by
+  obtain ⟨p, n, nq, hG, hfresh, hstep, rfl⟩ := h
+  exact ThreeIterState.stepLeaf_follows hfol hleaf
+
+/-- One BFS table step of the three-tree iteration at a specified tree
+`t`: the mirror of `ThreeIterState.TableStepAt` — a focus step keeps
+the table, a leaf step refines its σ to stay silent at the two pair
+prefixes through `t`. -/
+def ThreeIterState.BfsTableStepAt (T T' : SigmaGenTable) (G G' : ThreeIterState)
+    (t : Fin 3) : Prop :=
+  (T' = T ∧ ThreeIterState.BfsStepFocusTableAt T G G' t) ∨
+  ∃ p n nq, ∃ (hG : G.ThreeInv) (hfresh : G.bound < n),
+    T' = ⟨T.σ.refineSilent (G.plays (treeGamePair t 0))
+      (G.plays (treeGamePair t 1)), T.tab⟩ ∧
+    IterState.BfsLeafStep (G.trees t) ((G.trees t).leafStep p n nq) ∧
+    G' = G.stepLeaf t p n nq hG hfresh
+
+/-- A BFS tree-indexed table step preserves the three-tree invariants. -/
+theorem ThreeIterState.bfsTableStepAt_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsTableStepAt T T' G G' t) : G'.ThreeInv := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.bfsStepFocusTableAt_threeInv hfocus
+  · exact ThreeIterState.stepLeaf_threeInv_bfs hstep
+
+/-- A BFS tree-indexed table step keeps every pair play following the
+(possibly refined) table's σ, when the plays follow the old σ and
+the state is separated. -/
+theorem ThreeIterState.bfsTableStepAt_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsTableStepAt T T' G G' t)
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) (hsep : G.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  rcases h with ⟨rfl, hfocus⟩ | ⟨p, n, nq, hG, hfresh, hT', hstep, rfl⟩
+  · exact ThreeIterState.bfsStepFocusTableAt_follows hfocus hfol
+  · subst hT'
+    exact ThreeIterState.stepLeafRefined_follows hfol (hsep t)
+
+/-- A BFS tree-indexed table step appends one round to each of the two
+pair plays through `t` and leaves the third play untouched, whether the
+step is a focus step or a leaf step. -/
+theorem ThreeIterState.bfsTableStepAt_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} {t : Fin 3}
+    (h : ThreeIterState.BfsTableStepAt T T' G G' t) (k : Fin 3) :
+    (G'.plays k).length =
+      (G.plays k).length +
+        (if k = treeGamePair t 0 ∨ k = treeGamePair t 1 then 1 else 0) := by
+  rcases h with ⟨-, hfocus⟩ | ⟨p, n, nq, hG, hfresh, -, hstep, rfl⟩
+  · exact ThreeIterState.bfsStepFocusTableAt_plays_length hfocus k
+  · rw [ThreeIterState.stepLeaf_plays]
+    by_cases hk1 : k = treeGamePair t 0
+    · rw [if_pos hk1, if_pos (Or.inl hk1)]
+      simp
+    · by_cases hk2 : k = treeGamePair t 1
+      · rw [if_neg hk1, if_pos hk2, if_pos (Or.inr hk2)]
+        simp
+      · rw [if_neg hk1, if_neg hk2, if_neg (not_or.mpr ⟨hk1, hk2⟩)]
+        simp
+
+/-- One BFS balanced round of the three-tree iteration: three BFS table
+steps, one per tree, in any order — the mirror of
+`ThreeIterState.BalancedRound`, with at most one leaf step, and if
+there is one, it is the FIRST step of the round. -/
+def ThreeIterState.BfsBalancedRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ∃ (t₁ t₂ t₃ : Fin 3) (T₁ T₂ : SigmaGenTable) (G₁ G₂ : ThreeIterState),
+    t₁ ≠ t₂ ∧ t₁ ≠ t₃ ∧ t₂ ≠ t₃ ∧
+    ThreeIterState.BfsTableStepAt T T₁ G G₁ t₁ ∧
+    (T₂ = T₁ ∧ ThreeIterState.BfsStepFocusTableAt T₁ G₁ G₂ t₂) ∧
+    (T' = T₂ ∧ ThreeIterState.BfsStepFocusTableAt T₂ G₂ G' t₃)
+
+/-- A BFS balanced round appends exactly two rounds to every pair play:
+each play is touched by precisely the two steps of its two trees. -/
+theorem ThreeIterState.bfsBalancedRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, h₁₂, h₁₃, h₂₃, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  rw [ThreeIterState.bfsStepFocusTableAt_plays_length hstep₃,
+    ThreeIterState.bfsStepFocusTableAt_plays_length hstep₂,
+    ThreeIterState.bfsTableStepAt_plays_length hstep₁]
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  omega
+
+/-- A BFS balanced round preserves the three-tree invariants. -/
+theorem ThreeIterState.bfsBalancedRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G') :
+    G'.ThreeInv := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  exact ThreeIterState.bfsStepFocusTableAt_threeInv hstep₃
+
+/-- A BFS balanced round preserves equal pair-play lengths. -/
+theorem ThreeIterState.bfsBalancedRound_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length := by
+  intro k₁ k₂
+  rw [ThreeIterState.bfsBalancedRound_plays_length h,
+    ThreeIterState.bfsBalancedRound_plays_length h, hlen k₁ k₂]
+
+/-- A BFS balanced round ends separated, when it starts with equal
+pair-play lengths: equal lengths are preserved, and equal lengths
+give separation. -/
+theorem ThreeIterState.bfsBalancedRound_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.bfsBalancedRound_length_eq h hlen)
+
+/-- A BFS balanced round keeps every pair play following the (possibly
+refined) table's σ, when the plays follow the old σ and the round
+starts separated. -/
+theorem ThreeIterState.bfsBalancedRound_follows {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsBalancedRound T T' G G')
+    (hfol : ∀ k, GamePlay.Follows T.σ (G.plays k)) (hsep : G.Separated) :
+    ∀ k, GamePlay.Follows T'.σ (G'.plays k) := by
+  obtain ⟨t₁, t₂, t₃, T₁, T₂, G₁, G₂, -, -, -, hstep₁, ⟨rfl, hstep₂⟩,
+    ⟨rfl, hstep₃⟩⟩ := h
+  exact ThreeIterState.bfsStepFocusTableAt_follows hstep₃
+    (ThreeIterState.bfsStepFocusTableAt_follows hstep₂
+      (ThreeIterState.bfsTableStepAt_follows hstep₁ hfol hsep))
+
+/-- One BFS leaf round of the three-tree iteration: the mirror of
+`ThreeIterState.LeafRound`, with `BfsStepLeafAt` in place of
+`StepLeafAt`. -/
+def ThreeIterState.BfsLeafRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ∃ (t₁ t₂ t₃ : Fin 3) (G₁ G₂ : ThreeIterState),
+    t₁ ≠ t₂ ∧ t₁ ≠ t₃ ∧ t₂ ≠ t₃ ∧
+    T' = ⟨T.σ.refineSilentLeaf (fun k => G.plays k), T.tab⟩ ∧
+    ThreeIterState.BfsStepLeafAt G G₁ t₁ ∧
+    ThreeIterState.BfsStepLeafAt G₁ G₂ t₂ ∧
+    ThreeIterState.BfsStepLeafAt G₂ G' t₃
+
+/-- A BFS leaf round appends exactly two rounds to every pair play: each
+play is touched by precisely the two leaf steps of its two trees. -/
+theorem ThreeIterState.bfsLeafRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsLeafRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, h₁₂, h₁₃, h₂₃, hT', hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.bfsStepLeafAt_plays_length hstep₃,
+    ThreeIterState.bfsStepLeafAt_plays_length hstep₂,
+    ThreeIterState.bfsStepLeafAt_plays_length hstep₁]
+  have hcount := touched_count_eq_two h₁₂ h₁₃ h₂₃ k
+  omega
+
+/-- A BFS leaf round preserves the three-tree invariants. -/
+theorem ThreeIterState.bfsLeafRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsLeafRound T T' G G') :
+    G'.ThreeInv := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  exact ThreeIterState.bfsStepLeafAt_threeInv hstep₃
+
+/-- A BFS leaf round keeps the ambient tree of every tree. -/
+theorem ThreeIterState.bfsLeafRound_region_tree {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsLeafRound T T' G G') (i : Fin 3) :
+    (G'.trees i).region.tree = (G.trees i).region.tree := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.bfsStepLeafAt_region_tree hstep₃,
+    ThreeIterState.bfsStepLeafAt_region_tree hstep₂,
+    ThreeIterState.bfsStepLeafAt_region_tree hstep₁]
+
+/-- A BFS leaf round keeps the fundamental sequence of every tree. -/
+theorem ThreeIterState.bfsLeafRound_fund {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsLeafRound T T' G G') (i : Fin 3) :
+    (G'.trees i).fund = (G.trees i).fund := by
+  obtain ⟨t₁, t₂, t₃, G₁, G₂, -, -, -, -, hstep₁, hstep₂, hstep₃⟩ := h
+  rw [ThreeIterState.bfsStepLeafAt_fund hstep₃,
+    ThreeIterState.bfsStepLeafAt_fund hstep₂,
+    ThreeIterState.bfsStepLeafAt_fund hstep₁]
+
+/-- One BFS mixed round of the three-tree iteration: a BFS balanced
+round or a BFS leaf round. -/
+def ThreeIterState.BfsMixedRound (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  ThreeIterState.BfsBalancedRound T T' G G' ∨ ThreeIterState.BfsLeafRound T T' G G'
+
+/-- A BFS mixed round appends exactly two rounds to every pair play. -/
+theorem ThreeIterState.bfsMixedRound_plays_length {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedRound T T' G G')
+    (k : Fin 3) :
+    (G'.plays k).length = (G.plays k).length + 2 := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.bfsBalancedRound_plays_length hbal k
+  · exact ThreeIterState.bfsLeafRound_plays_length hleaf k
+
+/-- A BFS mixed round preserves the three-tree invariants. -/
+theorem ThreeIterState.bfsMixedRound_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedRound T T' G G') :
+    G'.ThreeInv := by
+  rcases h with hbal | hleaf
+  · exact ThreeIterState.bfsBalancedRound_threeInv hbal
+  · exact ThreeIterState.bfsLeafRound_threeInv hleaf
+
+/-- A BFS mixed round preserves equal pair-play lengths. -/
+theorem ThreeIterState.bfsMixedRound_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length := by
+  intro k₁ k₂
+  rw [ThreeIterState.bfsMixedRound_plays_length h,
+    ThreeIterState.bfsMixedRound_plays_length h, hlen k₁ k₂]
+
+/-- A BFS mixed round ends separated, when it starts with equal
+pair-play lengths. -/
+theorem ThreeIterState.bfsMixedRound_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedRound T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.bfsMixedRound_length_eq h hlen)
+
+/-- The BFS mixed-round relation on table/state pairs, for chaining. -/
+abbrev ThreeIterState.BfsMixedRoundPair (X Y : SigmaGenTable × ThreeIterState) :
+    Prop :=
+  ThreeIterState.BfsMixedRound X.1 Y.1 X.2 Y.2
+
+/-- A BFS mixed chain of the three-tree iteration: a (possibly empty)
+sequence of BFS mixed rounds. The (C) E3 family is realised as such a
+chain — 11 BFS balanced rounds followed by 189 BFS leaf rounds — and
+the assembly consumes it through the counted form below. -/
+abbrev ThreeIterState.BfsMixedChain (T T' : SigmaGenTable) (G G' : ThreeIterState) :
+    Prop :=
+  Relation.ReflTransGen ThreeIterState.BfsMixedRoundPair (T, G) (T', G')
+
+/-- A BFS mixed chain preserves the three-tree invariants (the initial
+state's invariants are the only input; every step carries its own
+`ThreeInv` hypothesis internally). Proved on pair variables so the
+`ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.bfsMixedChain_threeInv_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BfsMixedRoundPair X Y)
+    (hG : X.2.ThreeInv) : Y.2.ThreeInv := by
+  induction h with
+  | refl => exact hG
+  | tail _ hstep _ => exact ThreeIterState.bfsMixedRound_threeInv hstep
+
+theorem ThreeIterState.bfsMixedChain_threeInv {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedChain T T' G G')
+    (hG : G.ThreeInv) : G'.ThreeInv :=
+  ThreeIterState.bfsMixedChain_threeInv_aux h hG
+
+/-- A BFS mixed chain preserves equal pair-play lengths. Proved on pair
+variables so the `ReflTransGen` induction sees a variable index. -/
+theorem ThreeIterState.bfsMixedChain_length_eq_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BfsMixedRoundPair X Y)
+    (hlen : ∀ k₁ k₂ : Fin 3, (X.2.plays k₁).length = (X.2.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (Y.2.plays k₁).length = (Y.2.plays k₂).length := by
+  induction h with
+  | refl => exact hlen
+  | tail _ hstep ih => exact ThreeIterState.bfsMixedRound_length_eq hstep ih
+
+theorem ThreeIterState.bfsMixedChain_length_eq {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    ∀ k₁ k₂ : Fin 3, (G'.plays k₁).length = (G'.plays k₂).length :=
+  ThreeIterState.bfsMixedChain_length_eq_aux h hlen
+
+/-- Every round boundary along a BFS mixed chain is separated, when the
+chain starts with equal pair-play lengths. -/
+theorem ThreeIterState.bfsMixedChain_separated {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedChain T T' G G')
+    (hlen : ∀ k₁ k₂ : Fin 3, (G.plays k₁).length = (G.plays k₂).length) :
+    G'.Separated :=
+  ThreeIterState.prefix_sep_of_plays_length_eq
+    (ThreeIterState.bfsMixedChain_length_eq h hlen)
+
+/-- A counted BFS mixed chain: `b` BFS balanced rounds and `l` BFS leaf
+rounds. The E3 target count is `b = 11`, `l = 189`. -/
+inductive ThreeIterState.BfsMixedChainCounted :
+    ℕ → ℕ → SigmaGenTable → SigmaGenTable → ThreeIterState → ThreeIterState → Prop where
+  | refl (T : SigmaGenTable) (G : ThreeIterState) :
+      BfsMixedChainCounted 0 0 T T G G
+  | balanced {b l : ℕ} {T T₁ T₂ : SigmaGenTable} {G G₁ G₂ : ThreeIterState} :
+      BfsMixedChainCounted b l T T₁ G G₁ → ThreeIterState.BfsBalancedRound T₁ T₂ G₁ G₂ →
+        BfsMixedChainCounted (b + 1) l T T₂ G G₂
+  | leaf {b l : ℕ} {T T₁ T₂ : SigmaGenTable} {G G₁ G₂ : ThreeIterState} :
+      BfsMixedChainCounted b l T T₁ G G₁ → ThreeIterState.BfsLeafRound T₁ T₂ G₁ G₂ →
+        BfsMixedChainCounted b (l + 1) T T₂ G G₂
+
+/-- Every counted BFS mixed chain is a BFS mixed chain. -/
+theorem ThreeIterState.bfsMixedChainCounted_to_bfsMixedChain {b l : ℕ}
+    {T T' : SigmaGenTable} {G G' : ThreeIterState}
+    (h : ThreeIterState.BfsMixedChainCounted b l T T' G G') :
+    ThreeIterState.BfsMixedChain T T' G G' := by
+  induction h with
+  | refl T G => exact Relation.ReflTransGen.refl
+  | balanced hchain hround ih =>
+    exact Relation.ReflTransGen.tail ih (Or.inl hround)
+  | leaf hchain hround ih =>
+    exact Relation.ReflTransGen.tail ih (Or.inr hround)
+
+/-- Every BFS mixed chain is counted by some numbers of BFS balanced
+and BFS leaf rounds. Proved on pair variables so the `ReflTransGen`
+induction sees a variable index. -/
+theorem ThreeIterState.bfsMixedChain_counted_aux
+    {X Y : SigmaGenTable × ThreeIterState}
+    (h : Relation.ReflTransGen ThreeIterState.BfsMixedRoundPair X Y) :
+    ∃ b l, ThreeIterState.BfsMixedChainCounted b l X.1 Y.1 X.2 Y.2 := by
+  induction h with
+  | refl => exact ⟨0, 0, ThreeIterState.BfsMixedChainCounted.refl _ _⟩
+  | tail hchain hstep ih =>
+    obtain ⟨b, l, hcount⟩ := ih
+    rcases hstep with hbal | hleaf
+    · exact ⟨b + 1, l, ThreeIterState.BfsMixedChainCounted.balanced hcount hbal⟩
+    · exact ⟨b, l + 1, ThreeIterState.BfsMixedChainCounted.leaf hcount hleaf⟩
+
+/-- Every BFS mixed chain is counted by some numbers of BFS balanced
+and BFS leaf rounds. -/
+theorem ThreeIterState.bfsMixedChain_counted {T T' : SigmaGenTable}
+    {G G' : ThreeIterState} (h : ThreeIterState.BfsMixedChain T T' G G') :
+    ∃ b l, ThreeIterState.BfsMixedChainCounted b l T T' G G' :=
+  ThreeIterState.bfsMixedChain_counted_aux h
+
+end E3BfsSteps
+
 end Erdos592

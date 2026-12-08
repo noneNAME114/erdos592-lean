@@ -407,7 +407,7 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
     obtain ⟨n, hn⟩ := memW_zero (hnq0 ▸ memW_atPath G.htree hat)
     refine ⟨G.leafStep p n nq,
       Or.inr ⟨p, n, nq, hp, hqpos, hqdes, hat, hn, rfl⟩, ?_⟩
-    exact (IterState.leafStep_ledgerStep hG hp hqpos hqdes hat hn).2
+    exact (IterState.leafStep_ledgerStep hG hp hqpos hat hn).2
   · -- Focus case: table data + room + successor realisability.
     obtain ⟨F, htab, hF, hFpos, hFlabel⟩ := hData _ _ hat hnq0
     have hroom' := hroom p F hp hqpos hqdes htab hF nq hat hnq0
@@ -429,7 +429,7 @@ theorem IterState.exists_anyStep_of_unfinished {G : IterState}
       refine ⟨G.step p F Tp nq Xi Xj,
         Or.inl ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hqdes, htab, hF, hat, hnq0,
           hFpos, hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩, ?_⟩
-      exact (IterState.step_ledgerStep hG hp hqpos hqdes htab hF hat hFpos
+      exact (IterState.step_ledgerStep hG hp hqpos hat
         hFlabel ⟨hTpD, hTpL, hTpE⟩ hrecI hrecJ).2
     · -- Limit case: impossible in a `W_3` tree — a limit label is `≥ ω`.
       exfalso
@@ -3260,7 +3260,7 @@ theorem schedOracle {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
       schedTree_leafTerminal_lt_schedBound hlen hj hk hatT' hn
     rw [← hij] at hnbound
     have hB : G.strong.bound ≤ schedBound B (s₀ :: ss') i := hsched.2.1
-    have hG₂inv := (IterState.leafStep_ledgerStep hG hp hqpos hqdes hat hn).2
+    have hG₂inv := (IterState.leafStep_ledgerStep hG hp hqpos hat hn).2
     have hclosed₂ : (G.leafStep p n nq).LexClosed :=
       IterState.lexClosed_leafStep hTree hPre hclosed
         ⟨p, n, nq, hp, hqpos, hqdes, hat, hn, rfl⟩
@@ -3314,8 +3314,8 @@ theorem schedOracle {B : ℕ} {s₀ : ℕ} {ss' : List ℕ}
       have hstep : IterState.Step G (G.step p F Tp nq Xi Xj) :=
         ⟨p, F, Tp, nq, Xi, Xj, hp, hqpos, hqdes, hFtab, hF, hat, hnq0,
           hFpos, hTpD, hTpL, hTpE, hrecI, hrecJ, rfl⟩
-      have hG₂inv := (IterState.step_ledgerStep hG hp hqpos hqdes hFtab hF hat
-        hFpos hFlabel ⟨hTpD, hTpL, hTpE⟩ hrecI hrecJ).2
+      have hG₂inv := (IterState.step_ledgerStep hG hp hqpos hat
+        hFlabel ⟨hTpD, hTpL, hTpE⟩ hrecI hrecJ).2
       have hclosed₂ : (G.step p F Tp nq Xi Xj).LexClosed :=
         IterState.lexClosed_step hTree hPre hclosed hstep
       have hdsr := IterState.designated_succRank hG hclosed hqdes hat hsucc
