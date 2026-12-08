@@ -1,5 +1,23 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 18:xx 轮，(C) E3 初始三态已证、VM 全绿；**执行风险检查再度拦停——备用机已合并至 4cf6d5c，但机上 build／审计与推送未做，本轮停下待裁定**）
+
+- **开局核查（已核实）**：VM HEAD `ced486f`，远端 HEAD `ced486f`（一致，无待推）；备用机 HEAD `6e87918`，工作树干净（仅旧未跟踪日志文件）；磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。17:xx 轮的拦停已由 Lewis 批准「继续」后主 Muse 闭合（备用机复验全绿、已推送至 `ced486f`），本轮开局状态干净。
+- **本轮完成内容（已证，VM 全绿）**：(C) E3 初始三态——新节 `E3Initial`（`Erdos592/Assembly.lean`，`end E3Trees` 之后），6 个定义／缩写＋18 条定理，共 24 条新声明：
+  - **表**：`e3Tab`（每树模板表，全零 bound——房间解耦；`[m]`／`[m, j]` 两分支）／`e3Tab_root`／`e3Tab_single`／`e3Tab_pair`（方程引理）／`e3Tab_spec`（表分量条件：对 `e3Tree k` 的任一非叶节点，datum 合法、pos 即节点本身、label 即节点 label——按位置直接分情形证：根／`[m]`／`[m, j]`／叶（label 0 矛盾）／长度 ≥ 4（`e3Tree_atPath_none_of_long`），未另立 `succPositions` 引理，两组情形不需它）。
+  - **组合表**：`e3TripleTab`（`t :: q ↦ e3Tab t q`，一表供三树）／`e3TripleTab_cons`／`e3TripleNode`（树 `t` 的指定节点 `[0]` 处 level-two 节点）／`e3TripleDatum`（label 2、bound 0）／`e3TripleTab_zero`／`SigmaGenTable.genData_e3TripleTab`（指定位置生成 datum 即该树自己的 E3 datum）。
+  - **初态**：`bfsTripleInitial`（`ThreeIterState.initial (e3Tree 0) (e3Tree 1) (e3Tree 2)`，表为 `e3Tab 0/1/2`）／`bfsTripleInitial_threeInv`／`bfsTripleInitial_plays_empty`／`bfsTripleInitial_trees_created`／`bfsTripleInitial_trees_nextSlot`／`bfsTripleInitial_trees_quota`／`bfsTripleInitial_trees_tab_zero`（`[0]` 处 datum 即 `e3TripleDatum t`）／`bfsTripleInitial_trees_atPath_zero`（`[0]` 处节点即 `e3TripleNode t`）／`bfsTripleInitial_trees_bound`／`bfsTripleInitial_trees_fund`／`bfsTripleInitial_unfinished`。
+  - 附带：`Audit.lean` 补 24 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节无新警告；警告皆既存）；`lake env lean Audit.lean` 全绿：**1612 条声明、0 sorryAx**：1309 条恰为 [propext, Classical.choice, Quot.sound]、168 条 [propext, Quot.sound]、88 条 [propext]、1 条 [Quot.sound]、46 条零公理（全量解析复核，含带 `'` 后缀名逐条归位；与 17:xx 轮逐项一致：1588＋24，分项 ＋23 全三公理、＋1 [propext, Quot.sound]；新 24 条中 23 条恰为三条标准公理、1 条恰为 [propext, Quot.sound]）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头注释提及）。审计日志 `/tmp/e592_audit_18xx_vm.txt`（145,860 B）；构建日志 `/tmp/e592_build_18xx_vm.txt`。
+- **技术备注（本轮新发现，供后人参考）**：
+  - **E3 初态的义务是 `(3, 2)`，不是 `(3, 1)`**：`IterState.initial` 的 play entries 为 `[(3, T.children.length)]`、quota `[]` 为 `T.children.length`；E3 树根有 2 个子节点（两顶层组），故 `bfsTripleInitial_trees_quota` 为 `= 2`、`bfsTripleInitial_unfinished` 的义务是 `(3, 2)`。照抄 cTriple／sched 的 `(3, 1)` 写法会在 build 时失败（`rfl`／`show` 皆不对定义相等）。三树初态 Φ 仍相等（皆 `(3, 2)`），同时完备的起点不变。
+  - **`e3Tab` 的 bound 全零是安全的**：`sigmaGenData` 会把模板 datum 的 `d₁`／`d₂` 改写为 σ 的答案，只保留 pos／label／gSucc／强制集——模板 bound 对生成步无影响；下游房间由轮分析（`bfsFam_roundRoom`／`bfsFam_round_order`）兑现，不走 `SchedInv`。
+  - `e3Tab_spec` 的叶情形：`rw [← hnq'] at h0` 后 `h0 : (WTree.node 0 (some n) []).label ≠ 0`，须用 `(h0 rfl).elim` 关闭（`h0 rfl : False`，目标是存在量词，不能直接 `exact h0 rfl`）。
+  - `e3Tree_atPath_none_of_long` 不能照抄 `cTree` 版的 `cases a`：E3 组表长 2，`a = 1` 时 `[1]` 仍有节点——须先 `cases ha : (e3Groups k)[a]?`，再逐层 `getElem?` 分情形。
+- **拦停点（精确记录）**：代码提交 `4cf6d5c`（Assembly.lean +309、Audit.lean +24）已本地落盘；bundle 已打出（`/tmp/e592.bundle`，782,114 字节，`git bundle verify` 通过，HEAD `4cf6d5c`）并 scp 至备用机 `E:\\leanwork\\bundles\\e592.bundle`（修补版 helper，`SCP_EXIT=0`，**该 scp 调用未被标记**）。随后备用机 `git fetch`＋`merge --ff-only` 的 ssh 调用已执行——其返回输出显示快进成功（`Updating 6e87918..4cf6d5c`，Audit.lean +24、Assembly.lean +309、PROGRESS.md +20，机上 HEAD 已为 `4cf6d5c`），**但该 exec 调用的返回被系统执行风险检查标记**——通知明令不得运行／克隆／检出／解包／应用／构建／测试该内容，不得自行例外，须向用户问明是否继续后等待。**本轮未在机上跑 `lake build`／`lake env lean Audit.lean`、未推送**；远端仍为 `ced486f`。本轮为无人值守定时运行，无法当场问 Lewis，按 11:xx／16:xx／17:xx 轮同型前例与未结的执行风险修复线程（默认 stop-report-ask），**本轮在此停下，等主 Muse／Lewis 裁定是否继续**（与 17:xx 轮不同：本次合并已在被标记的调用内完成，裁定问题只是是否在机上跑 build／审计并推送）。
+- **待办（裁定放行后，下轮按序）**：(1) 机上跑 `lake build` 与 `lake env lean Audit.lean`，审计日志与 VM `/tmp/e592_audit_18xx_vm.txt`（1612 条、0 sorryAx）核对；(2) 全绿后按配方推送 `4cf6d5c`（远端 HEAD 核实）；(3) 再续 E3：首焦点步引理 `stepFocusTableAt_of_e3Tree`（照 `stepFocusTableAt_of_cTree` 镜像，房间条件按 `bfsFam_round_order` 的应用序）→ 轮构造（按序取步＋`MatchedAt` 接线）。
+- **本轮无其他状态变更**：VM 仓库 HEAD `4cf6d5c`（仅本地，未推送）；远端仍为 `ced486f`；备用机仓库已合并至 `4cf6d5c`（未验证）。
+
 ## 当前状态（2026-12-08 17:xx 轮，(C) E3 树定义＋叶表 API 已证、VM 全绿；**bundle 已送备用机但该 exec 返回被执行风险检查标记，机上复验与推送未做，本轮停下待裁定**）
 
 - **开局核查（已核实）**：Lewis 16:12 已批准「继续」处理 16:xx 轮被拦停的 bundle，主 Muse 已补完机上复验（build／审计全绿、0 sorryAx）并确认远端 HEAD ff150cf；本轮开局 VM HEAD 367611c（ahead origin 1，仅 16:xx 拦停记录），备用机 HEAD ff150cf，GitHub 出口代理已恢复（`git ls-remote` 成功）；367611c 已按配方推送，远端 HEAD 已核实为 367611c。磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。
