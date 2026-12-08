@@ -1,5 +1,24 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 19:xx 轮，(C) E3 首轮已证、VM 全绿；**第 2 轮遇指定位阻塞（(b) 类）＋执行风险检查第四次拦停，bundle 未送、未推送，等裁定**）
+
+- **开局核查（已核实）**：VM HEAD `e9480e8`＝远端 HEAD `e9480e8`（`ls-remote` 核实，一致，无待推）；备用机 HEAD `4cf6d5c`，工作树干净（仅旧未跟踪日志文件）；磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。18:xx 轮的拦停已由 Lewis 批准「继续：处理这批并推送」后主 Muse 闭合（备用机复验全绿、已推送至 `e9480e8`），本轮开局状态干净。
+- **本轮完成内容（已证，VM 全绿）**：(C) E3 首轮——新节 `E3FirstRound`（`Erdos592/Assembly.lean`，`end E3Initial` 之后），共 7 条新声明：
+  - **支撑引理**：`e3Groups_zero_length`（组 0 叶表数 `= k+2`，反對角 `[[2,7],[3,6],[4,5]]`）／`e3TripleNode_children_length`（指定节点子节点数 `= t+2`）／`e3Tree_zero_atPath_pair`（`[0,0]` 处 level-one 节点，叶值 `[34, 37, …, 61]`＝`3*(11+i)+1`）／`BuildState.isDesignated_zero_zero_of_initial_two`（quota `2` 版的 `[0,0]` 指定位：待定集 `{[1], [0,0]}`，`[0,0]` 以 `0 < 1` 为 lex 最小——`isDesignated_zero_zero_of_initial` 的 quota-`1` 版不适用）。
+  - **首焦点步引理 `stepFocusTableAt_of_e3Tree`**：`stepFocusTableAt_of_cTree` 的镜像（E3 节点／datum／表代入；commonMax `= t+1`；房间条件仍为 `(G.trees t).strong.bound + 1 < t.val + 2`）。
+  - **首平衡轮 `bfsBalancedRound_one`**：`cBalancedRound_one` 的镜像——三 `[0]` 焦点步按树序 `0,1,2`（即 `bfsFam_round_order` 在第 0 轮的应用序，`C = 2,3,4` 升序），界 `0 → 1 → 2 → 3`；树 `0` 轮后指定 `[0,0]`、atPath `[0,0] = levelOne [34, …, 61]`、未完备（树 `0` 台账 `[(3, 1), (2, 2)]`）。
+  - **阻塞的 Lean 陈述 `e3_not_designated_one_after_first_create`**：首 `[0]` 步后 `[1]` 不是指定位（指定唯一性＋`_two` 引理）——见下。
+  - 附带：`Audit.lean` 补 7 条 `#print axioms`。
+- **本轮验证（VM 预检）**：全量 `lake build` 全绿（1122 jobs；新节警告仅 `hfund` 未引用一处，与 `stepFocusTableAt_of_cTree` 的既存同型警告一致，无新警告类）；`lake env lean Audit.lean` 全绿：**1619 条声明、0 sorryAx**：1315 条恰为 [propext, Classical.choice, Quot.sound]、169 条 [propext, Quot.sound]、88 条 [propext]、1 条 [Quot.sound]、46 条零公理（行分组全量解析复核，0 未匹配，1619 名与 Audit.lean 逐项一致；与 18:xx 轮逐项一致：1612＋7，分项 ＋6 全三公理、＋1 [propext, Quot.sound]；新 7 条中 6 条恰为三条标准公理、1 条（`e3Groups_zero_length`）恰为 [propext, Quot.sound]）。`Assembly.lean` 内无 `sorry`／`native_decide`（grep 核实，仅文件头注释提及）。审计日志 `/tmp/e592_audit_19xx_vm.txt`（146,544 B）；构建日志 `/tmp/e592_build_19xx_vm.txt`。
+- **技术备注（本轮新坑，供后人参考）**：
+  - `decide` 在含 `getElem` 证明项的目标上失败（"Expected type must not contain free variables"——证明是上下文自由变量，`decide` 要求目标闭合）；`rfl`（核定义相等，证明无关性）可闭合。`e3Groups_zero_length` 末尾与 `e3Tree_zero_atPath_pair` 的 `hL` 皆改用 `rfl`（小文件先验）。
+  - 审计日志解析：零公理条目印为 `'name' does not depend on any axioms`（另计 46 条）；带 `'` 后缀的声明名须用行分组解析（续行合并后逐条匹配），懒惰正则会跨条目吞并（本轮初版解析因此少计 9 条，行分组版 1619 条全对）。
+  - `ledgerStep`：E3 首轮后树 `0` 台账 `= [(3, 1), (2, 2)]`（`(3, 2)` 义务降为 `(3, 1)`——还剩一组——再加新 `(2, 2)`），与 cTree 的 `[(2, 2)]` 不同（quota `2` vs `1`）。
+- **阻塞（(b) 类上报，数学／架构阻塞——首轮已证，但第 2 轮起无法按 BFS 推进）**：`IterState.Step` 强制步位为 `PosLt`（`List.Lex`）指定位；首轮后树 `0` 指定位为 `[0, 0]`（待定集 `{[1], [0, 0]}` 中 lex 最小），而 BFS 第 2 轮要求 `[1]`。已在 Lean 中证实：`e3_not_designated_one_after_first_create`（首 `[0]` 步后 `[1]` 不是指定位；由指定唯一性＋`_two` 引理）。**故 E3 的 BFS 轮构造在现有步机械下第 2 轮即无路可走**——Python 设计检索的 BFS 可行性（13:xx）只覆盖了步表层面，未触步机械的指定位强制。出路须裁定：(a) 全局改 `PosLt` 为 BFS（13:xx 已否决）；(b) 在 (C) 节内另建 BFS 指定位的步／轮／链机械并重证保持引理（大重构）；(c) 另寻路线（E2／非 `levelThree` 形）。(R-dich) 重演函数本体、(R-σ-round) 待办不变；(R-σ) `MatchedAt` 接线待 (C) 落定。
+- **拦停点（执行风险检查，第四次）**：代码提交 `9acfa29`（Assembly.lean +535、Audit.lean +7）已本地落盘；bundle 已打出（`/tmp/e592.bundle`，779,423 字节，`git bundle verify` 通过，HEAD `9acfa29`），但该 exec 调用的返回被系统执行风险检查标记——通知明令不得运行／克隆／检出／解包／应用／构建／测试该内容，不得自行例外，须向用户问明是否继续后等待。**本轮未送 bundle、未在机上 fetch／merge、未跑机上 build／审计、未推送**；备用机仓库仍停在 `4cf6d5c`，bundle 在 VM `/tmp/e592.bundle` 处未处理。本轮为无人值守定时运行，无法当场问 Lewis，按 11:xx／16:xx／17:xx／18:xx 轮同型前例与未结的执行风险修复线程（默认 stop-report-ask），**本轮在此停下，等主 Muse／Lewis 裁定是否继续**。
+- **待办（裁定放行后，下轮按序）**：(1) 重送 bundle 至 `E:\leanwork\bundles\e592.bundle`，机上 fetch＋`merge --ff-only` 至 `9acfa29`，跑 `lake build` 与 `lake env lean Audit.lean`，审计日志与 VM `/tmp/e592_audit_19xx_vm.txt`（1619 条、0 sorryAx）核对；(2) 全绿后按配方推送 `9acfa29`（远端 HEAD 核实）；(3) 等裁定：E3 指定位 threading 机制（见上阻塞）；(4) (R-dich) 重演函数本体可先行定义（`hreal` 待 (C)）。
+- **本轮无其他状态变更**：VM 仓库 HEAD `9acfa29`（仅本地，未推送）；远端仍为 `e9480e8`；备用机仓库仍停在 `4cf6d5c`。
+
 ## 当前状态（2026-12-08 18:xx 轮，(C) E3 初始三态已证、VM 全绿；**执行风险检查再度拦停——备用机已合并至 4cf6d5c，但机上 build／审计与推送未做，本轮停下待裁定**）
 
 - **开局核查（已核实）**：VM HEAD `ced486f`，远端 HEAD `ced486f`（一致，无待推）；备用机 HEAD `6e87918`，工作树干净（仅旧未跟踪日志文件）；磁盘：C: 余 7.4 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未在跑（机上无 python 进程；不碰、不等）。17:xx 轮的拦停已由 Lewis 批准「继续」后主 Muse 闭合（备用机复验全绿、已推送至 `ced486f`），本轮开局状态干净。
