@@ -1,5 +1,13 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-08 16:xx 轮，**执行风险检查拦停——bundle 已打未送，备用机复验与推送均未做，本轮只读核查后停下待裁定**）
+
+- **开局核查（只读，均已核实）**：VM HEAD `ff150cf`（ahead origin 2：`c5f3135`＋`ff150cf`，工作树干净）；备用机 Tailscale 通路已恢复（15:xx 轮的隧道代理故障不再出现，ssh 一次接通），机上仓库仍在 `E:\leanwork\erdos592-lean`，HEAD `5613e4e`，工作树干净（仅旧未跟踪日志文件，无改动）；磁盘：C: 余 7.3 GB、D: 余 9.9 GB、E: 余 44.4 GB、F: 余 58.3 GB，皆健康。SPCD 未确认（不碰、不等）。
+- **拦停点（精确记录）**：bundle 已打出（`/tmp/e592.bundle`，760,153 字节，`git bundle verify` 通过，HEAD `ff150cf`），但该 exec 调用的返回被系统执行风险检查标记——通知明令不得运行／克隆／检出／解包／应用／构建／测试该内容，不得自行例外，须向用户问明是否继续后等待。**本轮未送 bundle、未在机上 fetch／merge、未跑机上 build／审计、未推送**；`/tmp/e592.bundle` 原样留在 VM，未被处理。本轮为无人值守定时运行，无法当场问 Lewis，按 11:xx 轮同型前例与未结的执行风险修复线程（默认 stop-report-ask），**本轮在此停下，不再写新 Lean、不跑 VM 构建**，等主 Muse／Lewis 裁定是否继续。
+- **第二重阻塞（独立于拦停）**：GitHub 出口代理 `198.19.0.1:3128` 仍不通——`git ls-remote origin main` 两次皆失败（`Connection reset`／`Connection closed by 198.19.0.1 port 3128`）。即使裁定放行 bundle 复验，推送仍须等该代理恢复（或改道）。
+- **待办（裁定放行后，下轮按序）**：(1) 重送 bundle 至 `E:\leanwork\bundles\e592.bundle`，机上 fetch＋`merge --ff-only` 至 `ff150cf`，跑 `lake build` 与 `lake env lean Audit.lean`，审计日志与 VM `/tmp/e592_audit_15xx_vm.txt`（1550 条、0 sorryAx）核对；(2) 全绿后按配方推送 `ff150cf`（远端 HEAD 核实）；(3) 再续 E3：树定义＋叶表 API（叶值闭式、长度、`atPath`、`MemW`）→ `bfsTripleInitial`＋初态不变性→轮构造（按序取步＋`MatchedAt` 接线）。
+- **本轮无新 Lean 成果，无状态变更**：两台机器的仓库、远端 HEAD 皆与开局一致；15:xx 轮的 VM 验证结论（1550 条、0 sorryAx）未变，仍待机上复验。
+
 ## 当前状态（2026-12-08 15:xx 轮，(C) E3 步引理已证——排序房间＋应用序存在性＋叶新鲜性，VM 全绿；**备用机隧道代理故障，本轮回落 VM 验证后推送**）
 
 - **本轮完成内容（已证，VM 全绿）**：(C) E3 步引理——新节 `E3Steps`（`Erdos592/Assembly.lean`，`end E3Rounds` 之后），2 个定义＋9 条定理，共 11 条新声明：
