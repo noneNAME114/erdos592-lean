@@ -22,7 +22,7 @@
   - `rcases` 解构 `def` 返回的 `And` 可直接 `obtain ⟨..⟩`（whnf 展开定义）。
 - **阻塞（无新增数学阻塞；(C) E1 与 (R-σ-round) 待办）**：(R-σ) 本轮已按裁定落地总装假设；新开放项 **(R-σ-round)**：规范轮前两焦点步的 roundJ 须不同（Δ 或走法／需求至少一处不同），否则对局 1 与对局 2 在 G₂ 的读数同为 [r]，树 2 的一致假设在 G₂ 不可满足——步的 X-集选择须保证此区分，是 (R-win) 构造 winning σ 与轮时的义务，(R-win) 若发现不可兼得按 (b) 上报。(C) E1（多顶层组）本轮未动，设计搜索＋静态 API 待下一轮。(R-dich) 剩余：重演函数本体（以 `replayTree` 为骨的规范态指派＋`hreal` 兑现；`hreal` 的其余缺口不变：σ 在静默扩张位置的取值与表步读取的一致、回复轮 `gSucc`／`Δ` 与表步的吻合须 `Good` 实例化）＋`hfactor`／`hfactor_move`／`hgSucc`／`hσ_after_arch` 的兑现、`outcome`／`Good` 的实例化、`χ'` 从 `χ` 的定义、`OpenRamsey` 本体、`hDich`＋(R-build) 兑现。
 - **下一步**：(1) 备用机复验＋推送本轮（见下）；(2) (C) E1：多顶层组树族设计搜索（正确 succStep 规则下）＋静态 API；(3) (R-dich) 重演函数本体。
-- **PC 验证（待补）**：
+- **PC 验证（受阻，待裁定）**：bundle（735,202 字节）scp 至备用机 `D:\leanwork\e592.bundle`（修补版 helper，一次成功）；机上 `git fetch`＋`merge --ff-only` 自 `f147fee` 快进至 **`a000a31`**（输出核实：Audit.lean +17、Dichotomy.lean +420/-30、PROGRESS.md +36；含中间提交 `d541ec9`）。随后机上 build/审计的返回被系统执行风险检查标记——按 06:xx／07:xx／08:xx 轮同型前例，本班停下待裁定：**机上 `lake build` 与 `lake env lean Audit.lean` 未跑，推送暂缓**。VM 预检已全绿（见上），远端 HEAD 仍为 `d541ec9`。SPCD 本轮未在跑（机上无 python 进程；不碰、不等）。磁盘：D: 余 4.4 GB（仍告急）、E: 余 51.9 GB、F: 余 58.3 GB。本记录随本批本地提交，待主 Muse 复核 diff 后直接在备用机补跑验证并推送。
 
 ## 当前状态（2026-12-08 10:xx 轮，(R-σ) MatchedAt 兑现**证伪**——常值静默 σ 为反例，VM＋备用机双绿已推送）
 
