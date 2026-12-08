@@ -2051,3 +2051,4 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_of_three_creates
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_zero_one
+#print axioms Erdos592.bfsBalancedRound_four
