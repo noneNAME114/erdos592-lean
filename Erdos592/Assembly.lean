@@ -8795,4 +8795,299 @@ theorem bfsSteps_length (k : ℕ) (groups : List (List ℕ)) :
 
 end E3BFS
 
+section E3Rounds
+
+/- Brick 7 part 7 step 8 (2026-12-08 14:xx): the (C) E3 round analysis.
+
+The BFS step tables (`bfsSteps`) are the static walk of the E3 order.
+This section proves their index API (which step sits at which per-tree
+index, in which phase) and the round analysis of the construction
+family from the design search (`e3_design_check_20261208.py` part (C)):
+
+  family: tree 0 `[[10, 11], [15, 19, 20, 24, 28, 29, 33]]`,
+          tree 1 `[[8, 12, 16], [17, 21, 25, 26, 30, 34]]`,
+          tree 2 `[[9, 13, 14, 18], [22, 23, 27, 31, 32]]`.
+
+Each tree takes 200 steps; the focus phase is 11 steps long (2 top
+groups + 9 leaf-lists), so rounds 0-10 are all-focus rounds and rounds
+11-199 are all-leaf rounds, with leaf value `3 * r + k + 1` (global
+index + 1, fresh by construction). Room in a focus round is checked
+against the sorted child counts: in round `r` (0-based) the three
+focus steps face bounds `3r, 3r+1, 3r+2` in application order, so with
+the focuses applied ascending by `C` the sorted counts must clear
+`3r+2, 3r+3, 3r+4` (the simulator's `need`); the design is exactly
+tight (slack 1 in every focus round).
+
+Downstream: realising these tables as a `MixedChain` still needs the
+(R-σ) `MatchedAt` cooperation (the step tables fix the walk; the
+actual steps need σ to answer the scheduled moves) and the
+`cStep`-style step lemmas for the BFS order. What is proved here is
+the complete static round analysis. -/
+
+/-- A step inside phase A is the focus step creating `[m + t]`. -/
+theorem bfsStepsA_getElem?_focus (m : ℕ) (groups : List (List ℕ)) (t : ℕ)
+    (ht : t < groups.length) :
+    ∃ C, (bfsStepsA m groups)[t]? = some (CStep.focus [m + t] C) := by
+  induction groups generalizing m t with
+  | nil => simp at ht
+  | cons g gs ih =>
+    cases t with
+    | zero =>
+      refine ⟨g.length, ?_⟩
+      show (CStep.focus [m] g.length :: bfsStepsA (m + 1) gs)[0]? = _
+      exact List.getElem?_cons_zero
+    | succ t =>
+      have ht' : t < gs.length := by
+        simp only [List.length_cons] at ht
+        omega
+      obtain ⟨C, hC⟩ := ih (m + 1) t ht'
+      refine ⟨C, ?_⟩
+      show (CStep.focus [m] g.length :: bfsStepsA (m + 1) gs)[t + 1]? = _
+      rw [List.getElem?_cons_succ]
+      have hpos : m + 1 + t = m + (t + 1) := by omega
+      rw [← hpos]
+      exact hC
+
+/-- A step inside one group's phase-B run is the focus step creating
+`[m, j + t]`. -/
+theorem bfsStepsBOne_getElem?_focus (m j : ℕ) (g : List ℕ) (t : ℕ)
+    (ht : t < g.length) :
+    ∃ C, (bfsStepsBOne m j g)[t]? = some (CStep.focus [m, j + t] C) := by
+  induction g generalizing j t with
+  | nil => simp at ht
+  | cons L Ls ih =>
+    cases t with
+    | zero =>
+      refine ⟨L, ?_⟩
+      show (CStep.focus [m, j] L :: bfsStepsBOne m (j + 1) Ls)[0]? = _
+      exact List.getElem?_cons_zero
+    | succ t =>
+      have ht' : t < Ls.length := by
+        simp only [List.length_cons] at ht
+        omega
+      obtain ⟨C, hC⟩ := ih (j + 1) t ht'
+      refine ⟨C, ?_⟩
+      show (CStep.focus [m, j] L :: bfsStepsBOne m (j + 1) Ls)[t + 1]? = _
+      rw [List.getElem?_cons_succ]
+      have hpos : j + 1 + t = j + (t + 1) := by omega
+      rw [← hpos]
+      exact hC
+
+/-- A step inside phase B is a focus step. -/
+theorem bfsStepsB_getElem?_focus (m : ℕ) (groups : List (List ℕ)) (t : ℕ)
+    (ht : t < (groups.map List.length).sum) :
+    ∃ pos C, (bfsStepsB m groups)[t]? = some (CStep.focus pos C) := by
+  induction groups generalizing m t with
+  | nil => simp at ht
+  | cons g gs ih =>
+    have hunfold : bfsStepsB m (g :: gs) =
+        bfsStepsBOne m 0 g ++ bfsStepsB (m + 1) gs := rfl
+    rw [hunfold, List.getElem?_append]
+    have hlen1 : (bfsStepsBOne m 0 g).length = g.length :=
+      bfsStepsBOne_length m 0 g
+    rw [hlen1]
+    by_cases htL : t < g.length
+    · rw [if_pos htL]
+      obtain ⟨C, hC⟩ := bfsStepsBOne_getElem?_focus m 0 g t htL
+      exact ⟨_, _, hC⟩
+    · rw [if_neg htL]
+      have ht' : t - g.length < (gs.map List.length).sum := by
+        simp only [List.map_cons, List.sum_cons] at ht
+        omega
+      obtain ⟨pos, C, hC⟩ := ih (m + 1) (t - g.length) ht'
+      exact ⟨pos, C, hC⟩
+
+/-- A step inside one group's phase-C run is the leaf step whose value
+is one more than its global index `3 * (F + D + t) + k`. -/
+theorem bfsStepsCOne_getElem?_leaf (k F D : ℕ) (m j : ℕ) (g : List ℕ) (t : ℕ)
+    (ht : t < g.sum) :
+    ∃ pos, (bfsStepsCOne k F D m j g)[t]? =
+      some (CStep.leaf pos (3 * (F + D + t) + k + 1)) := by
+  induction g generalizing D j t with
+  | nil => simp at ht
+  | cons L Ls ih =>
+    have hunfold : bfsStepsCOne k F D m j (L :: Ls) =
+        ((List.range L).map (fun i => CStep.leaf [m, j, i]
+          (3 * (F + D + i) + k + 1))) ++
+          bfsStepsCOne k F (D + L) m (j + 1) Ls := rfl
+    rw [hunfold, List.getElem?_append]
+    have hmaplen : ((List.range L).map (fun i => CStep.leaf [m, j, i]
+        (3 * (F + D + i) + k + 1))).length = L := by
+      rw [List.length_map, List.length_range]
+    rw [hmaplen]
+    by_cases htL : t < L
+    · rw [if_pos htL, List.getElem?_map, List.getElem?_range htL,
+        Option.map_some]
+      refine ⟨[m, j, t], ?_⟩
+      rfl
+    · rw [if_neg htL]
+      have ht' : t - L < Ls.sum := by
+        simp only [List.sum_cons] at ht
+        omega
+      obtain ⟨pos, hpos⟩ := ih (D + L) (j + 1) (t - L) ht'
+      refine ⟨pos, ?_⟩
+      have hval : 3 * (F + (D + L) + (t - L)) + k + 1 =
+          3 * (F + D + t) + k + 1 := by omega
+      rw [hval] at hpos
+      exact hpos
+
+/-- A step inside phase C is a leaf step whose value is one more than
+its global index `3 * (F + D + t) + k`. -/
+theorem bfsStepsC_getElem?_leaf (k F D : ℕ) (m : ℕ) (groups : List (List ℕ))
+    (t : ℕ) (ht : t < (groups.map List.sum).sum) :
+    ∃ pos, (bfsStepsC k F D m groups)[t]? =
+      some (CStep.leaf pos (3 * (F + D + t) + k + 1)) := by
+  induction groups generalizing D m t with
+  | nil => simp at ht
+  | cons g gs ih =>
+    have hunfold : bfsStepsC k F D m (g :: gs) =
+        bfsStepsCOne k F D m 0 g ++
+          bfsStepsC k F (D + g.sum) (m + 1) gs := rfl
+    rw [hunfold, List.getElem?_append]
+    have hlen1 : (bfsStepsCOne k F D m 0 g).length = g.sum :=
+      bfsStepsCOne_length k F D m 0 g
+    rw [hlen1]
+    by_cases htL : t < g.sum
+    · rw [if_pos htL]
+      obtain ⟨pos, hpos⟩ := bfsStepsCOne_getElem?_leaf k F D m 0 g t htL
+      exact ⟨pos, hpos⟩
+    · rw [if_neg htL]
+      have ht' : t - g.sum < (gs.map List.sum).sum := by
+        simp only [List.map_cons, List.sum_cons] at ht
+        omega
+      obtain ⟨pos, hpos⟩ := ih (D + g.sum) (m + 1) (t - g.sum) ht'
+      refine ⟨pos, ?_⟩
+      have hval : 3 * (F + (D + g.sum) + (t - g.sum)) + k + 1 =
+          3 * (F + D + t) + k + 1 := by omega
+      rw [hval] at hpos
+      exact hpos
+
+/-- Every step before the focus phase ends is a focus step. -/
+theorem bfsSteps_focus_of_lt (k : ℕ) (groups : List (List ℕ)) (t : ℕ)
+    (ht : t < groups.length + (groups.map List.length).sum) :
+    ∃ pos C, (bfsSteps k groups)[t]? = some (CStep.focus pos C) := by
+  have hunfold : bfsSteps k groups =
+      bfsStepsA 0 groups ++ bfsStepsB 0 groups ++
+        bfsStepsC k (groups.length + (groups.map List.length).sum) 0 0
+          groups := rfl
+  rw [hunfold, List.getElem?_append, List.length_append,
+    bfsStepsA_length, bfsStepsB_length, if_pos ht, List.getElem?_append,
+    bfsStepsA_length]
+  by_cases htA : t < groups.length
+  · rw [if_pos htA]
+    obtain ⟨C, hC⟩ := bfsStepsA_getElem?_focus 0 groups t htA
+    exact ⟨_, _, hC⟩
+  · rw [if_neg htA]
+    have htB : t - groups.length < (groups.map List.length).sum := by omega
+    obtain ⟨pos, C, hC⟩ :=
+      bfsStepsB_getElem?_focus 0 groups (t - groups.length) htB
+    exact ⟨pos, C, hC⟩
+
+/-- Every step from the focus phase end on is a leaf step whose value
+is one more than its global index `3 * t + k`. -/
+theorem bfsSteps_leaf_of_ge (k : ℕ) (groups : List (List ℕ)) (t : ℕ)
+    (htF : groups.length + (groups.map List.length).sum ≤ t)
+    (ht : t < groups.length + (groups.map List.length).sum +
+      (groups.map List.sum).sum) :
+    ∃ pos, (bfsSteps k groups)[t]? = some (CStep.leaf pos (3 * t + k + 1)) := by
+  have hunfold : bfsSteps k groups =
+      bfsStepsA 0 groups ++ bfsStepsB 0 groups ++
+        bfsStepsC k (groups.length + (groups.map List.length).sum) 0 0
+          groups := rfl
+  rw [hunfold, List.getElem?_append, List.length_append,
+    bfsStepsA_length, bfsStepsB_length,
+    if_neg (show ¬ t < groups.length + (groups.map List.length).sum from
+      by omega)]
+  have htC : t - (groups.length + (groups.map List.length).sum) <
+      (groups.map List.sum).sum := by omega
+  obtain ⟨pos, hpos⟩ := bfsStepsC_getElem?_leaf k
+    (groups.length + (groups.map List.length).sum) 0 0 groups
+    (t - (groups.length + (groups.map List.length).sum)) htC
+  refine ⟨pos, ?_⟩
+  have hval : (groups.length + (groups.map List.length).sum) + 0 +
+      (t - (groups.length + (groups.map List.length).sum)) = t := by omega
+  rw [hval] at hpos
+  exact hpos
+
+/-- The E3 construction family (design search part (C)): two groups per
+tree; phase-A values are the anti-diagonal `[[2, 7], [3, 6], [4, 5]]`
+(a-sums all 9, so the focus phase ends at step 10 for all three
+trees); phase-B values are minimal-valid; the last-round values
+equalise the totals at 200. -/
+def bfsFamGroups : ℕ → List (List ℕ)
+  | 0 => [[10, 11], [15, 19, 20, 24, 28, 29, 33]]
+  | 1 => [[8, 12, 16], [17, 21, 25, 26, 30, 34]]
+  | 2 => [[9, 13, 14, 18], [22, 23, 27, 31, 32]]
+  | _ => []
+
+/-- The construction family's focus phase is 11 steps long on every
+tree. -/
+theorem bfsFam_focusCount (k : ℕ) (hk : k < 3) :
+    (bfsFamGroups k).length + ((bfsFamGroups k).map List.length).sum = 11 := by
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> decide
+
+/-- Every tree of the construction family takes exactly 200 steps. -/
+theorem bfsFam_length (k : ℕ) (hk : k < 3) :
+    (bfsSteps k (bfsFamGroups k)).length = 200 := by
+  rw [bfsSteps_length]
+  have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases hk' with rfl | rfl | rfl <;> decide
+
+/-- Rounds 0-10 of the construction family are all-focus rounds. -/
+theorem bfsFam_round_focus (r : ℕ) (hr : r < 11) (k : ℕ) (hk : k < 3) :
+    ∃ pos C, (bfsSteps k (bfsFamGroups k))[r]? =
+      some (CStep.focus pos C) := by
+  apply bfsSteps_focus_of_lt
+  rw [bfsFam_focusCount k hk]
+  exact hr
+
+/-- Rounds 11-199 of the construction family are all-leaf rounds, with
+leaf value one more than the global index. -/
+theorem bfsFam_round_leaf (r : ℕ) (hr11 : 11 ≤ r) (hr200 : r < 200)
+    (k : ℕ) (hk : k < 3) :
+    ∃ pos, (bfsSteps k (bfsFamGroups k))[r]? =
+      some (CStep.leaf pos (3 * r + k + 1)) := by
+  apply bfsSteps_leaf_of_ge
+  · rw [bfsFam_focusCount k hk]
+    exact hr11
+  · have hlen : (bfsSteps k (bfsFamGroups k)).length = 200 :=
+      bfsFam_length k hk
+    rw [bfsSteps_length] at hlen
+    omega
+
+/-- Sorting three child counts ascending (six cases, by hand: the
+`List.sort` API would pull in the same case analysis anyway). -/
+def sort3 (a b c : ℕ) : ℕ × ℕ × ℕ :=
+  if a ≤ b then
+    if b ≤ c then (a, b, c)
+    else if a ≤ c then (a, c, b) else (c, a, b)
+  else
+    if a ≤ c then (b, a, c)
+    else if b ≤ c then (b, c, a) else (c, b, a)
+
+/-- Room check for round `r` (0-based) of the construction family: the
+three trees' `r`-th steps are focus steps whose child counts, sorted
+ascending, clear `3r+2, 3r+3, 3r+4` -- the bounds faced when the
+focuses are applied in ascending-`C` order. -/
+def bfsFamRoundRoomOK (r : ℕ) : Bool :=
+  match (bfsSteps 0 (bfsFamGroups 0))[r]?,
+      (bfsSteps 1 (bfsFamGroups 1))[r]?,
+      (bfsSteps 2 (bfsFamGroups 2))[r]? with
+  | some (CStep.focus _ c₀), some (CStep.focus _ c₁),
+      some (CStep.focus _ c₂) =>
+    let (a, b, c) := sort3 c₀ c₁ c₂
+    (3 * r + 2 ≤ a) && (3 * r + 3 ≤ b) && (3 * r + 4 ≤ c)
+  | _, _, _ => false
+
+/-- Room holds in every focus round of the construction family
+(checked by kernel computation over the concrete tables; the design
+is exactly tight, slack 1 in every round). -/
+theorem bfsFam_roundRoom (r : ℕ) (hr : r < 11) :
+    bfsFamRoundRoomOK r = true := by
+  have hall : ∀ r < 11, bfsFamRoundRoomOK r = true := by decide
+  exact hall r hr
+
+end E3Rounds
+
 end Erdos592
