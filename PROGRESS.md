@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 08:xx–09:xx 轮，**(C) E3 第 7 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `920a06f`「(C) E3 round-7 [1,2] API」（审计 **1786，0 sorryAx**）：新节 `E3OneTwoApi`（10 条：`[1,2]` datum／节点、子数 20／25／27、label 1、tab／atPath）。
+  2. `d38afce`「(C) E3 round-7 designation」（审计 **1789，0 sorryAx**）：`E3BfsOrder` 内三条六 create BFS 指定位引理——`isBfsDesignated_one_two_of_six_creates`（树 0 → `[1,2]`）、`isBfsDesignated_one_one_of_six_creates`（树 1 → `[1,1]`）、`isBfsDesignated_one_zero_of_six_creates`（树 2 → `[1,0]`）。
+  3. `096b564`「(C) E3 round-7 step lemmas」（审计 **1792，0 sorryAx**）：新节 `E3SeventhRound`——三条步引理：`bfsStepFocusTableAt_of_e3Tree_one_two`（`[1,2]`）、`bfsStepFocusTableAt_of_e3Tree_one_one_six`（`[1,1]` 六 create 版）、`bfsStepFocusTableAt_of_e3Tree_one_zero_six`（`[1,0]` 六 create 版）。
+  4. `4c6f3ac`「(C) E3 round 7」（审计 **1793，0 sorryAx**）：`bfsBalancedRound_seven`——三步按步序 **树 0,1,2**，C＝20,21,22，bound 18→19→20→21（房间皆紧：`19 < 20`、`20 < 21`、`21 < 22`）；tree 0 entries `[(1,10),(1,11),(1,15),(1,19),(2,4),(1,20)]`（`ledgerStep` 在 `[1,2]` 步：`labelAt [1] = 2`、`quota [1] = 5`，抹 `(2,5)`、记 `(2,4)`、新记 `(1,20)`），未完成（`(2,4)` 见证）；第 7 轮末态逐树事实（7 creates；三树第七 create 皆父位 `[1]`：树 0 `[1,2]` 20 子、树 1 `[1,1]` 21 子、树 2 `[1,0]` 22 子；nextSlot／quota：树 0 `[1]=3/4`、树 1 `[1]=2/4`、树 2 `[1]=1/4`，三树 `[]=2/0`、`[0]=2/0`（树 1 `[0]=3/0`、树 2 `[0]=4/0`））＋`[1,2]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾）。`bfsBalancedRound_seven` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1786 行、B 1789 行、C 1792 行、D 1793 行：1745 条 depends＋48 条零公理；正则抽取 1784 条记录双机完全相同）。四批皆已推送，远端 HEAD 已核实为 `4c6f3ac`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_08xx_stage{A,B,C}_vm.txt`、`e592_audit_08xx_stage{A,B,C}_vm.txt`、`verify_20261209_08xx_stage{A,B,C}_pc.log`、`e592_build_09xx_stageD_vm2.txt`、`e592_audit_09xx_stageD_vm.txt`、`verify_20261209_09xx_stageD_pc.log`）。生成器见 goal hidden_files（`gen_e3_round7_stage{B,C,D}_20261209.py`）。
+- **执行风险检查（本轮一次，按 Lewis 00:22 改令自行决策放行）**：Stage C 的 bundle 创建＋验证脚本展示被标记——被标记内容仅为本轮自己命令的回显（bundle 核验输出、验证脚本模板），无外部指令、无投递文件；待验代码皆为本轮自写、自验（VM 全绿、红线已审）的提交。按 00:22 改令与 01:xx–07:xx 轮先例，继续执行既定机上验证，不逐次请示。
+- **技术备注（本轮新坑，供后人参考）**：
+  - Stage C 的 scp 首次失败（`proxy closed during CONNECT / Connection closed by UNKNOWN port 65535`，代理瞬时故障）；重试一次即连通。scp 绝不管道接 `tail`（会掩盖退出码），须直接查 `$?`。
+  - Stage D 生成器的三处修补：① hcr 的 Or-bullet 加深正则误把 `Or.inr` 本身消耗掉（`Or.inr (.*)` 只包了尾部，数量不变）；须匹配整个 `Or.inr …` 项再包一层，并断言首 bullet 含 7 个 `Or.inr`。② 陈述变换中全局 `G₁₈`→`G₂₁` 会误伤 ∃ 绑定器与新增轮次链接——须先全局替换、再修绑定器（补 `G₁₈`）与链接（`G₁₅ G₁₈`＋`G₁₈ G₂₁`）。③ 事实名后缀是下标数字（`₀` U+2080），Python `%d`／f-string 插值产生 ASCII `0`，须用下标转换函数。
+  - 七 create 的 build 表达式括号：七 create 式＝`(`＋六 create 式＋`).create …`（前导 `(` 多一层，末行 `).create`）；quota 的 `(B := …)` 前缀＝`(B := (六 create 式))`（wrapper＋一层括号，末行 `))`）。实测数括号，勿靠眼数。
+  - 新步引理继承 2 条既存 `hfund` 未用变量警告（源自被镜像的原引理）；警告不影响构建。
+- **下一步**：第 8 轮——先由 `bfsFamFocusC 7` 定 C 值与步序（房间须紧），再证指定位引理＋步引理＋`bfsBalancedRound_eight`（结论形状照第 7 轮：∀ 块放末尾）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 07:xx 轮，**(C) E3 第 6 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
