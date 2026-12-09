@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 07:xx 轮，**(C) E3 第 6 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `673c9e0`「(C) E3 [1,1] + [0,3] APIs」（审计 **1769，0 sorryAx**）：新节 `E3OneOneApi`（10 条：`[1,1]` datum／节点、子数 19／21／23、label 1、tab／atPath）＋`E3ZeroThreeApi`（8 条：`[0,3]` datum／节点、子数 18（仅树 2）、label 1、tab／atPath，全部引理带 `ht : 2 ≤ t.val`）。
+  2. `1681eba`「(C) E3 round-6 designation」（审计 **1772，0 sorryAx**）：`E3BfsOrder` 末三条五 create BFS 指定位引理——`isBfsDesignated_one_one_of_five_creates`（`[1,1]`）、`isBfsDesignated_one_zero_of_five_creates`（`[1,0]`）、`isBfsDesignated_zero_three_of_five_creates`（`[0,3]`，假设由 `2 < C₀` 更正为 **`3 < C₀`**：quota `[0] = C₀ - 3` 须为正，omega 在 `2 < C₀` 下以 `C₁` 式反例失败）。五 create 后指定位：树 0 `[1,1]`、树 1 `[1,0]`、树 2 `[0,3]`；全部终 `nextSlot` 事实经 `Nat.find_eq_iff`＋created 集证（不再走 `ChildrenInitial` 链——已弃用）。
+  3. `35bf189`「(C) E3 round-6 step lemmas」（审计 **1775，0 sorryAx**）：新节 `E3SixthRound`——三条步引理：`bfsStepFocusTableAt_of_e3Tree_one_one`（`[1,1]`，供全树）、`bfsStepFocusTableAt_of_e3Tree_one_zero_five`（`[1,0]` 五 create 版，供树 1）、`bfsStepFocusTableAt_of_e3Tree_zero_three`（`[0,3]`，带 `ht : 2 ≤ t.val`，供树 2）。修正：Python 推导的步引理中 `genData` 路径仍为旧值——`one_one` 两处 `[t.val, 1, 0]` → `[t.val, 1, 1]`、`zero_three` 两处 `[t.val, 0, 2]` → `[t.val, 0, 3]`；`one_zero_five` 保持 `[t.val, 1, 0]`。
+  4. `9b78cca`「(C) E3 round 6」（审计 **1776，0 sorryAx**）：`bfsBalancedRound_six`——三步按步序 **树 1,2,0**，C＝17,18,19，bound 15→16→17→18（房间皆紧：`16 < 17`、`17 < 18`、`18 < 19`）；tree 0 entries `[(1,10),(1,11),(1,15),(2,5),(1,19)]`（`ledgerStep` 在 `[1,1]` 步：`labelAt [1] = 2`、`quota [1] = 6`，抹 `(2,6)`、记 `(2,5)`、新记 `(1,19)`），未完成（`(2,5)` 见证）；第 6 轮末态逐树事实（6 creates；tree 0 第六 create `[1] [1,1]` 19 子、树 1 第六 create `[1] [1,0]` 17 子、树 2 第六 create `[0] [0,3]` 18 子；nextSlot／quota：树 0 `[1]=2/5`、树 1 `[1]=1/5`、树 2 `[0]=4/0`，三树 `[]=2/0`、`[0]=2/0`（树 1 `[0]=3/0`））＋`[1,1]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾）。审计分项：1460 全三公理／178 `[propext, Quot.sound]`／1 `[Quot.sound]`／89 `[propext]`／48 零公理。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1769 行、B 1772 行、C 1775 行、D 1776 行）。四批皆已推送，远端 HEAD 已核实为 `9b78cca`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`audit_20261209_07xx_stageD_vm.log`、`verify_20261209_07xx_stageD_pc.log`、`audit_20261209_07xx_stageD_pc.log`）。
+- **执行风险检查（本轮一次，按 Lewis 00:22 改令自行决策放行）**：Stage D 的 bundle `scp` 返回被标记——被标记内容仅为本轮自己命令的回显（bundle 核验输出、`SCP_EXIT=0`），无外部指令、无投递文件；待验代码皆为本轮自写、自验（VM 全绿、红线已审）的提交。按 00:22 改令与 01:xx／03:xx／05:xx／06:xx 轮先例，继续执行既定机上验证，不逐次请示。
+- **技术备注（本轮新坑，供后人参考）**：
+  - 五 create 的 build 表达式括号（06:xx 轮教训的续篇）：`(B := ...` 的 B 项是**五 create 前缀，须 6 层嵌套开**（`((((( (` 后跟 INIT），末行 `))`（一闭嵌套、一闭 `(B :=`）；本轮 9 处 quota 证明初写时各少一层开括号（Python 替换修前缀后遗留），须逐一补 `(` 后用括号平衡脚本复核（终值 0、无负值）。
+  - `hfG₁₅` 的 fund 方向：`rw [(hpost₁₅ t).2.2.1]` 把目标左端 `(G₁₅.trees t).fund` 换成 `fund`，故 `exact` 须取 `(bfsTripleInitial_trees_fund hfund t).symm`（`fund = init.fund` 方向），原方向报类型失配。
+  - 第 6 轮的 `htabG₁₅`／`htreeG₁₅`／`hfG₁₅` 保持辅助须在步 1 之前先立（第 2、3 步的 `[0,3]`、`[1,1]` 不在第 5 轮结论内，须经保持链回初态）；`hpost₁₅` 的第 2、3 步用 `(hpost₁₅ t).2.2.1`／`.2.2.2` 取 fund／region.tree。
+- **下一步**：第 7 轮——指定位已预测：树 0 `[1,2]`、树 1 `[1,1]`、树 2 `[1,0]`；先由 `bfsFamFocusC 6` 定 C 值与步序（房间须紧），再证指定位引理＋步引理＋`bfsBalancedRound_seven`（结论形状照第 6 轮：∀ 块放末尾）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 06:xx 轮，**(C) E3 第 5 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮三批落盘（代码提交＋验证＋推送均已闭合）**：
