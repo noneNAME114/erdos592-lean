@@ -2187,3 +2187,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_zero_zero
 #print axioms Erdos592.ThreeIterState.stepLeaf_play_entries_of_eq
 #print axioms Erdos592.ThreeIterState.stepLeaf_play_entries_of_ne
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_zero_of_eleven_creates_t0
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_zero_of_eleven_creates_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_zero_of_eleven_creates_t2
