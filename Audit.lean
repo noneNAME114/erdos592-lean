@@ -2131,6 +2131,15 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.e3Tree_atPath_one_four
 #print axioms Erdos592.bfsTripleInitial_trees_tab_one_four
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_one_four
+#print axioms Erdos592.e3Groups_one_five_mem
+#print axioms Erdos592.e3TripleTab_one_five
+#print axioms Erdos592.SigmaGenTable.genData_e3TripleTab_one_five
+#print axioms Erdos592.e3TripleNodeOneFive_children_length_zero
+#print axioms Erdos592.e3TripleNodeOneFive_children_length_one
+#print axioms Erdos592.e3TripleNodeOneFive_label
+#print axioms Erdos592.e3Tree_atPath_one_five
+#print axioms Erdos592.bfsTripleInitial_trees_tab_one_five
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_five
 #print axioms Erdos592.BuildState.isBfsDesignated_one_two_of_six_creates
 #print axioms Erdos592.BuildState.isBfsDesignated_one_one_of_six_creates
 #print axioms Erdos592.BuildState.isBfsDesignated_one_zero_of_six_creates
