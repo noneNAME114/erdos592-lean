@@ -40924,4 +40924,71 @@ theorem bfsLeafRound_seventeen
 
 end E3SeventeenthRound
 
+section E3EighteenthRound
+
+/-- The leaf step at `[0, 0, 6]` on tree `0` after round 17: the seventh leaf step of the E3 family (round 18, `r = 17`), value `3 * 17 + 0 + 1 = 52`, parent `[0, 0]` created with positive quota and BFS-designated next slot `6`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_six_t0
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 6)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 6])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 6] =
+      some (WTree.node 0 (some (3 * 17 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 17 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 17 + t.val + 1)
+        (WTree.node 0 (some (3 * 17 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 17 + t.val + 1,
+    WTree.node 0 (some (3 * 17 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 17 + t.val + 1,
+      WTree.node 0 (some (3 * 17 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 0, 6]` on tree `1` after round 17: the seventh leaf step of the E3 family (round 18, `r = 17`), value `3 * 17 + 1 + 1 = 53`, parent `[0, 0]` created with positive quota and BFS-designated next slot `6`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_six_t1
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 6)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 6])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 6] =
+      some (WTree.node 0 (some (3 * 17 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 17 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 17 + t.val + 1)
+        (WTree.node 0 (some (3 * 17 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 17 + t.val + 1,
+    WTree.node 0 (some (3 * 17 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 17 + t.val + 1,
+      WTree.node 0 (some (3 * 17 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 0, 6]` on tree `2` after round 17: the seventh leaf step of the E3 family (round 18, `r = 17`), value `3 * 17 + 2 + 1 = 54`, parent `[0, 0]` created with positive quota and BFS-designated next slot `6`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_six_t2
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 6)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 6])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 6] =
+      some (WTree.node 0 (some (3 * 17 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 17 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 17 + t.val + 1)
+        (WTree.node 0 (some (3 * 17 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 17 + t.val + 1,
+    WTree.node 0 (some (3 * 17 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 17 + t.val + 1,
+      WTree.node 0 (some (3 * 17 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+end E3EighteenthRound
+
 end Erdos592
