@@ -12239,6 +12239,54 @@ theorem bfsTripleInitial_trees_atPath_zero_zero_six
 
 end E3LeafZeroZeroSixApi
 
+section E3LeafZeroZeroSevenApi
+
+/-- The leaf at `[0, 0, 7]` of any E3 tree carries the eighth leaf value
+`3 * 18 + k + 1` (round 19, `r = 18`: the focus phase is 11 steps, seven leaf
+rounds have passed, so the eighth leaf value is `55 + k`). -/
+theorem e3Tree_atPath_zero_zero_seven (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [0, 0, 7] =
+      some (WTree.node 0 (some (3 * 18 + k + 1)) []) := by
+  have hm : 0 < (e3Groups k).length := by
+    rw [e3Groups_length k hk]
+    decide
+  have hj : 0 < ((e3Groups k)[0]'hm).length := by
+    have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · show (0 : ℕ) < 2
+      decide
+    · show (0 : ℕ) < 3
+      decide
+    · show (0 : ℕ) < 4
+      decide
+  have hi : 7 < (((e3Groups k)[0]'hm)[0]'hj).length := by
+    have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · show (7 : ℕ) < 10
+      decide
+    · show (7 : ℕ) < 8
+      decide
+    · show (7 : ℕ) < 9
+      decide
+  have hat := e3Tree_atPath_triple k (m := 0) (j := 0) (i := 7) hm hj hi
+  rw [hat]
+  congr 1
+  have hv := e3Tree_leaf_value k (m := 0) (j := 0) (i := 7) hm hj hi
+  rw [hv, e3F_eq k hk]
+  simp [leafOffset]
+
+/-- Every tree of the E3 initial state sits on its `[0, 0, 7]` leaf,
+with value `3 * 18 + t + 1`. -/
+theorem bfsTripleInitial_trees_atPath_zero_zero_seven
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 0, 7] =
+      some (WTree.node 0 (some (3 * 18 + t.val + 1)) []) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_zero_zero_seven _ (by decide)
+
+end E3LeafZeroZeroSevenApi
+
 section E3LeafZeroZeroOneApi
 
 /-- The leaf at `[0, 0, 1]` of any E3 tree carries the second leaf value

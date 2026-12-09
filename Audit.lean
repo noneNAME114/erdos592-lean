@@ -2248,3 +2248,5 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_zero_six_t1
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_zero_six_t2
 #print axioms Erdos592.bfsLeafRound_eighteen
+#print axioms Erdos592.e3Tree_atPath_zero_zero_seven
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_zero_seven
