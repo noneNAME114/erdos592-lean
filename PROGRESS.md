@@ -1,5 +1,23 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 11:xx–12:xx 轮，**(C) E3 第 10 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `d18c213`「(C) E3 round-10 [1,5] API」（审计 **1836，0 sorryAx**）：新节 `E3OneFiveApi`（9 条：`[1,5]` datum／节点、子数 29／34（仅树 0／1）、label 1、tab／atPath，全部引理带 `ht : t.val < 2`——`[1,5]` 只在树 0、1 存在，树 2 组 1 仅 5 个叶表）。
+  2. `5069082`「(C) E3 round-10 designation」（审计 **1839，0 sorryAx**）：`E3BfsOrder` 内三条九 create BFS 指定位引理——`isBfsDesignated_one_five_of_nine_creates`（树 0 → `[1,5]`）、`isBfsDesignated_one_four_of_nine_creates`（树 1 → `[1,4]`）、`isBfsDesignated_one_three_of_nine_creates`（树 2 → `[1,3]`）。
+  3. `65209f9`「(C) E3 round-10 step lemmas」（审计 **1842，0 sorryAx**）：新节 `E3TenthRound`——三条步引理：`bfsStepFocusTableAt_of_e3Tree_one_five`（`[1,5]`，带 `ht : t.val < 2`）、`bfsStepFocusTableAt_of_e3Tree_one_four_nine`（`[1,4]` 九 create 版）、`bfsStepFocusTableAt_of_e3Tree_one_three_nine`（`[1,3]` 九 create 版）。
+  4. `0f4c353`「(C) E3 round-10 balanced round ten」（审计 **1843，0 sorryAx**）：`bfsBalancedRound_ten`——三步按步序 **树 0,1,2**，C＝29,30,31，bound 27→28→29→30（房间皆紧：`28 < 29`、`29 < 30`、`30 < 31`）；tree 0 entries `[(1,10),(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(2,1),(1,29)]`（`ledgerStep` 在 `[1,5]` 步：`labelAt [1] = 2`、`quota [1] = 2`，抹 `(2,2)`、记 `(2,1)`、新记 `(1,29)`——`(1,28)` 是上一轮叶子项，保留在原位，见技术备注），未完成（`(2,1)` 见证）；第 10 轮末态逐树事实（10 creates；三树第十 create 皆父位 `[1]`：树 0 `[1,5]` 29 子、树 1 `[1,4]` 30 子、树 2 `[1,3]` 31 子；nextSlot／quota：树 0 `[1]=6/1`、树 1 `[1]=5/1`、树 2 `[1]=4/1`，三树 `[]=2/0`、`[0]` 树 0：2/0、树 1：3/0、树 2：4/0）＋`[1,4]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾）＋顶层树 0、1 的 `[1,5]` tab／atPath 四事实（∀ 块不能含 `[1,5]`，因树 2 无此节点）。`bfsBalancedRound_ten` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1836 行、B 1839 行、C 1842 行、D 1843 行：1795 条 depends＋48 条零公理）。四批皆已推送，远端 HEAD 已核实为 `0f4c353`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_11xx_stage{A,B,C,D}_vm.txt`、`e592_audit_11xx_stage{A,B,C,D}_vm.txt`、`verify_20261209_11xx_stage{A,B,C,D}_pc.log`；Stage B 首版与 Stage D 首版 VM 构建红，见技术备注，重建日志为 `e592_build_11xx_stageB_vm2.txt`、`e592_build_11xx_stageD_vm2.txt`）。生成器见 goal hidden_files（`gen_e3_round10_stage{A,B,C,D}_20261209.py`）。
+- **执行风险检查（本轮三次，按 Lewis 00:22 改令自行决策放行）**：① Stage A 前 `grep` 备用机 WMI 启动配方被标记；② Stage A 的 WMI 启动返回（wmic 输出＋机上日志尾）被标记；③ Stage B 的 `git commit`＋`git bundle verify` 返回被标记。三次被标记内容仅为本轮自己命令的回显／自写文件，无外部指令、无投递文件；待验代码皆为本轮自写、自验（VM 全绿、红线已审）的提交。按 00:22 改令与 01:xx–10:xx 轮先例，继续执行既定验证与推送，不逐次请示。另：Stage A 的 PowerShell `Start-Process` 脱离启动失效（子进程随 ssh 会话被清理，机上日志未生成），改走 WMI 启动（与 05:xx–09:xx 轮同法）。
+- **技术备注（本轮新坑，供后人参考）**：
+  - **entries 预期值须逐项手算 ledgerStep，勿漏保留项**：Stage D 首版把第 10 轮 entries 写成 8 项 `[(1,10),(1,11),(1,15),(1,19),(1,20),(1,24),(2,1),(1,29)]`，漏了 `(1,28)`——`ledgerStep` 只抹 `(α, r+1) = (2,2)`，上一轮的叶子项 `(1,28)` 保留在原位，`(2,1)` 与 `(1,29)` 追加在末尾，故正确值为 9 项 `[(1,10),(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(2,1),(1,29)]`（净 +1 项，焦点步恒如此）。VM 构建唯一报错 `⊢ False`（`simp [ledgerStep]` 后目标成假）。第 9 轮的备注只强调了「追加非原位」，未点明「保留项不被抹掉」——两者缺一不可。
+  - **Stage B 的 `h8_parent` 孩子数错配**：九 create 指定位引理的 `hq1` 块中新追加的第 9 个 create 用了 `(qq := C₇)`，应为 `C₈`（第 9 个创建节点的子数）。三树同错，VM 构建三处 `rewrite failed`（目标含 `C₈` 而模式含 `C₇`）。根因：生成器的 `h8_parent` 把 `qq` 硬编码为 `C₇`；修为 `C₈`（`h8_other` 同型死代码一并修正），重生成后仅第 126 行变化。
+  - **`/tmp` 会被清空**：本轮 03:54 UTC 左右 `/tmp` 被清（`/tmp/e592.bundle`、生成器中间产物全失；疑似 VM 重启，亦可解释 Stage C 首版构建的 SIGTERM 中断）。此后 bundle 改放 goal hidden_files（`e592_stage{C,D}.bundle`），生成器输出改放 goal hidden_files（`round10_theorem.txt`）；`/tmp` 只作一次性中转，重要产物不留 `/tmp`。
+  - **Stage C 首版 VM 构建被 SIGTERM 中断**：日志停在 linter 警告、无 BUILD_EXIT，机上无残留进程；重跑（增量）即绿。疑似与 `/tmp` 清空同源的 VM 重启。
+  - **Stage D 的 scp 首次断开**（`Broken pipe`，退出 255）：重试一次即通。scp 绝不管道接 `tail`（会掩盖退出码），须直接查 `$?`。
+  - **`[1,5]` 只在树 0、1 存在**：Stage A 的 `[1,5]` API 全部引理带 `(ht : t.val < 2)`；Stage C 的 `one_five` 步引理同样带 `ht` 并在应用点传 `(by decide)`；Stage D 的结论 ∀ 块留在 `[1,4]`，`[1,5]` 事实只放顶层（树 0、1 各 tab／atPath 两条）。第 11 轮 `[1,6]` 只在树 0 存在，同型处理。
+- **下一步**：第 11 轮（最后一轮焦点轮）——`bfsFamFocusC 10 = (33, 34, 32)` 已由 `#eval` 核实：树 0 `[1,6]` C＝33、树 1 `[1,5]` C＝34、树 2 `[1,4]` C＝32，步序按 C 排序为 **树 2,0,1**（32,33,34）；照四阶段模式推进（API→指定位→步引理→`bfsBalancedRound_eleven`）。`[1,6]` 只在树 0 存在（组 1 树 0 有 7 个叶表），故 Stage A 须再用受限 `ht` 模式（`t.val < 1`）。焦点轮共 11 轮，第 11 轮后转叶轮。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
 ## 当前状态（2026-12-09 10:xx 轮，**(C) E3 第 9 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
