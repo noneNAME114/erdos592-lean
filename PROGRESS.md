@@ -1,3 +1,20 @@
+## 当前状态（2026-12-10 00:xx–02:xx 轮，**(C) E3 第 19 轮 Stage A 已证、VM 全绿、已提交、未推送；Stage B 三次 VM 验证失败——VM 内存上限新阻塞；Stage C/D 已生成、未插入**）
+
+- **Stage A 已落盘（VM 侧，代码提交＋VM 验证均闭合）**：`97dd558`「(C) E3 leaf round-19 [0,0,7] API」（审计 **1925，0 sorryAx**）：新节 `E3LeafZeroZeroSevenApi`——`e3Tree_atPath_zero_zero_seven`（值 `3*18+k+1`）、`bfsTripleInitial_trees_atPath_zero_zero_seven`。VM 全量 `lake build` 全绿（1122 jobs，约 7 分钟）＋`lake env lean Audit.lean` 全绿，两新定理皆仅依赖 `[propext, Classical.choice, Quot.sound]`。日志见 goal hidden_files/logs_20261210（`e592_build_00xx_stageA19_vm.txt`、`e592_audit_00xx_stageA19_vm.txt`）。
+- **Stage B 已生成、已插入、工作树未提交、VM 验证三次失败**：生成器 `make_gen/gen_e3_round19_stageB_20261209.py`（`nest()` 先对十七 create 引理校验通过），三条十八 create 指定位引理 `isBfsDesignated_zero_zero_seven_of_eighteen_creates_t0/t1/t2`（各 497 行，19 元 created 集，`quota [0,0] = C₂ - 7`，`nextSlot [0,0] = 7`），已插入 `E3BfsOrder`（工作树 `M Erdos592/Assembly.lean M Audit.lean`，**未提交**——未验证代码不进提交）。
+  1. 尝试 1：`BUILD_EXIT=1`，`error: Lean exited with code 137`（SIGKILL），死于 36644 行警告之后（102 条 Assembly 警告）。日志 `e592_build_00xx_stageB19_vm.txt`。
+  2. 尝试 2（重跑）：31 分钟无输出、CPU 仅 ~9%、日志停在 401 行（依赖 replay 警告），疑似重压下 elaboration 停滞，由本轮亲手 kill（`BUILD_EXIT=143`，本轮自有进程）。日志 `e592_build_00xx_stageB19b_vm.txt`。
+  3. 尝试 3（对照构建通过后重跑）：`BUILD_EXIT=1`，Lean 137，**死在与尝试 1 完全相同的点**（36644 行警告，102 条 Assembly 警告）。日志 `e592_build_00xx_stageB19c_vm.txt`。
+  - **对照构建（Stage A 状态，stash 后重建）全绿**：`e592_build_00xx_stageA19b_vm.txt`，`Build completed successfully (1122 jobs)`——VM 仍能编译本文件，只是变慢（约 20 分钟，首轮约 7 分钟）。机器本身未坏。
+  - **诊断（新阻塞：VM 内存上限）**：lean 单进程 RSS 约 5.2–5.8 GB（系统 8 GB，cell 共享上限约 6.4 GB），Stage A 文件峰值恰在阈值下、Stage B 的 +1500 行把它推过阈值；死亡点精确在 `bfsStepFocusTableAt_of_e3Tree_one_six`（E3EleventhRound，36633–37995 行）的 elaboration 期间，两次 137 死在同一行警告之后——**确定性阈值效应，非偶发抖动、非新引理本身有错**（新引理在尝试 1 中已被 elaboration 越过，死在其后的既有定理处）。每轮再加约 1500 行，VM 全量验证只会更难。**下一班不要再在 VM 上硬试 Stage B 全量构建**——出路二选一：(a) 备用机验证（12 GB 内存，工作流本定机器），须 Lewis 对 bundle 的执行风险检查亲口放行；(b) 拆分 Assembly.lean（按轮次段拆文件、各文件独立编译），须先做拆分设计，不可仓促动手。
+- **Stage C/D 已生成、未插入**：`gen_e3_round19_stageC_20261209.py` → `stageC_zero_zero_seven.txt`（65 行，`E3NineteenthRound`，三条步引理，值 55/56/57，`nextSlot [0,0] = 7`）；`gen_e3_round19_stageD_20261209.py` → `stageD_nineteenth_round.txt`（690 行，`bfsLeafRound_nineteen`：bound 54→55→56→57，tree 0 entries 17 项、见证 `(1,2)`，`quota [0,0]` 余 2/0/1，`nextSlot [0,0] = 8`）。两者皆已做文本自检（括号平衡、entries×4、hround₁₈、hns00=7、maxHeartbeats 保留），插入脚本 `insert_e3_round19_stage{C,D}_20261209.py` 已备。待 Stage B 验证通过后再插入。
+- **Bundle／推送阻塞未变（执行风险检查，须 Lewis 亲口放行）**：本轮开局重打 bundle `/tmp/e592_r16r17r18.bundle`（1,289,854 字节，sha256 `09198d8f…`，含第 16–18 轮＋Stage A 前 17 提交，`git bundle verify` 称完整），调用返回触发系统执行风险检查：**明示不得处理该 bundle 内容（不得 scp／fetch／merge／构建），须 Lewis 亲口确认才可继续**。本轮因此**未做任何 bundle 处理、未推送**——第 16＋17＋18 轮＋第 19 轮 Stage A 共 **18 个提交**只留在 VM 本地，远端 HEAD 仍为 `0ceeda8`。注意：`permissions.list_pending` 为空（无排队审批）；2026-12-09 23:06 记忆勘误称"不要等 Lewis 确认、阻塞在传输路径"——但本轮系统检查仍明示须 Lewis 亲口确认才可处理该 bundle 内容，**以本轮检查为准，不绕过**。下一班：Lewis 确认后，先从 main 重打 bundle（含第 19 轮 Stage A）→ 核对机上 bundle 哈希 → 备用机验证 → 一并推送；Stage B 须先在备用机上验证通过再谈推送。
+- **技术备注（本轮新坑，供后人参考）**：
+  1. **137 两次死在同一行＝阈值信号**：构建红先看日志末尾的 Lean 退出码——`137` 是外部 kill（内存），不是代码错；同一行两次 137 说明文件已越过本机内存上限，重跑无用，须换验证机器或拆文件。不要把 137 当代码红去改引理。
+  2. **停滞构建的判别**：lean 进程 RSS 停在 ~5.8 GB、CPU 从 140% 跌到 ~9%、日志 23 分钟无新增＝已停滞（非慢速推进）；对照是健康构建 CPU 持续 ~140%、RSS 稳步爬升。停滞的构建亲手 kill（本轮自有进程）后再诊断，不要放任空转。
+  3. **对照构建法**：怀疑新代码时，stash 新代码重建旧状态——旧状态绿而新状态红，才把问题定位到新代码；本轮对照绿，证明问题是"文件变大越过内存阈值"而非新引理有错。
+  4. **构建耗时已翻倍**：同文件首轮约 7 分钟、本轮对照约 20 分钟——VM 负载／内存压力下构建显著变慢，排班须按 20–30 分钟／构建留预算；`lake build` 日志的警告行数（Stage A 1044 行）与 Assembly 警告出现位置可作进度标尺（警告只在文件后段出现，前段无输出属正常）。
+
 ## 当前状态（2026-12-09 23:xx–00:xx 轮，**(C) E3 第 18 轮四阶段已证、VM 全绿、本地已提交、未推送——第七轮叶轮；备用机验证＋推送仍被执行风险检查拦停，待 Lewis 确认**）
 
 - **本轮四批落盘（VM 侧，代码提交＋VM 验证均闭合）**：
