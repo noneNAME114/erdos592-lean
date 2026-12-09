@@ -1,5 +1,22 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 09:xx–10:xx 轮，**(C) E3 第 8 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `fb8f6d4`「(C) E3 round-8 [1,3] API」（审计 **1803，0 sorryAx**）：新节 `E3OneThreeApi`（`[1,3]` datum／节点、子数 24／26／31（树 0／1／2）、label 1、tab／atPath）。
+  2. `01769e5`「(C) E3 round-8 designation」（审计 **1806，0 sorryAx**）：`E3BfsOrder` 内三条七 create BFS 指定位引理——`isBfsDesignated_one_three_of_seven_creates`（树 0 → `[1,3]`）、`isBfsDesignated_one_two_of_seven_creates`（树 1 → `[1,2]`）、`isBfsDesignated_one_one_of_seven_creates`（树 2 → `[1,1]`）。
+  3. `6682b35`「(C) E3 round-8 step lemmas」（审计 **1809，0 sorryAx**）：新节 `E3EighthRound`——三条步引理：`bfsStepFocusTableAt_of_e3Tree_one_three`（`[1,3]`，七 create 版，无 `_seven` 后缀）、`bfsStepFocusTableAt_of_e3Tree_one_two_seven`（`[1,2]`）、`bfsStepFocusTableAt_of_e3Tree_one_one_seven`（`[1,1]`）。
+  4. `40e180d`「(C) E3 round 8」（审计 **1810，0 sorryAx**）：`bfsBalancedRound_eight`——三步按步序 **树 2,0,1**，C＝23,24,25，bound 21→22→23→24（房间皆紧：`22 < 23`、`23 < 24`、`24 < 25`）；tree 0 entries `[(1,10),(1,11),(1,15),(1,19),(1,20),(2,3),(1,24)]`（`ledgerStep` 在 `[1,3]` 步：`labelAt [1] = 2`、`quota [1] = 4`，抹 `(2,4)`、记 `(2,3)`、新记 `(1,24)`），未完成（`(2,3)` 见证）；第 8 轮末态逐树事实（8 creates；三树第八 create 皆父位 `[1]`：树 0 `[1,3]` 24 子、树 1 `[1,2]` 25 子、树 2 `[1,1]` 23 子；nextSlot／quota：树 0 `[1]=4/3`、树 1 `[1]=3/3`、树 2 `[1]=2/3`，三树 `[]=2/0`、`[0]` 树 0：2/0、树 1：3/0、树 2：4/0）＋`[1,3]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾）。`bfsBalancedRound_eight` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1803 行、B 1806 行、C 1809 行、D 1810 行：1762 条 depends＋48 条零公理）。四批皆已推送，远端 HEAD 已核实为 `40e180d`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_09xx_stage{A,B,C,D}_vm.txt`、`e592_audit_09xx_stage{A,B,C,D}_vm.txt`、`verify_20261209_09xx_stage{A,B,C,D}_pc.log`）。生成器见 goal hidden_files（`gen_e3_round8_stage{A,B,C,D}_20261209.py`）。
+- **执行风险检查（本轮两次，按 Lewis 00:22 改令自行决策放行）**：① 服务重启打断首轮 Stage D 的 VM 构建（编到 Realize.lean 时被杀，无 error、无 olean）；重跑即绿，属机器中断非代码问题。② scp／推送报 `Host key verification failed`（退出 255）——known_hosts 条目缺失（疑似随服务重启丢失），加 `-o StrictHostKeyChecking=accept-new` 重试即通，ED25519 主机密钥重新登记；GitHub 推送同报 `[ssh.github.com]:443` 新登记，同一根因。两次被标记内容仅为本轮自己命令的回显／机器输出，无外部指令、无投递文件；待验代码皆为本轮自写、自验（VM 全绿、红线已审）的提交。按 00:22 改令与 01:xx–08:xx 轮先例，继续执行既定验证与推送，不逐次请示。
+- **技术备注（本轮新坑，供后人参考）**：
+  - **SETUP 的 obtain 下划线个数须按上一轮陈述的见证数来，不可照抄模板**：Stage D 首版 VM 构建唯一报错——`rcases` 在 `hpost₂₁`（∀ 语句）上报 `is not an inductive datatype`。根因：round-6 的结论在 `¬Complete` 后另有两条 `[0,3]` tab／atPath 见证合取元，故 round-7 的 SETUP 要 3 个 `_` 跳过；round-7 的结论没有这两条，round-8 的 obtain 只需 1 个 `_`。多出的两个 `_` 使后续绑定整体错位两格，末尾 `hpost₂₁` 被迫拆 ∀。已在生成器里把新串改为 `_, hb₂₁₀`（旧串匹配仍保留 3 个 `_`），重生成、重插、重建即绿。**第 9 轮先数上一轮陈述在 entries 与 build 事实之间的合取元个数再定 `_` 数**。
+  - 生成器 Python 串转义：`muse.write` 存入文件的是字面内容——引理名里的 `'` 在单引号串中须写 `\'`（单反斜杠），换行转义写 `\n`（单反斜杠）；写成 `\\'`／`\\n` 会存成双反斜杠，导致语法错或字面 `\n`。核查办法：看生成物的实际输出（`/tmp/part1.txt` 的 `\n` 是否真换行），不要只凭工具回显数反斜杠（回显会把反斜杠翻倍显示）。
+  - `/tmp` 跨服务重启不持久：本轮 `/tmp/r7.txt` 在重启后丢失，改从 `Assembly.lean` 正文重读 round-6／round-7 陈述才定位 obtain 错位。中间产物放 goal hidden_files 或可重生成，勿当唯一副本。
+  - Stage B 旧教训重申：七 create 版的 `hq1` 在 `rw` 后未必 `rfl` 闭合（`C₁ - 1 - 1` 形），树 1 须补 `omega`（本轮生成器已按树置 `hq1_omega` 标志）。
+- **下一步**：第 9 轮——指定位已推导：树 0 `[1,4]`、树 1 `[1,3]`、树 2 `[1,2]`；C＝(28,26,27)，步序树 1,2,0，bound 24→25→26→27。先由 `bfsFamFocusC 8` 复核 C 值与步序（房间须紧），再证指定位引理＋步引理＋`bfsBalancedRound_nine`（结论形状照第 8 轮：∀ 块放末尾；obtain 的 `_` 数先数第 8 轮陈述）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 08:xx–09:xx 轮，**(C) E3 第 7 轮已证、双机全绿、已推送；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
