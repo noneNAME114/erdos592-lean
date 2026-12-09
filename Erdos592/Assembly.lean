@@ -12287,6 +12287,91 @@ theorem bfsTripleInitial_trees_atPath_zero_zero_seven
 
 end E3LeafZeroZeroSevenApi
 
+section E3LeafZeroZeroEightApi
+
+/-- The leaf at `[0, 0, 8]` of an E3 tree carries the ninth leaf value
+`3 * 19 + k + 1` (round 20, `r = 19`: the focus phase is 11 steps, eight
+leaf rounds have passed, so the ninth leaf value is `58 + k`). It exists
+only on trees `0` and `2`: tree `1`'s `[0, 0]` leaf list has exactly 8
+entries, so `[0, 0, 8]` is not a position of tree `1` (its twentieth step
+is at `[0, 1, 0]` instead). -/
+theorem e3Tree_atPath_zero_zero_eight (k : ℕ) (hk : k = 0 ∨ k = 2) :
+    (e3Tree k).atPath [0, 0, 8] =
+      some (WTree.node 0 (some (3 * 19 + k + 1)) []) := by
+  have hk3 : k < 3 := by
+    rcases hk with rfl | rfl <;> decide
+  have hm : 0 < (e3Groups k).length := by
+    rw [e3Groups_length k hk3]
+    decide
+  have hj : 0 < ((e3Groups k)[0]'hm).length := by
+    rcases hk with rfl | rfl
+    · show (0 : ℕ) < 2
+      decide
+    · show (0 : ℕ) < 4
+      decide
+  have hi : 8 < (((e3Groups k)[0]'hm)[0]'hj).length := by
+    rcases hk with rfl | rfl
+    · show (8 : ℕ) < 10
+      decide
+    · show (8 : ℕ) < 9
+      decide
+  have hat := e3Tree_atPath_triple k (m := 0) (j := 0) (i := 8) hm hj hi
+  rw [hat]
+  congr 1
+  have hv := e3Tree_leaf_value k (m := 0) (j := 0) (i := 8) hm hj hi
+  rw [hv, e3F_eq k hk3]
+  simp [leafOffset]
+
+/-- Trees `0` and `2` of the E3 initial state sit on their `[0, 0, 8]` leaf,
+with value `3 * 19 + t + 1`. -/
+theorem bfsTripleInitial_trees_atPath_zero_zero_eight
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) (ht : t = 0 ∨ t = 2) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 0, 8] =
+      some (WTree.node 0 (some (3 * 19 + t.val + 1)) []) := by
+  rcases ht with rfl | rfl
+  · exact e3Tree_atPath_zero_zero_eight 0 (Or.inl rfl)
+  · exact e3Tree_atPath_zero_zero_eight 2 (Or.inr rfl)
+
+end E3LeafZeroZeroEightApi
+
+section E3LeafZeroOneZeroApi
+
+/-- The leaf at `[0, 1, 0]` of tree `1` carries value `59` (round 20,
+`r = 19`: tree `1`'s `[0, 0]` quota is spent, so its twentieth step moves
+to the first leaf of `[0, 1]`; `leafOffset` is 8 -- the eight leaves of
+`[0, 0]` -- hence `3 * (11 + 8 + 0) + 1 + 1 = 59`). -/
+theorem e3Tree_atPath_zero_one_zero :
+    (e3Tree 1).atPath [0, 1, 0] =
+      some (WTree.node 0 (some 59) []) := by
+  have hm : 0 < (e3Groups 1).length := by
+    rw [e3Groups_length 1 (by decide)]
+    decide
+  have hj : 1 < ((e3Groups 1)[0]'hm).length := by
+    show (1 : ℕ) < 3
+    decide
+  have hi : 0 < (((e3Groups 1)[0]'hm)[1]'hj).length := by
+    show (0 : ℕ) < 12
+    decide
+  have hat := e3Tree_atPath_triple 1 (m := 0) (j := 1) (i := 0) hm hj hi
+  rw [hat]
+  -- `congr 1` closes the goal outright: the value is concrete (`59`),
+  -- so the remaining `59 = <getElem term>` is kernel-computable
+  -- (unlike the `[0, 0, i]` APIs, where the variable `k` forces a
+  -- `simp [leafOffset]` step).
+  congr 1
+
+/-- Tree `1` of the E3 initial state sits on its `[0, 1, 0]` leaf,
+with value `59`. -/
+theorem bfsTripleInitial_trees_atPath_zero_one_zero
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ((bfsTripleInitial fund hfund).trees 1).region.tree.atPath [0, 1, 0] =
+      some (WTree.node 0 (some 59) []) :=
+  e3Tree_atPath_zero_one_zero
+
+end E3LeafZeroOneZeroApi
+
 section E3LeafZeroZeroOneApi
 
 /-- The leaf at `[0, 0, 1]` of any E3 tree carries the second leaf value
