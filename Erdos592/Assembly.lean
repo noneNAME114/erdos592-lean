@@ -18066,6 +18066,933 @@ theorem BuildState.isBfsDesignated_zero_zero_zero_of_eleven_creates_t2 {B : Buil
       rw [hrq, hns14]
       exact Or.inr ⟨rfl, by decide⟩
 
+/-- After twelve creates (round 1 `[0]`, round 2 `[1]`, then the nine level-two creates ending at `[1, 6]`, then the leaf create `[0, 0] -> [0, 0, 0]`), with `C₀ = 2` and `C₁ = 7` -- so tree `0`'s quotas at `[0]` and `[1]` are spent, and `quota [0, 0] = C₂ - 1 > 0` -- `[0, 0, 1]` is the BFS-designated position: `[0, 0, 0]` is already created (quota 0, so not pending), and `[0, 0, 1]` is lex-first among the remaining next slots. This is the round-13 designation for tree `0`. -/
+theorem BuildState.isBfsDesignated_zero_zero_one_of_twelve_creates_t0 {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ C₅ C₆ C₇ C₈ C₉ C₁₀ : ℕ) (hC₀ : C₀ = 2) (hC₁ : C₁ = 7)
+    (hC₂ : 1 < C₂)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).IsBfsDesignated [0, 0, 1] := by
+  have hcr : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).created =
+      {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 0, 0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (x := []) (qq := C₄) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄)
+      (p := [1]) (q := [1, 1]) (x := []) (qq := C₅) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅)
+      (p := [1]) (q := [1, 2]) (x := []) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆)
+      (p := [1]) (q := [1, 3]) (x := []) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇)
+      (p := [1]) (q := [1, 4]) (x := []) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈)
+      (p := [1]) (q := [1, 5]) (x := []) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉)
+      (p := [1]) (q := [1, 6]) (x := []) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := []) (qq := 0) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq0 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0] = C₀ - 2 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (x := [0]) (qq := C₄) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄)
+      (p := [1]) (q := [1, 1]) (x := [0]) (qq := C₅) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅)
+      (p := [1]) (q := [1, 2]) (x := [0]) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆)
+      (p := [1]) (q := [1, 3]) (x := [0]) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇)
+      (p := [1]) (q := [1, 4]) (x := [0]) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈)
+      (p := [1]) (q := [1, 5]) (x := [0]) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉)
+      (p := [1]) (q := [1, 6]) (x := [0]) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [0]) (qq := 0) (by decide) (by decide)
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq1 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).quota [1] = C₁ - 7 := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (qq := C₄) (by simp)
+    have h5 := BuildState.create_quota_parent
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄)
+      (p := [1]) (q := [1, 1]) (qq := C₅) (by simp)
+    have h6 := BuildState.create_quota_parent
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅)
+      (p := [1]) (q := [1, 2]) (qq := C₆) (by simp)
+    have h7 := BuildState.create_quota_parent
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆)
+      (p := [1]) (q := [1, 3]) (qq := C₇) (by simp)
+    have h8 := BuildState.create_quota_parent
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇)
+      (p := [1]) (q := [1, 4]) (qq := C₈) (by simp)
+    have h9 := BuildState.create_quota_parent
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈)
+      (p := [1]) (q := [1, 5]) (qq := C₉) (by simp)
+    have h10 := BuildState.create_quota_parent
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉)
+      (p := [1]) (q := [1, 6]) (qq := C₁₀) (by simp)
+    have h11 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [1]) (qq := 0) (by decide) (by decide)
+    rw [h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0] = C₂ - 1 := by
+    have h1 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).quota [0, 0] = C₂ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [0, 0]) (qq := C₃) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [1]) (q := [1, 0]) (x := [0, 0]) (qq := C₄) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄)
+      (p := [1]) (q := [1, 1]) (x := [0, 0]) (qq := C₅) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅)
+      (p := [1]) (q := [1, 2]) (x := [0, 0]) (qq := C₆) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆)
+      (p := [1]) (q := [1, 3]) (x := [0, 0]) (qq := C₇) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇)
+      (p := [1]) (q := [1, 4]) (x := [0, 0]) (qq := C₈) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈)
+      (p := [1]) (q := [1, 5]) (x := [0, 0]) (qq := C₉) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉)
+      (p := [1]) (q := [1, 6]) (x := [0, 0]) (qq := C₁₀) (by decide) (by decide)
+    have h10 := BuildState.create_quota_parent
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (qq := 0) (by simp)
+    rw [h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq000 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0, 0] = 0 :=
+    BuildState.create_quota_new
+  have hns00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 0] = 1 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 0]) = 1
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm0 : m = 0 := by omega
+      rcases hm0 with rfl
+      simp [hcr]
+  have hns01 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns10 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns11 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns12 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns13 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 3] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 3]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns14 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 4] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 4]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns15 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 5] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 5]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns16 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 6] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [1] [1, 0] C₄).create [1] [1, 1] C₅).create [1] [1, 2] C₆).create [1] [1, 3] C₇).create [1] [1, 4] C₈).create [1] [1, 5] C₉).create [1] [1, 6] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 6]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0, 0], by rw [hcr]; simp, by rw [hq00]; omega, by rw [hns00]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · rw [hq0, hC₀] at hqpos
+      omega
+    · rw [hq1, hC₁] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns00]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns10]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns11]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns12]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns13]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns14]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns15]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns16]
+      exact Or.inr ⟨rfl, by decide⟩
+    · rw [hq000] at hqpos
+      omega
+
+/-- After twelve creates (round 1 `[0]`, round 2 `[1]`, then the nine level-two creates ending at `[1, 5]`, then the leaf create `[0, 0] -> [0, 0, 0]`), with `C₀ = 3` and `C₁ = 6` -- so tree `1`'s quotas at `[0]` and `[1]` are spent, and `quota [0, 0] = C₂ - 1 > 0` -- `[0, 0, 1]` is the BFS-designated position: `[0, 0, 0]` is already created (quota 0, so not pending), and `[0, 0, 1]` is lex-first among the remaining next slots. This is the round-13 designation for tree `1`. -/
+theorem BuildState.isBfsDesignated_zero_zero_one_of_twelve_creates_t1 {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ C₅ C₆ C₇ C₈ C₉ C₁₀ : ℕ) (hC₀ : C₀ = 3) (hC₁ : C₁ = 6)
+    (hC₂ : 1 < C₂)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).IsBfsDesignated [0, 0, 1] := by
+  have hcr : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := []) (qq := C₄) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [1]) (q := [1, 0]) (x := []) (qq := C₅) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅)
+      (p := [1]) (q := [1, 1]) (x := []) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆)
+      (p := [1]) (q := [1, 2]) (x := []) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇)
+      (p := [1]) (q := [1, 3]) (x := []) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈)
+      (p := [1]) (q := [1, 4]) (x := []) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉)
+      (p := [1]) (q := [1, 5]) (x := []) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := []) (qq := 0) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq0 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0] = C₀ - 3 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (qq := C₄) (by simp)
+    have h6 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [1]) (q := [1, 0]) (x := [0]) (qq := C₅) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅)
+      (p := [1]) (q := [1, 1]) (x := [0]) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆)
+      (p := [1]) (q := [1, 2]) (x := [0]) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇)
+      (p := [1]) (q := [1, 3]) (x := [0]) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈)
+      (p := [1]) (q := [1, 4]) (x := [0]) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉)
+      (p := [1]) (q := [1, 5]) (x := [0]) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [0]) (qq := 0) (by decide) (by decide)
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq1 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).quota [1] = C₁ - 6 := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [1]) (qq := C₄) (by decide) (by decide)
+    have h5 := BuildState.create_quota_parent
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [1]) (q := [1, 0]) (qq := C₅) (by simp)
+    have h6 := BuildState.create_quota_parent
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅)
+      (p := [1]) (q := [1, 1]) (qq := C₆) (by simp)
+    have h7 := BuildState.create_quota_parent
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆)
+      (p := [1]) (q := [1, 2]) (qq := C₇) (by simp)
+    have h8 := BuildState.create_quota_parent
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇)
+      (p := [1]) (q := [1, 3]) (qq := C₈) (by simp)
+    have h9 := BuildState.create_quota_parent
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈)
+      (p := [1]) (q := [1, 4]) (qq := C₉) (by simp)
+    have h10 := BuildState.create_quota_parent
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉)
+      (p := [1]) (q := [1, 5]) (qq := C₁₀) (by simp)
+    have h11 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [1]) (qq := 0) (by decide) (by decide)
+    rw [h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0] = C₂ - 1 := by
+    have h1 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).quota [0, 0] = C₂ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [0, 0]) (qq := C₃) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [0, 0]) (qq := C₄) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [1]) (q := [1, 0]) (x := [0, 0]) (qq := C₅) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅)
+      (p := [1]) (q := [1, 1]) (x := [0, 0]) (qq := C₆) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆)
+      (p := [1]) (q := [1, 2]) (x := [0, 0]) (qq := C₇) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇)
+      (p := [1]) (q := [1, 3]) (x := [0, 0]) (qq := C₈) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈)
+      (p := [1]) (q := [1, 4]) (x := [0, 0]) (qq := C₉) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉)
+      (p := [1]) (q := [1, 5]) (x := [0, 0]) (qq := C₁₀) (by decide) (by decide)
+    have h10 := BuildState.create_quota_parent
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (qq := 0) (by simp)
+    rw [h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq000 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0, 0] = 0 :=
+    BuildState.create_quota_new
+  have hns00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 0] = 1 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 0]) = 1
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm0 : m = 0 := by omega
+      rcases hm0 with rfl
+      simp [hcr]
+  have hns01 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns02 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns10 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns11 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns12 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns13 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 3] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 3]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns14 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 4] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 4]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns15 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 5] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [1] [1, 0] C₅).create [1] [1, 1] C₆).create [1] [1, 2] C₇).create [1] [1, 3] C₈).create [1] [1, 4] C₉).create [1] [1, 5] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 5]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0, 0], by rw [hcr]; simp, by rw [hq00]; omega, by rw [hns00]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · rw [hq0, hC₀] at hqpos
+      omega
+    · rw [hq1, hC₁] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns00]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns02]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns10]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns11]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns12]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns13]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns14]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns15]
+      exact Or.inr ⟨rfl, by decide⟩
+    · rw [hq000] at hqpos
+      omega
+
+/-- After twelve creates (round 1 `[0]`, round 2 `[1]`, then the nine level-two creates ending at `[1, 4]`, then the leaf create `[0, 0] -> [0, 0, 0]`), with `C₀ = 4` and `C₁ = 5` -- so tree `2`'s quotas at `[0]` and `[1]` are spent, and `quota [0, 0] = C₂ - 1 > 0` -- `[0, 0, 1]` is the BFS-designated position: `[0, 0, 0]` is already created (quota 0, so not pending), and `[0, 0, 1]` is lex-first among the remaining next slots. This is the round-13 designation for tree `2`. -/
+theorem BuildState.isBfsDesignated_zero_zero_one_of_twelve_creates_t2 {B : BuildState}
+    (C₀ C₁ C₂ C₃ C₄ C₅ C₆ C₇ C₈ C₉ C₁₀ : ℕ) (hC₀ : C₀ = 4) (hC₁ : C₁ = 5)
+    (hC₂ : 1 < C₂)
+    (hcreated : B.created = {[]}) (hns : B.nextSlot [] = 0)
+    (hq : B.quota [] = 2) :
+    ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).IsBfsDesignated [0, 0, 1] := by
+  have hcr : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0]} := by
+    ext x
+    simp only [BuildState.create_mem_created, hcreated, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hqR : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).quota [] = 0 := by
+    have h1 := BuildState.create_quota_parent (B := B) (p := []) (q := [0])
+      (qq := C₀) (by simp)
+    have h2 := BuildState.create_quota_parent
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (qq := C₁) (by simp)
+    have h3 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := []) (qq := C₂) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := []) (qq := C₃) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := []) (qq := C₄) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [0]) (q := [0, 3]) (x := []) (qq := C₅) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅)
+      (p := [1]) (q := [1, 0]) (x := []) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆)
+      (p := [1]) (q := [1, 1]) (x := []) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇)
+      (p := [1]) (q := [1, 2]) (x := []) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈)
+      (p := [1]) (q := [1, 3]) (x := []) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉)
+      (p := [1]) (q := [1, 4]) (x := []) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := []) (qq := 0) (by decide) (by decide)
+    rw [hq] at h1
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq0 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0] = C₀ - 4 := by
+    have h1 : (B.create [] [0] C₀).quota [0] = C₀ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := B.create [] [0] C₀) (p := []) (q := [1]) (x := [0]) (qq := C₁)
+      (by decide) (by decide)
+    have h3 := BuildState.create_quota_parent
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (qq := C₂) (by simp)
+    have h4 := BuildState.create_quota_parent
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (qq := C₃) (by simp)
+    have h5 := BuildState.create_quota_parent
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (qq := C₄) (by simp)
+    have h6 := BuildState.create_quota_parent
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [0]) (q := [0, 3]) (qq := C₅) (by simp)
+    have h7 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅)
+      (p := [1]) (q := [1, 0]) (x := [0]) (qq := C₆) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆)
+      (p := [1]) (q := [1, 1]) (x := [0]) (qq := C₇) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇)
+      (p := [1]) (q := [1, 2]) (x := [0]) (qq := C₈) (by decide) (by decide)
+    have h10 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈)
+      (p := [1]) (q := [1, 3]) (x := [0]) (qq := C₉) (by decide) (by decide)
+    have h11 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉)
+      (p := [1]) (q := [1, 4]) (x := [0]) (qq := C₁₀) (by decide) (by decide)
+    have h12 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [0]) (qq := 0) (by decide) (by decide)
+    rw [h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq1 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).quota [1] = C₁ - 5 := by
+    have h1 : ((B.create [] [0] C₀).create [] [1] C₁).quota [1] = C₁ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := (B.create [] [0] C₀).create [] [1] C₁)
+      (p := [0]) (q := [0, 0]) (x := [1]) (qq := C₂) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [1]) (qq := C₃) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [1]) (qq := C₄) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [0]) (q := [0, 3]) (x := [1]) (qq := C₅) (by decide) (by decide)
+    have h6 := BuildState.create_quota_parent
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅)
+      (p := [1]) (q := [1, 0]) (qq := C₆) (by simp)
+    have h7 := BuildState.create_quota_parent
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆)
+      (p := [1]) (q := [1, 1]) (qq := C₇) (by simp)
+    have h8 := BuildState.create_quota_parent
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇)
+      (p := [1]) (q := [1, 2]) (qq := C₈) (by simp)
+    have h9 := BuildState.create_quota_parent
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈)
+      (p := [1]) (q := [1, 3]) (qq := C₉) (by simp)
+    have h10 := BuildState.create_quota_parent
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉)
+      (p := [1]) (q := [1, 4]) (qq := C₁₀) (by simp)
+    have h11 := BuildState.create_quota_other
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (x := [1]) (qq := 0) (by decide) (by decide)
+    rw [h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+    omega
+  have hq00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0] = C₂ - 1 := by
+    have h1 : (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).quota [0, 0] = C₂ :=
+      BuildState.create_quota_new
+    have h2 := BuildState.create_quota_other
+      (B := ((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂)
+      (p := [0]) (q := [0, 1]) (x := [0, 0]) (qq := C₃) (by decide) (by decide)
+    have h3 := BuildState.create_quota_other
+      (B := (((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃)
+      (p := [0]) (q := [0, 2]) (x := [0, 0]) (qq := C₄) (by decide) (by decide)
+    have h4 := BuildState.create_quota_other
+      (B := ((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄)
+      (p := [0]) (q := [0, 3]) (x := [0, 0]) (qq := C₅) (by decide) (by decide)
+    have h5 := BuildState.create_quota_other
+      (B := (((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅)
+      (p := [1]) (q := [1, 0]) (x := [0, 0]) (qq := C₆) (by decide) (by decide)
+    have h6 := BuildState.create_quota_other
+      (B := ((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆)
+      (p := [1]) (q := [1, 1]) (x := [0, 0]) (qq := C₇) (by decide) (by decide)
+    have h7 := BuildState.create_quota_other
+      (B := (((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇)
+      (p := [1]) (q := [1, 2]) (x := [0, 0]) (qq := C₈) (by decide) (by decide)
+    have h8 := BuildState.create_quota_other
+      (B := ((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈)
+      (p := [1]) (q := [1, 3]) (x := [0, 0]) (qq := C₉) (by decide) (by decide)
+    have h9 := BuildState.create_quota_other
+      (B := (((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉)
+      (p := [1]) (q := [1, 4]) (x := [0, 0]) (qq := C₁₀) (by decide) (by decide)
+    have h10 := BuildState.create_quota_parent
+      (B := ((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀)
+      (p := [0, 0]) (q := [0, 0, 0]) (qq := 0) (by simp)
+    rw [h10, h9, h8, h7, h6, h5, h4, h3, h2, h1]
+  have hq000 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).quota [0, 0, 0] = 0 :=
+    BuildState.create_quota_new
+  have hns00 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 0] = 1 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 0]) = 1
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      have hm0 : m = 0 := by omega
+      rcases hm0 with rfl
+      simp [hcr]
+  have hns01 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns02 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns03 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [0, 3] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [0, 3]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns10 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 0] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 0]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns11 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 1] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 1]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns12 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 2] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 2]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns13 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 3] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 3]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  have hns14 : ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0).nextSlot [1, 4] = 0 := by
+    show Nat.find (exists_missing_slot
+      ((((((((((((B.create [] [0] C₀).create [] [1] C₁).create [0] [0, 0] C₂).create [0] [0, 1] C₃).create [0] [0, 2] C₄).create [0] [0, 3] C₅).create [1] [1, 0] C₆).create [1] [1, 1] C₇).create [1] [1, 2] C₈).create [1] [1, 3] C₉).create [1] [1, 4] C₁₀).create [0, 0] [0, 0, 0] 0) [1, 4]) = 0
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr]
+      decide
+    · intro m hm
+      omega
+  refine ⟨?_, ?_⟩
+  · rw [BuildState.mem_pending]
+    exact ⟨[0, 0], by rw [hcr]; simp, by rw [hq00]; omega, by rw [hns00]; rfl⟩
+  · intro r hr
+    rw [BuildState.mem_pending] at hr
+    obtain ⟨p, hp, hqpos, hrq⟩ := hr
+    simp only [hcr, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hqR] at hqpos
+      omega
+    · rw [hq0, hC₀] at hqpos
+      omega
+    · rw [hq1, hC₁] at hqpos
+      omega
+    · exact Or.inl (by rw [hrq, hns00]; rfl)
+    · refine Or.inr ?_
+      rw [hrq, hns01]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns02]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns03]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns10]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns11]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns12]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns13]
+      exact Or.inr ⟨rfl, by decide⟩
+    · refine Or.inr ?_
+      rw [hrq, hns14]
+      exact Or.inr ⟨rfl, by decide⟩
+    · rw [hq000] at hqpos
+      omega
+
 end E3BfsOrder
 
 section E3BfsSteps
