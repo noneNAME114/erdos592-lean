@@ -2276,3 +2276,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_one
 #print axioms Erdos592.e3Tree_atPath_zero_one_zero_t2
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_zero_t2
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_nine_of_twenty_creates_t0
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_one_of_twenty_creates_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_zero_of_twenty_creates_t2
