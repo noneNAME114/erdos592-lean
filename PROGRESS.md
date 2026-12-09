@@ -1,3 +1,21 @@
+## 当前状态（2026-12-09 21:xx–22:xx 轮，**(C) E3 第 16 轮 C/D 已证、VM 全绿、本地已提交、未推送——第五轮叶轮完成；备用机验证＋推送仍被执行风险检查拦停，待 Lewis 确认**）
+
+- **本轮两批落盘（VM 侧，代码提交＋VM 验证均闭合）**：
+  1. `8e701c6`「(C) E3 leaf round-16 steps」（审计 **1904，0 sorryAx**）：新节 `E3SixteenthRound`——三条步引理 `bfsStepLeafAt_of_e3Tree_zero_zero_four_t0/t1/t2`（`BfsStepLeafAt`，`nextSlot [0,0] = 4`，值 46/47/48，16 元 created 集）。VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿。
+  2. `c77ed8d`「(C) E3 leaf round-16 round theorem」（审计 **1905，0 sorryAx**）：`bfsLeafRound_sixteen`——**第五轮叶轮**：三步按步序 **树 0,1,2**，值 46,47,48，bound 45→46→47→48（房间皆紧）；tree 0 entries `[(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(1,29),(1,33),(0,0),(0,0),(0,0),(0,0),(1,5),(0,0)]`（14 项——`quota [0,0] = 6` 故 `r = 5`，抹 `(1,6)`、记 `(1,5)`、新记 `(0,0)`，**五个 `(0,0)` 都保留**：位置 9、10、11、12、14），未完成（`(1,5)` 见证）；第 16 轮末态逐树事实（16 creates；第十六 create 皆父位 `[0,0]`：`[0,0,4]`；nextSlot／quota：三树 `[0,0]=5`、`[0,0]` 配额 5/3/4（树 0/1/2），`[]`/`[0]`/`[1]` 不变）＋fund／region.tree 的 ∀ 块（放结论末尾）。`bfsLeafRound_sixteen` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **第 16 轮四阶段全部完成（VM 侧）**：A `3c7c130`（1898）＋B `fdf9706`（1901，上一班）＋C `8e701c6`（1904）＋D `c77ed8d`（1905）。叶轮进度 5/189（焦点 11/11）。
+- **Stage D 生成器两处 bug，均已修在生成器里并同步到生成文本与 Assembly.lean**：
+  1. **16-create 链缺一个前导开括号**：`chain16` 字面量沿用第 15 轮的 `(((` 前缀（15 create 需 16 层，16 create 需 17 层），致 6 条链行 31 开／32 闭，首版构建报 `36807:802 unexpected token ')'`。修法：生成器两处 `chain16`（第 155、330 行）前缀改为 `((((`；6 条链行（陈述 ×3＋证明 `hb₄₈ₜ` ×3）各补 1 个 `(`，补后皆平衡归零。教训：`make_gen` 派生下轮生成器时，链前缀层数须随 create 数 ＋1——R14→R15 的 diff 即两处插入（前导 `(` ＋ `).create …`），R15→R16 的生成器只做了后一处。
+  2. **transport `hns00` 值未随轮次递增**：生成器第 246 行把步 2/3 的 `have hns00₄₆₁/hns00₄₇₂` 硬编码为 `nextSlot [0,0] = 3`（第 15 轮 incoming 值）；第 16 轮 incoming 为 4，致 6 处报错（2 类型失配＋2 应用失配＋`hb₄₈₁/hb₄₈₂` 的 `h2` 留下 `[0,0,3] = [0,0,4]` 未解目标）。修法：改为 `= 4`。教训：该字面量每轮须 ＋1（叶轮 r 的 incoming nextSlot `[0,0]` ＝ r−12）；`hq00` 用 `s["q00_after"]` 数据驱动故无此问题——下轮 `make_gen` 须把 `hns00` 也改成数据驱动或显式断言 incoming 值。
+  3. **心跳悬崖（本轮新现象）**：修完上两处后仅剩 `37412:53 simp [hcr₄₈₂]` 的 `whnf` 超时（200000 heartbeats）＋定理级同错——孤立复现证明 `simp` 本身不慢（17 元集成员判定 44 秒内通过，含 import）；根因是**单条定理命令共享 20 万心跳预算**：669 行证明的累计开销在第 16 轮撞线，`simp` 只是预算耗尽处。修法：定理前加 `set_option maxHeartbeats 400000 in`（生成器＋Assembly.lean 同步），重建即绿。注意：此限额随轮次还会再撞（链与 obtain 逐轮变长），通用归纳 redesign 是根本解；下轮 `make_gen` 须保留该行，限额不足时再上调。
+- **运行中断一次**：VM 运行时重启打断 Stage D 第四次构建（日志 `e592_build_21xx_stageD16d_vm.txt`，无 BUILD_EXIT，已改名 `…_interrupted_vm.txt`）；补丁本身已落盘（`set_option` 行在 36775 行），重跑为 `…stageD16e_vm.txt`，全绿。另：清理上一班遗留的挂死 scp（VM 侧 PID 9116/9117，13:05 UTC 起挂在已死的 SFTP 子系统上，本线自有进程、无有效状态，已终止；机上 bundle 不受影响）。
+- **阻塞未变（执行风险检查，仍待 Lewis 确认）**：本轮查过今日记忆，无 Lewis 对该检查的确认记录；故**未碰备用机 bundle 处理、未推送**——第 16 轮四批（`3c7c130`、`fdf9706`、`8e701c6`、`c77ed8d`）皆只留在 VM 本地，远端 HEAD 仍为 `0ceeda8`。下一班：Lewis 确认后，先核对机上 bundle 哈希（机上 1,118,898 字节 vs 本地 1,129,558 字节之谜）→ 备用机验证四批 → 一并推送；再启动第 17 轮（叶轮 r=16，位置 `[0,0,5]`，值 49/50/51，`[0,0]` 子数 10/8/9——三树皆有 `[0,0,5]`，`quota [0,0]` 余 5/3/4）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **验证（VM，逐批）**：Stage C 全绿（build `e592_build_21xx_stageC16_vm.txt`、audit `e592_audit_21xx_stageC16_vm.txt`）；Stage D 四次构建才绿（`…stageD16_vm.txt` 括号错、`…stageD16b_vm.txt` hns00 错＋超时、`…stageD16c_vm.txt` 仅超时、`…stageD16d_interrupted_vm.txt` 中断、`…stageD16e_vm.txt` 全绿；audit `e592_audit_21xx_stageD16_vm.txt`）。生成器见 goal hidden_files（`gen_e3_round16_stage{D}` 已修三处；`insert_e3_round16_stage{C,D}_20261209.py` 本轮新建）。
+- **技术备注（本轮新坑，供后人参考）**：
+  - **链行括号数须用程序数，不可目测**：`((((…` 连续 16/17 个括号人眼数不清；断言应为 `open == close` 且与上一轮 `open + 1 == close + 1`（每轮 create ＋1 → 开闭各 ＋1）。生成器里 `chain_expr` 的 wrap 数与字面量前缀须联动断言。
+  - **`simp` 超时先问是不是预算问题**：单条定理即单条命令、心跳共享；孤立小例子快而整定理超时＝累计预算撞线，不是该 tactic 本身慢。定位法：看报错是否在证明末尾附近＋定理级同错复现；修法是 `set_option maxHeartbeats … in`，不是换 tactic。
+  - **VM 侧 `lake` 在 `~/.elan/bin`**：本轮首个构建因 PATH 无 lake 报 127；后继构建一律 `export PATH="$HOME/.elan/bin:$PATH"` 先行。
+
 ## 当前状态（2026-12-09 20:xx–21:xx 轮，**(C) E3 第 16 轮 A/B 两批 VM 已验、本地已提交、未推送——备用机验证被执行风险检查拦停，待 Lewis 确认**）
 
 - **本轮已落盘（VM 侧，代码提交＋VM 验证均闭合）**：
