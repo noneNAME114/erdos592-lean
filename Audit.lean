@@ -16,6 +16,8 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblySteps
+import Erdos592.AssemblyRounds
 import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
@@ -2250,3 +2252,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsLeafRound_eighteen
 #print axioms Erdos592.e3Tree_atPath_zero_zero_seven
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_zero_seven
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t0
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t2

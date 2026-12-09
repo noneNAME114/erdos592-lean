@@ -16,6 +16,8 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblySteps
+import Erdos592.AssemblyRounds
 import Erdos592.Dichotomy
 
 /-!
@@ -121,7 +123,11 @@ from `otW_three`), the good-pair interface (`Blk`,
 (`tsal3_of_complete_state`, from a winning `σ` and a reading of the
 completed scheduled state), and the conditional assembly
 (`gammaThree_of_treeAssembly`, `erdos592GammaThree_of_conditional`).
-See `Erdos592/Assembly.lean`. Still open: discharging the reading
+See `Erdos592/Assembly.lean`. The E3 BFS step/round sections live in
+`Erdos592/AssemblySteps.lean` (steps + focus rounds 2–10) and
+`Erdos592/AssemblyRounds.lean` (focus round 11 + leaf rounds), split out of
+Assembly.lean on 2026-12-10 so each module fits in VM memory (one 43,217-line
+file had grown past the VM's per-process ceiling). Still open: discharging the reading
 hypothesis (three-tree extraction + projection maintenance), the
 dichotomy, the Builder branch, and the Erdős–Milner reduction proof.
 Brick 7 (next): discharge those four hypotheses, then brick 8 (the
