@@ -29360,4 +29360,71 @@ theorem bfsBalancedRound_eleven
 
 end E3EleventhRound
 
+section E3TwelfthRound
+
+/-- The leaf step at `[0, 0, 0]` on tree `0` after round 11: the first leaf step of the E3 family (round 12, `r = 11`), value `3 * 11 + 0 + 1 = 34`, parent `[0, 0]` created with positive quota and BFS-designated next slot `0`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_zero_t0
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 0)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 0])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 0] =
+      some (WTree.node 0 (some (3 * 11 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 11 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 11 + t.val + 1)
+        (WTree.node 0 (some (3 * 11 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 11 + t.val + 1,
+    WTree.node 0 (some (3 * 11 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 11 + t.val + 1,
+      WTree.node 0 (some (3 * 11 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 0, 0]` on tree `1` after round 11: the first leaf step of the E3 family (round 12, `r = 11`), value `3 * 11 + 1 + 1 = 35`, parent `[0, 0]` created with positive quota and BFS-designated next slot `0`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_zero_t1
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 0)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 0])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 0] =
+      some (WTree.node 0 (some (3 * 11 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 11 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 11 + t.val + 1)
+        (WTree.node 0 (some (3 * 11 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 11 + t.val + 1,
+    WTree.node 0 (some (3 * 11 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 11 + t.val + 1,
+      WTree.node 0 (some (3 * 11 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 0, 0]` on tree `2` after round 11: the first leaf step of the E3 family (round 12, `r = 11`), value `3 * 11 + 2 + 1 = 36`, parent `[0, 0]` created with positive quota and BFS-designated next slot `0`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_zero_t2
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 0)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 0])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 0] =
+      some (WTree.node 0 (some (3 * 11 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 11 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 11 + t.val + 1)
+        (WTree.node 0 (some (3 * 11 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 11 + t.val + 1,
+    WTree.node 0 (some (3 * 11 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 11 + t.val + 1,
+      WTree.node 0 (some (3 * 11 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+end E3TwelfthRound
+
 end Erdos592
