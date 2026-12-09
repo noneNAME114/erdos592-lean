@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 13:xx–15:xx 轮，**(C) E3 第 12 轮已证、双机全绿、已推送——第一轮叶轮；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `31c811d`「(C) E3 leaf round-12 [0,0,0] API」（审计 **1862，0 sorryAx**）：新节 `E3LeafZeroZeroZeroApi`——`e3Tree_atPath_zero_zero_zero`（`[0,0,0]` datum／节点）、`bfsTripleInitial_trees_atPath_zero_zero_zero`（tab／atPath），以及 `ThreeIterState.stepLeaf_play_entries_of_eq/ne`（叶步的 entries 引理，焦点版的叶类比）。
+  2. `b3a8d37`「(C) E3 leaf round-12 designation」（审计 **1865，0 sorryAx**）：`E3BfsOrder` 内三条十一 create BFS 指定位引理——`isBfsDesignated_zero_zero_zero_of_eleven_creates_t0/t1/t2`（各 288 行，生成器 `gen_e3_round12_stageB_20261209.py`）；逐树规格：树 0 C₀=2、C₁=7，树 1 C₀=3、C₁=6，树 2 C₀=4、C₁=5；每树 level-2 节点 9 个、created 集 12 元。
+  3. `12d0113`「(C) E3 leaf round-12 steps」（审计 **1868，0 sorryAx**）：新节 `E3TwelfthRound`——三条步引理 `bfsStepLeafAt_of_e3Tree_zero_zero_zero_t0/t1/t2`（`BfsStepLeafAt`，步序强制 0,1,2：新鲜性 bound 33<34、34<35、35<36）。
+  4. `3e206cf`「(C) E3 leaf round-12 round theorem」（审计 **1869，0 sorryAx**）：`bfsLeafRound_twelve`——**第一轮叶轮**：三步按步序 **树 0,1,2**，值 34,35,36，bound 33→34→35→36（房间皆紧）；tree 0 entries `[(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(1,29),(1,33),(1,9),(0,0)]`（`leafStep` 的 `ledgerStep`：`labelAt [0,0] = 1`、`quota [0,0] = 10`，`r = quota − 1 = 9`，抹 `(1,10)`、记 `(1,9)`、新记 `(0,0)`），未完成（`(1,9)` 见证——`(0,0)` 不是见证）；第 12 轮末态逐树事实（12 creates；三树第十二 create 皆父位 `[0,0]`：`[0,0,0]`；nextSlot／quota：三树 `[0,0]=1`、`[0,0]` 配额 9/7/8（树 0/1/2），`[]`/`[0]`/`[1]` 不变）＋`[1,4]` tab／atPath／fund／region.tree 的 ∀ 块（放结论末尾）。`bfsLeafRound_twelve` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1862 行、B 1865 行、C 1868 行、D 1869 行）。四批皆已推送，远端 HEAD 已核实为 `3e206cf`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_13xx_stage{A,B,C,D}_vm.txt`、`e592_audit_13xx_stage{A,B,C,D}_vm.txt`、`verify_20261209_13xx_stage{A,B,C,D}_pc.log`；Stage D 首版 VM 构建红三次，见技术备注，重建日志为 `e592_build_13xx_stageD{,2,3,4}_vm.txt`）。生成器见 goal hidden_files（`gen_e3_round12_stage{A,B,C,D}_20261209.py`）。
+- **技术备注（本轮新坑，供后人参考）**：
+  - **Stage B 的 bundle 假绿**：首版 bundle 用 `git bundle create file HEAD~1..HEAD`，其唯一 head 是 `HEAD`——机上 `git fetch <bundle> main` 静默地什么也没取，机上“验证”的是旧提交（审计 1862、HEAD 仍为 31c811d）。修法：**bundle 一律用 `main` ref**（`git bundle create file main`），并**每次核对机上 HEAD＋审计记录数**，BUILD/AUDIT_EXIT 全绿本身不能证明 merge 发生了。
+  - **Stage D 三次 VM 构建红（生成器三处同类笔误）**：① 标识符下标混用——生成器 f-string 用 ASCII 数字（`hb₃₃0`）而 obtain 绑的是下标数字（`hb₃₃₀`）；修法：生成器加 `sub()` helper，`₃₃/₃₄/₃₅/₃₆{t}` 一律用 `{sub(t)}`。② 步节缩进——步节用 4 空格底，导致 `have hlab00_0` 被解析进前一个 `have ... := by` 块（其目标已被 bullets 关掉），报 `No goals to be solved`；修法：生成器在写文件前把 `-- Step 1:` 起至文件尾统一去 2 空格（外层 tactic 块是 2 空格）。③ 传输 `rw` 多跳——`rw [hb₃₄₁, hb₃₃₁]` 把目标重写成 11-create 链形，`exact hq00₃₃₁` 类型失配；修法：hq00/hns00 传输只用 `HB_CHAIN[:-1]`（`hdes` 的证明保留全链，因 Stage B 引理就是关于链的）。④ h3 的 `List.cons_append` 只写一次——焦点轮 p=`[1]` 长 1 只需一次，叶轮 p=`[0,0]` 长 2 需两次（再加 `List.nil_append`）。⑤ `hleaf₀`（结论 tuple 用下标）与 `hleaf_0`（步节定义用下划线＋ASCII）不一致；修法：定义改用 `hleaf{sub(t)}`。
+  - **叶步 entries 须手算 `ledgerStep`（`r = quota − 1`）**：`IterState.leafStep` 的 play entries 是 `ledgerStep entries (labelAt p) (quota p − 1) 0 0`——第 12 轮树 0：`quota [0,0] = 10` 故 `r = 9`，抹 `(1,10)`、记 `(1,9)`、新记 `(0,0)`，净 +1 项（10 项）。
+- **规模分析（本轮定论）**：手工四阶段模式到不了 189 轮叶轮——每轮陈述都要重述整条 create 链（O(n) 行），文件总量 O(n²) 增长；下一设计必须是**通用归纳**（叶位置枚举＋状态作 fold＋一条通用叶轮步引理），待首批叶轮验证形状后再启动。**本轮不启动通用工作，先落第 12 轮。**
+- **下一步**：第 13 轮（叶轮 r=12，位置 `[0,0,1]`，值 37/38/39，`[0,0]` 子数 10/8/9——三树皆有 `[0,0,1]`）：照四阶段模式推进（API→指定位→步引理→`bfsLeafRound_thirteen`）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 12:xx–13:xx 轮，**(C) E3 第 11 轮已证、双机全绿、已推送——最后一轮焦点轮；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
