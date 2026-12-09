@@ -11421,6 +11421,109 @@ theorem bfsTripleInitial_trees_atPath_zero_three {fund : Ordinal.{0} → ℕ →
 
 end E3ZeroThreeApi
 
+section E3OneTwoApi
+
+/-! ### E3 `[1, 2]` datum / node API
+
+The ninth designated node / datum of the E3 triple (group `1`,
+third leaf list), placed after `E3ZeroThreeApi`: the round-7 setup
+needs this API, and the `[1, 2]` focus-step lemma itself stays in
+`E3SeventhRound` below.
+
+The node is `levelOne` of the third leaf list of group `1`, whose
+leaf count is `20, 25, 27` on trees `0, 1, 2` (no closed form in `t`:
+the round-7 step lemma states `commonMax` as `children.length - 1`,
+and the round-7 proof instantiates the concrete lengths `20, 25, 27`
+by kernel computation). Group `1` has `7 - k` leaf lists
+(`e3Groups_one_length`), so the third leaf list exists on every tree. -/
+
+/-- The third leaf list of group `1` exists on every tree of the family. -/
+theorem e3Groups_one_two_mem (k : ℕ) (hk : k < 3) :
+    (2 : ℕ) < ((e3Groups k)[1]'(e3Groups_one_mem k hk)).length := by
+  have h := e3Groups_one_length k hk
+  omega
+
+/-- The ninth designated node of tree `t` of the E3 triple: the
+level-one node at position `[1, 2]` (group `1`, third leaf list). -/
+abbrev e3TripleNodeOneTwo (t : Fin 3) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[1]'(e3Groups_one_mem t.val t.isLt))[2]'
+    (e3Groups_one_two_mem t.val t.isLt))
+
+/-- The E3 table datum at the ninth designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumOneTwo (t : Fin 3) : FocusData :=
+  schedDatum (e3TripleNodeOneTwo t) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's ninth designated position
+`[t, 1, 2]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_one_two (t : Fin 3) :
+    e3TripleTab [t.val, 1, 2] = some (e3TripleDatumOneTwo t) := by
+  show e3Tab t.val [1, 2] = some (e3TripleDatumOneTwo t)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_one_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_one_two_mem t.val t.isLt))]
+
+/-- At the ninth designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_one_two {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) :
+    T.genData G t [t.val, 1, 2] =
+      some (sigmaGenData T.σ G t (e3TripleDatumOneTwo t)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_one_two t
+
+/-- The ninth designated node of tree `0` has `20` children (the
+third leaf list of group `1` holds twenty leaf values). -/
+theorem e3TripleNodeOneTwo_children_length_zero :
+    (e3TripleNodeOneTwo 0).children.length = 20 := by decide
+
+/-- The ninth designated node of tree `1` has `25` children. -/
+theorem e3TripleNodeOneTwo_children_length_one :
+    (e3TripleNodeOneTwo 1).children.length = 25 := by decide
+
+/-- The ninth designated node of tree `2` has `27` children. -/
+theorem e3TripleNodeOneTwo_children_length_two :
+    (e3TripleNodeOneTwo 2).children.length = 27 := by decide
+
+/-- The ninth designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeOneTwo_label (t : Fin 3) :
+    (e3TripleNodeOneTwo t).label = 1 := label_levelOne _
+
+/-- The level-one node at `[1, 2]` is the third leaf list of group `1`. -/
+theorem e3Tree_atPath_one_two (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [1, 2] = some (e3TripleNodeOneTwo ⟨k, hk⟩) := by
+  exact e3Tree_atPath_pair k (e3Groups_one_mem k hk)
+    (e3Groups_one_two_mem k hk)
+
+/-- The table datum at `[1, 2]` of any tree of the E3 initial state
+is that tree's E3 datum there. -/
+theorem bfsTripleInitial_trees_tab_one_two {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).tab [1, 2] =
+      some (e3TripleDatumOneTwo t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_pair 0
+      (List.getElem?_eq_getElem (e3Groups_one_mem 0 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_two_mem 0 (by decide)))
+  · exact e3Tab_pair 1
+      (List.getElem?_eq_getElem (e3Groups_one_mem 1 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_two_mem 1 (by decide)))
+  · exact e3Tab_pair 2
+      (List.getElem?_eq_getElem (e3Groups_one_mem 2 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_two_mem 2 (by decide)))
+
+/-- Every tree of the E3 initial state sits on its `[1, 2]` node. -/
+theorem bfsTripleInitial_trees_atPath_one_two {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [1, 2] =
+      some (e3TripleNodeOneTwo t) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_one_two _ (by decide)
+
+end E3OneTwoApi
+
 section E3BfsOrder
 
 /-! ### BFS designated-position order (route (b) infrastructure)

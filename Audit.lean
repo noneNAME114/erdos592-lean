@@ -2101,3 +2101,13 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_one
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_zero_five
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_zero_three
+#print axioms Erdos592.e3Groups_one_two_mem
+#print axioms Erdos592.e3TripleTab_one_two
+#print axioms Erdos592.SigmaGenTable.genData_e3TripleTab_one_two
+#print axioms Erdos592.e3TripleNodeOneTwo_children_length_zero
+#print axioms Erdos592.e3TripleNodeOneTwo_children_length_one
+#print axioms Erdos592.e3TripleNodeOneTwo_children_length_two
+#print axioms Erdos592.e3TripleNodeOneTwo_label
+#print axioms Erdos592.e3Tree_atPath_one_two
+#print axioms Erdos592.bfsTripleInitial_trees_tab_one_two
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_two
