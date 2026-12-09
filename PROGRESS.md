@@ -1,3 +1,19 @@
+## 当前状态（2026-12-09 23:xx–00:xx 轮，**(C) E3 第 18 轮四阶段已证、VM 全绿、本地已提交、未推送——第七轮叶轮；备用机验证＋推送仍被执行风险检查拦停，待 Lewis 确认**）
+
+- **本轮四批落盘（VM 侧，代码提交＋VM 验证均闭合）**：
+  1. `785dcaf`「(C) E3 leaf round-18 [0,0,6] API」（审计 **1916，0 sorryAx**）：新节 `E3LeafZeroZeroSixApi`——`e3Tree_atPath_zero_zero_six`（值 `3*17+k+1`）、`bfsTripleInitial_trees_atPath_zero_zero_six`。首版即绿。
+  2. `b74d602`「(C) E3 leaf round-18 designation」（审计 **1919，0 sorryAx**）：`E3BfsOrder` 内三条十七 create BFS 指定位引理——`isBfsDesignated_zero_zero_six_of_seventeen_creates_t0/t1/t2`（各 458 行，生成器 `gen_e3_round18_stageB_20261209.py`，`nest()` 先对十六 create 引理校验通过）；第十七 create 为 `[0,0] -> [0,0,5]`（配额取字面 0），故 `quota [0,0] = C₂ - 6`（假设 `6 < C₂`）、`nextSlot [0,0] = 6`，六旧叶 `[0,0,0..5]` 配额皆 0 故以配额排除；created 集 18 元。首版即绿。
+  3. `6f8ff84`「(C) E3 leaf round-18 steps」（审计 **1922，0 sorryAx**）：新节 `E3EighteenthRound`——三条步引理 `bfsStepLeafAt_of_e3Tree_zero_zero_six_t0/t1/t2`（`BfsStepLeafAt`，`nextSlot [0,0] = 6`，值 52/53/54，17 元 created 集）。首版即绿。
+  4. `519d754`「(C) E3 leaf round-18 round theorem」（审计 **1923，0 sorryAx**）：`bfsLeafRound_eighteen`——**第七轮叶轮**：三步按步序 **树 0,1,2**，值 52,53,54，bound 51→52→53→54（房间皆紧）；tree 0 entries `[(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(1,29),(1,33),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(1,3),(0,0)]`（16 项——`quota [0,0] = 4` 故 `r = 3`，抹 `(1,4)`、记 `(1,3)`、新记 `(0,0)`，**七个 `(0,0)` 都保留**：位置 9–15），未完成（`(1,3)` 见证）；第 18 轮末态逐树事实（18 creates；第十八 create 皆父位 `[0,0]`：`[0,0,6]`；nextSlot／quota：三树 `[0,0]=7`、`[0,0]` 配额 3/1/2（树 0/1/2），`[]`/`[0]`/`[1]` 不变）＋fund／region.tree 的 ∀ 块（放结论末尾）。`bfsLeafRound_eighteen` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（VM，逐批）**：四批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿，0 sorryAx；A 构建 705 秒、B 655 秒、C 674 秒、D 两次构建（首次被运行时重启打断，见技术备注；重跑 807 秒）才绿。日志见 goal hidden_files/logs_20261209（`e592_build_23xx_stage{A,B,C,D}18_vm.txt`、`e592_audit_23xx_stage{A,B,C,D}18_vm.txt`；D 中断日志已改名 `e592_build_23xx_stageD18_interrupted_vm.txt`，重跑日志为 `e592_build_23xx_stageD18b_vm.txt`）。生成器见 goal hidden_files（`gen_e3_round18_stage{A,B,C,D}_20261209.py`、`make_gen_e3_round18_stage{B,C,D}_20261209.py`、`insert_e3_round18_stage{A,B,C,D}_20261209.py`）。
+- **技术备注（本轮新坑，供后人参考）**：
+  1. **Stage B make_gen 的 hq003 旧串误抄**：照抄 make_gen17 的旧串时把 hq003 写成了 bare `:=`＋`create_quota_new`（那是 gen16 里 hq003 为最新叶时的形态）；gen17 里 hq003 已是带传输的 by-block（h1/h2/rw/exact），断言报 count 0。修法：旧串改成 gen17 的完整 by-block＋其后 hq004 的 bare 形态。教训：make_gen 的旧串一律以 make_gen 上一轮的**新串**为准（即 gen 上一轮的实际文本），不要凭"上一轮旧串长什么样"回忆。
+  2. **Stage D 构建被运行时重启打断**：首版构建跑约 1 分钟后会话丢失（`unknown session`，日志无 BUILD_EXIT、机上无残留 lean 进程）；按第 16 轮先例，中断日志改名 `…_interrupted_vm.txt` 后重跑即绿。构建红/中断时先查日志有无 BUILD_EXIT 再决定重跑，不要直接认定代码红。
+  3. **hns00 transport 字面量**：第 18 轮步 2/3 的 `have hns00…` 为 `= 6`（incoming nextSlot `[0,0]` ＝ 轮号 − 12；第 19 轮为 7）。已在 make_gen 里显式改值；仍建议下轮改成数据驱动。
+  4. **链前缀层数**：18 create 需 6 个前导开括号（第 17 轮 17 create 用 5 个）；规律：前导开括号数 ＝ 叶 create 数 − 1。Stage D 生成器已按此更新（`chain18`）。
+- **阻塞未变（执行风险检查，仍待 Lewis 确认）**：本轮开局打 bundle（`/tmp/e592_r16r17.bundle`，1,331,950 字节，sha256 `178301ba…`，含第 16＋17 轮 12 提交）时返回触发系统执行风险检查：**明示不得处理该 bundle 内容（不得 scp／fetch／merge／构建），须 Lewis 亲口确认才可继续**。本轮因此**未做任何备用机 bundle 处理、未推送**——第 16＋17＋18 轮共 **16 个提交**只留在 VM 本地，远端 HEAD 仍为 `0ceeda8`。注意：`/tmp` 的 bundle 只含第 16＋17 轮、不含第 18 轮；确认后须从 main 重打 bundle（含第 16–18 轮）再核对哈希，绝不从旧 bundle 推送。下一班：Lewis 确认后，先重打 bundle → 核对机上 bundle 哈希 → 备用机验证三轮 → 一并推送 16 批；再启动第 19 轮（叶轮 r=18，位置 `[0,0,7]`，值 55/56/57，`[0,0]` 子数 10/8/9，`quota [0,0]` 余 3/1/2，entries 手算 17 项：`[(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(1,29),(1,33),(0,0)×7,(1,2),(0,0)]`，见证 `(1,2)`）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 22:xx–23:xx 轮，**(C) E3 第 17 轮四阶段已证、VM 全绿、本地已提交、未推送——第六轮叶轮；备用机验证＋推送仍被执行风险检查拦停，待 Lewis 确认**）
 
 - **本轮四批落盘（VM 侧，代码提交＋VM 验证均闭合，皆首版即绿）**：
