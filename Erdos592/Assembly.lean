@@ -11833,6 +11833,103 @@ theorem bfsTripleInitial_trees_atPath_one_five {fund : Ordinal.{0} → ℕ → O
 
 end E3OneFiveApi
 
+section E3OneSixApi
+
+/-! ### E3 `[1, 6]` datum / node API
+
+The thirteenth designated node / datum of the E3 triple (group `1`,
+seventh leaf list), placed after the previous API section: the round-11 setup
+needs this API, and the `[1, 6]` focus-step lemma itself stays in
+`E3EleventhRound` below.
+
+The node is `levelOne` of the seventh leaf list of group `1`, whose
+leaf count is `33` on tree `0` (no closed form in `t`:
+the round-11 step lemma states `commonMax` as `children.length - 1`,
+and the round-11 proof instantiates the concrete length `33`
+by kernel computation). Group `1` has `7 - k` leaf lists
+(`e3Groups_one_length`), so the seventh leaf list exists only for
+`k < 1` -- only tree `0` has a `[1, 6]` node, and every
+lemma here carries the hypothesis `ht : t.val < 1`. (That is exactly
+why round 11 splits the way it does: tree `0` designates `[1, 6]`,
+tree `1` designates `[1, 5]`, tree `2` designates `[1, 4]`.) -/
+
+/-- The seventh leaf list of group `1` exists when `k < 1`. -/
+theorem e3Groups_one_six_mem (k : ℕ) (hk : k < 1) :
+    (6 : ℕ) < ((e3Groups k)[1]'(e3Groups_one_mem k (by omega))).length := by
+  have h := e3Groups_one_length k (by omega)
+  omega
+
+/-- The thirteenth designated node of tree `t` of the E3 triple (for
+`t.val < 1`): the level-one node at position `[1, 6]` (group `1`, seventh leaf list). -/
+abbrev e3TripleNodeOneSix (t : Fin 3) (ht : t.val < 1) : WTree.{0} :=
+  levelOne (((e3Groups t.val)[1]'(e3Groups_one_mem t.val t.isLt))[6]'
+    (e3Groups_one_six_mem t.val ht))
+
+/-- The E3 table datum at the thirteenth designated node of tree `t`:
+label `1`, bound `0`. -/
+abbrev e3TripleDatumOneSix (t : Fin 3) (ht : t.val < 1) : FocusData :=
+  schedDatum (e3TripleNodeOneSix t ht) 1 ⟨by decide, by decide⟩ 0
+
+/-- The combined table at a tree's thirteenth designated position
+`[t, 1, 6]` is that tree's E3 datum there (bound `0`). -/
+theorem e3TripleTab_one_six (t : Fin 3) (ht : t.val < 1) :
+    e3TripleTab [t.val, 1, 6] = some (e3TripleDatumOneSix t ht) := by
+  show e3Tab t.val [1, 6] = some (e3TripleDatumOneSix t ht)
+  rw [e3Tab_pair t.val
+    (List.getElem?_eq_getElem (e3Groups_one_mem t.val t.isLt))
+    (List.getElem?_eq_getElem (e3Groups_one_six_mem t.val ht))]
+
+/-- At the thirteenth designated position, the table generates the tree's
+own E3 datum there. -/
+theorem SigmaGenTable.genData_e3TripleTab_one_six {T : SigmaGenTable}
+    (hT : T.tab = e3TripleTab) {G : ThreeIterState} (t : Fin 3) (ht : t.val < 1) :
+    T.genData G t [t.val, 1, 6] =
+      some (sigmaGenData T.σ G t (e3TripleDatumOneSix t ht)) := by
+  apply SigmaGenTable.genData_of_tab
+  rw [hT]
+  exact e3TripleTab_one_six t ht
+
+/-- The thirteenth designated node of tree `0` has `33` children (the
+seventh leaf list of group `1` holds thirty-three leaf values). -/
+theorem e3TripleNodeOneSix_children_length_zero :
+    (e3TripleNodeOneSix 0 (by decide)).children.length = 33 := by decide
+
+/-- The thirteenth designated node of tree `t` is a level-one node
+(label `1`). -/
+theorem e3TripleNodeOneSix_label (t : Fin 3) (ht : t.val < 1) :
+    (e3TripleNodeOneSix t ht).label = 1 := label_levelOne _
+
+/-- The level-one node at `[1, 6]` is the seventh leaf list of group `1`. -/
+theorem e3Tree_atPath_one_six (k : ℕ) (hk : k < 1) :
+    (e3Tree k).atPath [1, 6] = some (e3TripleNodeOneSix ⟨k, by omega⟩ hk) := by
+  exact e3Tree_atPath_pair k (e3Groups_one_mem k (by omega))
+    (e3Groups_one_six_mem k hk)
+
+/-- The table datum at `[1, 6]` of any tree of the E3 initial state
+is that tree's E3 datum there. -/
+theorem bfsTripleInitial_trees_tab_one_six {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) (ht : t.val < 1) :
+    ((bfsTripleInitial fund hfund).trees t).tab [1, 6] =
+      some (e3TripleDatumOneSix t ht) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tab_pair 0
+      (List.getElem?_eq_getElem (e3Groups_one_mem 0 (by decide)))
+      (List.getElem?_eq_getElem (e3Groups_one_six_mem 0 (by decide)))
+  · exact absurd ht (by decide)
+  · exact absurd ht (by decide)
+
+/-- Every tree of the E3 initial state sits on its `[1, 6]` node. -/
+theorem bfsTripleInitial_trees_atPath_one_six {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) (ht : t.val < 1) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [1, 6] =
+      some (e3TripleNodeOneSix t ht) := by
+  rcases fin_three_eq t with rfl | rfl | rfl
+  · exact e3Tree_atPath_one_six 0 (by decide)
+  · exact absurd ht (by decide)
+  · exact absurd ht (by decide)
+
+end E3OneSixApi
+
 section E3BfsOrder
 
 /-! ### BFS designated-position order (route (b) infrastructure)
