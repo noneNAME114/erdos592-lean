@@ -1,5 +1,21 @@
 # Erdos 592 Lean 形式化 · 进度日志
 
+## 当前状态（2026-12-09 15:xx–17:xx 轮，**(C) E3 第 13 轮已证、双机全绿、已推送——第二轮叶轮；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
+
+- **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
+  1. `9472dbd`「(C) E3 leaf round-13 [0,0,1] API」（审计 **1871，0 sorryAx**）：新节 `E3LeafZeroZeroOneApi`——`e3Tree_atPath_zero_zero_one`（值 `3*12+k+1`）、`bfsTripleInitial_trees_atPath_zero_zero_one`。
+  2. `46940f7`「(C) E3 leaf round-13 designation」（审计 **1874，0 sorryAx**）：`E3BfsOrder` 内三条十二 create BFS 指定位引理——`isBfsDesignated_zero_zero_one_of_twelve_creates_t0/t1/t2`（各 309 行，生成器 `gen_e3_round13_stageB_20261209.py`，`nest()` 先对十一 create 引理校验通过）；第十二 create 为 `[0,0] -> [0,0,0]`（配额取字面 0，无 C₁₁ 参数），故 `quota [0,0] = C₂ - 1`（假设加强为 `1 < C₂`）、`nextSlot [0,0] = 1`，新叶 `[0,0,0]` 配额 0（`hq000`）故以配额排除、不参与 BfsLt 比较；created 集 13 元。
+  3. `2d18821`「(C) E3 leaf round-13 steps」（审计 **1877，0 sorryAx**）：新节 `E3ThirteenthRound`——三条步引理 `bfsStepLeafAt_of_e3Tree_zero_zero_one_t0/t1/t2`（`BfsStepLeafAt`，`nextSlot [0,0] = 1`，值 37/38/39）。
+  4. `af33c60`「(C) E3 leaf round-13 round theorem」（审计 **1878，0 sorryAx**）：`bfsLeafRound_thirteen`——**第二轮叶轮**：三步按步序 **树 0,1,2**，值 37,38,39，bound 36→37→38→39（房间皆紧）；tree 0 entries `[(1,11),(1,15),(1,19),(1,20),(1,24),(1,28),(1,29),(1,33),(0,0),(1,8),(0,0)]`（`quota [0,0] = 9` 故 `r = 8`，抹 `(1,9)`、记 `(1,8)`、新记 `(0,0)`），未完成（`(1,8)` 见证）；第 13 轮末态逐树事实（13 creates；第十二 create 皆父位 `[0,0]`：`[0,0,1]`；nextSlot／quota：三树 `[0,0]=2`、`[0,0]` 配额 8/6/7（树 0/1/2），`[]`/`[0]`/`[1]` 不变）＋fund／region.tree 的 ∀ 块（放结论末尾）。`bfsLeafRound_thirteen` 依赖公理 `[propext, Classical.choice, Quot.sound]`。
+- **本轮验证（双机，逐条一致）**：每批皆 VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿、0 sorryAx；备用机 WMI 启动验证脚本全绿，审计记录与 VM **逐条相同**（A 1871 行、B 1874 行、C 1877 行、D 1878 行）。四批皆已推送，远端 HEAD 已核实为 `af33c60`（＝VM HEAD＝机上 HEAD）。日志见 goal hidden_files/logs_20261209（`e592_build_15xx_stage{A,B,C,D}_vm.txt`、`e592_audit_15xx_stage{A,B,C,D}_vm.txt`、`verify_20261209_15xx_stage{A,B,C,D}13_pc.log`；Stage D 首版 VM 构建红，见技术备注，重建日志为 `e592_build_15xx_stageD2_vm.txt`）。生成器见 goal hidden_files（`gen_e3_round13_stage{A,B,C,D}_20261209.py`）。另：Stage C 审计时服务重启打断一次调用——审计日志本身完整（1877 条、0 sorryAx），重跑一次得 AUDIT_EXIT=0 后才继续。
+- **技术备注（本轮新坑，供后人参考）**：
+  - **Stage D 的 carry-over 必须是逐跳 one-hop**：第 13 轮生成器曾把 `hb₃₈₂` 写成 `(G₃₈.trees 2).build = (G₃₆.trees 2).build`（两跳一步到位）——`exact stepLeaf_build_of_ne` 靠 defeq 居然通过了该 `have`，但下游 `rw [hb₃₈₂, hb₃₇₂]` 在第一步后目标已无 `(G₃₇…)` 可重写，四处同错。修法：恢复第 12 轮的两条 one-hop（`hb₃₇₂ : G₃₇→G₃₆`、`hb₃₈₂ : G₃₈→G₃₇`），`rw` 链逐跳走。教训：`have` 的类型可用 defeq 蒙混，但 `rw` 是语法匹配——carry-over 永远逐跳写。
+  - **陈述的 created 集顺序须与证明一致**：第 13 轮陈述曾把 created 集写成 `…, [0,0,1], [0,0,0]`（新叶在前），而 `hcr` 证明按创建顺序产出 `…, [0,0,0], [0,0,1]`，终 tuple 报三处类型失配。修法：陈述一律按创建顺序（旧叶在前、新叶在后）。
+  - **第 13 轮起 Stage D 的 obtain 直接复用上一轮事实**：`hq00₃₆ₜ`／`hns00₃₆ₜ` 已在 `bfsLeafRound_twelve` 的结论里（配额 9/7/8、nextSlot 1），无需再像第 12 轮那样从 11-create 链现场算一遍；第 13 轮生成器删了整段 pre-step hq00/hns00，步 1 直接用 obtain 事实，步 2/3 再 transport。另：`hpost₃₆` 的 ∀ 块只有 fund＋region.tree 两分量，故 `htreeG₃₆ t = (hpost₃₆ t).2`（第 12 轮是 `.2.2.2`，因第 11 轮的 ∀ 块含 `[1,4]` tab／atPath 共四分量）——每轮先数 ∀ 块分量再定投影。
+  - **Stage B 生成器的 header docstring 替换坑**：`s.index('"""', 3)` 会命中开头的 `"""` 本身（从位置 3 起搜，第一个 `"""` 在位置 ~24）——必须用 `s.index('"""', i0 + 3)` 找闭合引号，否则新 docstring 插在旧 docstring 之前、文件引号失衡（SyntaxError）。
+- **下一步**：第 14 轮（叶轮 r=13，位置 `[0,0,2]`，值 40/41/42，`[0,0]` 子数 10/8/9——三树皆有 `[0,0,2]`，`quota [0,0]` 余 8/6/7）：照四阶段模式推进（API→指定位→步引理→`bfsLeafRound_fourteen`）。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。通用归纳设计（叶位置枚举＋状态作 fold）仍待启动——手工模式每轮约 4 批、每批一次双机验证，189 轮不可持续。
+- **仍待裁定**：(a)/(b)/(c) 的正式裁定标签仍未到——本轮按已记录的主 Muse (b) 判断推进，未等标签；若裁定为 (c)，BFS 节闲置（已证引理无害，不牵连既有机械）。(R-dich) 重演函数本体、(R-σ-round)、`no_mixedChain_levelThree` 条件重述仍待 (C) 链落定。
+
 ## 当前状态（2026-12-09 13:xx–15:xx 轮，**(C) E3 第 12 轮已证、双机全绿、已推送——第一轮叶轮；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
 
 - **本轮四批落盘（代码提交＋验证＋推送均已闭合）**：
