@@ -2160,6 +2160,9 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_one_five_of_nine_creates
 #print axioms Erdos592.BuildState.isBfsDesignated_one_four_of_nine_creates
 #print axioms Erdos592.BuildState.isBfsDesignated_one_three_of_nine_creates
+#print axioms Erdos592.BuildState.isBfsDesignated_one_six_of_ten_creates
+#print axioms Erdos592.BuildState.isBfsDesignated_one_five_of_ten_creates
+#print axioms Erdos592.BuildState.isBfsDesignated_one_four_of_ten_creates
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_two
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_one_six
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_zero_six
