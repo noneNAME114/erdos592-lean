@@ -6668,6 +6668,697 @@ theorem bfsStepLeafAt_of_e3Tree_zero_zero_seven_t2
       by rw [hns]; exact hat, rfl, rfl⟩,
     rfl⟩
 
+set_option maxHeartbeats 400000 in
+/-- Round 19: the eighth leaf round (`r = 18`). After the seventh leaf
+round (`bfsLeafRound_eighteen`), the three trees take leaf steps at
+`[0, 0, 7]` in order `0, 1, 2` (values `55, 56, 57`; bounds `54 < 55`,
+`55 < 56`, `56 < 57`), ending at bound `57`. The conclusion carries
+the per-tree build equations (nineteen creates), the updated
+nextSlot/quota at `[0, 0]` (`8` / `C₂ - 8`), and the fund +
+region-tree preservation block for the next round. -/
+theorem bfsLeafRound_nineteen
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}} (hfund : IsFundSeq fund)
+    {T : SigmaGenTable} (hTtab : T.tab = e3TripleTab)
+    (hσ : T.σ.BoundRespecting) :
+    ∃ (T₁ T₂ : SigmaGenTable) (G₃ G₆ G₉ G₁₂ G₁₅ G₁₈ G₂₁ G₂₄ G₂₇ G₃₀ G₃₃ G₃₆ G₃₉ G₄₂ G₄₅ G₄₈ G₅₁ G₅₄ G₅₇ : ThreeIterState),
+      ThreeIterState.BalancedRound T T₁ (bfsTripleInitial fund hfund) G₃ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₂ G₃ G₆ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₆ G₉ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₉ G₁₂ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₁₂ G₁₅ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₁₅ G₁₈ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₁₈ G₂₁ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₂₁ G₂₄ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₂₄ G₂₇ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₂₇ G₃₀ ∧
+      ThreeIterState.BfsBalancedRound T₁ T₁ G₃₀ G₃₃ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₃₃.plays k), T₁.tab⟩ G₃₃ G₃₆ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₃₆.plays k), T₁.tab⟩ G₃₆ G₃₉ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₃₉.plays k), T₁.tab⟩ G₃₉ G₄₂ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₄₂.plays k), T₁.tab⟩ G₄₂ G₄₅ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₄₅.plays k), T₁.tab⟩ G₄₅ G₄₈ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₄₈.plays k), T₁.tab⟩ G₄₈ G₅₁ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₅₁.plays k), T₁.tab⟩ G₅₁ G₅₄ ∧
+      ThreeIterState.BfsLeafRound T₁ ⟨T₁.σ.refineSilentLeaf (fun k => G₅₄.plays k), T₁.tab⟩ G₅₄ G₅₇ ∧
+      G₅₇.bound = 57 ∧
+      (G₅₇.trees 0).play.entries = [(1, 11), (1, 15), (1, 19), (1, 20), (1, 24), (1, 28), (1, 29), (1, 33), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 0)] ∧
+      ¬ G₅₇.Complete ∧
+      (G₅₇.trees 0).build =
+        ((((((((((((((((((((bfsTripleInitial fund hfund).trees 0).build.create [] [0] ((0 : Fin 3).val + 2)).create [] [1] (7 - (0 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 0).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 0).children.length).create [1] [1, 0] (e3TripleNodeOneZero 0).children.length).create [1] [1, 1] (e3TripleNodeOneOne 0).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 0).children.length).create [1] [1, 3] (e3TripleNodeOneThree 0).children.length).create [1] [1, 4] (e3TripleNodeOneFour 0).children.length).create [1] [1, 5] (e3TripleNodeOneFive 0 (by decide)).children.length).create [1] [1, 6] (e3TripleNodeOneSix 0 (by decide)).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 ∧
+      (G₅₇.trees 0).build.created = {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} ∧
+      (G₅₇.trees 0).build.nextSlot [] = 2 ∧
+      (G₅₇.trees 0).build.quota [] = 0 ∧
+      (G₅₇.trees 0).build.nextSlot [0] = 2 ∧
+      (G₅₇.trees 0).build.quota [0] = 0 ∧
+      (G₅₇.trees 0).build.nextSlot [1] = 7 ∧
+      (G₅₇.trees 0).build.quota [1] = 0 ∧
+      (G₅₇.trees 0).build.nextSlot [0, 0] = 8 ∧
+      (G₅₇.trees 0).build.quota [0, 0] = 2 ∧
+      (G₅₇.trees 1).build =
+        ((((((((((((((((((((bfsTripleInitial fund hfund).trees 1).build.create [] [0] ((1 : Fin 3).val + 2)).create [] [1] (7 - (1 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 1).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 1).children.length).create [0] [0, 2] (e3TripleNodeZeroTwo 1 (by decide)).children.length).create [1] [1, 0] (e3TripleNodeOneZero 1).children.length).create [1] [1, 1] (e3TripleNodeOneOne 1).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 1).children.length).create [1] [1, 3] (e3TripleNodeOneThree 1).children.length).create [1] [1, 4] (e3TripleNodeOneFour 1).children.length).create [1] [1, 5] (e3TripleNodeOneFive 1 (by decide)).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 ∧
+      (G₅₇.trees 1).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} ∧
+      (G₅₇.trees 1).build.nextSlot [] = 2 ∧
+      (G₅₇.trees 1).build.quota [] = 0 ∧
+      (G₅₇.trees 1).build.nextSlot [0] = 3 ∧
+      (G₅₇.trees 1).build.quota [0] = 0 ∧
+      (G₅₇.trees 1).build.nextSlot [1] = 6 ∧
+      (G₅₇.trees 1).build.quota [1] = 0 ∧
+      (G₅₇.trees 1).build.nextSlot [0, 0] = 8 ∧
+      (G₅₇.trees 1).build.quota [0, 0] = 0 ∧
+      (G₅₇.trees 2).build =
+        ((((((((((((((((((((bfsTripleInitial fund hfund).trees 2).build.create [] [0] ((2 : Fin 3).val + 2)).create [] [1] (7 - (2 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 2).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 2).children.length).create [0] [0, 2] (e3TripleNodeZeroTwo 2 (by decide)).children.length).create [0] [0, 3] (e3TripleNodeZeroThree 2 (by decide)).children.length).create [1] [1, 0] (e3TripleNodeOneZero 2).children.length).create [1] [1, 1] (e3TripleNodeOneOne 2).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 2).children.length).create [1] [1, 3] (e3TripleNodeOneThree 2).children.length).create [1] [1, 4] (e3TripleNodeOneFour 2).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 ∧
+      (G₅₇.trees 2).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} ∧
+      (G₅₇.trees 2).build.nextSlot [] = 2 ∧
+      (G₅₇.trees 2).build.quota [] = 0 ∧
+      (G₅₇.trees 2).build.nextSlot [0] = 4 ∧
+      (G₅₇.trees 2).build.quota [0] = 0 ∧
+      (G₅₇.trees 2).build.nextSlot [1] = 5 ∧
+      (G₅₇.trees 2).build.quota [1] = 0 ∧
+      (G₅₇.trees 2).build.nextSlot [0, 0] = 8 ∧
+      (G₅₇.trees 2).build.quota [0, 0] = 1 ∧
+      ∀ (t : Fin 3),
+        (G₅₇.trees t).fund = fund ∧
+        (G₅₇.trees t).region.tree =
+          ((bfsTripleInitial fund hfund).trees t).region.tree := by
+  -- Round 18 gives the focus phase plus the first seven leaf rounds; the eighth leaf round is built on top.
+  obtain ⟨T₁, T₂, G₃, G₆, G₉, G₁₂, G₁₅, G₁₈, G₂₁, G₂₄, G₂₇, G₃₀, G₃₃, G₃₆, G₃₉, G₄₂, G₄₅, G₄₈, G₅₁, G₅₄,
+      hround₁, hround₂, hround₃, hround₄, hround₅, hround₆, hround₇, hround₈, hround₉, hround₁₀, hround₁₁, hround₁₂, hround₁₃, hround₁₄, hround₁₅, hround₁₆, hround₁₇, hround₁₈,
+      hb₅₄, hent₅₄, _, hb₅₄₀, hcr₅₄₀, hnsR₅₄₀, hqR₅₄₀, hns0₅₄₀, hq0₅₄₀, hns1₅₄₀, hq1₅₄₀, hns00₅₄₀, hq00₅₄₀,
+      hb₅₄₁, hcr₅₄₁, hnsR₅₄₁, hqR₅₄₁, hns0₅₄₁, hq0₅₄₁, hns1₅₄₁, hq1₅₄₁, hns00₅₄₁, hq00₅₄₁,
+      hb₅₄₂, hcr₅₄₂, hnsR₅₄₂, hqR₅₄₂, hns0₅₄₂, hq0₅₄₂, hns1₅₄₂, hq1₅₄₂, hns00₅₄₂, hq00₅₄₂,
+      hpost₅₄⟩ :=
+    bfsLeafRound_eighteen hfund hTtab hσ
+  have hG₅₄ : G₅₄.ThreeInv := ThreeIterState.bfsLeafRound_threeInv hround₁₈
+  have htreeG₅₄ : ∀ t : Fin 3,
+      (G₅₄.trees t).region.tree =
+        ((bfsTripleInitial fund hfund).trees t).region.tree := by
+    intro t
+    exact (hpost₅₄ t).2
+  -- Step 1: tree 0 at `[0, 0, 7]` (bound 54, value 55).
+  have hlab00_0 : (G₅₄.trees 0).region.labelAt [0, 0] = 1 := by
+    have hat : (G₅₄.trees 0).region.tree.atPath [0, 0] = some (e3TripleNodeZeroZero 0) := by
+      rw [htreeG₅₄ 0]
+      exact bfsTripleInitial_trees_atPath_zero_zero hfund 0
+    rw [Region.labelAt_of_atPath hat]
+    exact label_levelOne _
+  have hq_0 : 0 < (G₅₄.trees 0).build.quota [0, 0] := by
+    rw [hq00₅₄₀]
+    decide
+  have hdes_0 : (G₅₄.trees 0).build.IsBfsDesignated [0, 0, 7] := by
+    rw [hb₅₄₀]
+    exact BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t0
+      ((0 : Fin 3).val + 2)
+      (7 - (0 : Fin 3).val)
+      (e3TripleNodeZeroZero 0).children.length
+      (e3TripleNodeZeroOne 0).children.length
+      (e3TripleNodeOneZero 0).children.length
+      (e3TripleNodeOneOne 0).children.length
+      (e3TripleNodeOneTwo 0).children.length
+      (e3TripleNodeOneThree 0).children.length
+      (e3TripleNodeOneFour 0).children.length
+      (e3TripleNodeOneFive 0 (by decide)).children.length
+      (e3TripleNodeOneSix 0 (by decide)).children.length
+      (by decide) (by decide) (by decide)
+      (bfsTripleInitial_trees_created hfund 0)
+      (bfsTripleInitial_trees_nextSlot hfund 0)
+      (bfsTripleInitial_trees_quota hfund 0)
+  have hat00_0 : (G₅₄.trees 0).region.tree.atPath [0, 0, 7] =
+      some (WTree.node 0 (some (3 * 18 + (0 : Fin 3).val + 1)) []) := by
+    rw [htreeG₅₄ 0]
+    exact bfsTripleInitial_trees_atPath_zero_zero_seven hfund 0
+  have hfresh_0 : G₅₄.bound < 3 * 18 + (0 : Fin 3).val + 1 := by
+    rw [hb₅₄]
+    decide
+  have hleaf₀ := bfsStepLeafAt_of_e3Tree_zero_zero_seven_t0
+    hG₅₄ 0 hcr₅₄₀ hns00₅₄₀ hq_0 hdes_0 hat00_0 hfresh_0
+  set G₅₅ := G₅₄.stepLeaf 0 [0, 0] (3 * 18 + (0 : Fin 3).val + 1)
+    (WTree.node 0 (some (3 * 18 + (0 : Fin 3).val + 1)) []) hG₅₄ hfresh_0 with hG₅₅def
+  have hG₅₅ : G₅₅.ThreeInv := ThreeIterState.bfsStepLeafAt_threeInv hleaf₀
+  have hb₅₅ : G₅₅.bound = 55 := by
+    have h := ThreeIterState.stepLeaf_bound G₅₄ 0 [0, 0] (3 * 18 + (0 : Fin 3).val + 1)
+      (WTree.node 0 (some (3 * 18 + (0 : Fin 3).val + 1)) []) hG₅₄ hfresh_0
+    rw [hb₅₄] at h
+    exact h
+  have hent₅₅ : (G₅₅.trees 0).play.entries =
+      [(1, 11), (1, 15), (1, 19), (1, 20), (1, 24), (1, 28), (1, 29), (1, 33), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 0)] := by
+    rw [hG₅₅def]
+    rw [ThreeIterState.stepLeaf_play_entries_of_eq]
+    show ledgerStep (G₅₄.trees 0).play.entries
+        ((G₅₄.trees 0).region.labelAt [0, 0])
+        ((G₅₄.trees 0).build.quota [0, 0] - 1) 0 0 =
+      [(1, 11), (1, 15), (1, 19), (1, 20), (1, 24), (1, 28), (1, 29), (1, 33), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 0)]
+    rw [hent₅₄, hlab00_0, hq00₅₄₀]
+    simp [ledgerStep]
+  -- Tree 1 is untouched by step 1, so its build facts carry over.
+  have hb₅₅₁ : (G₅₅.trees 1).build = (G₅₄.trees 1).build := by
+    rw [hG₅₅def]
+    exact ThreeIterState.stepLeaf_build_of_ne (by decide : (1 : Fin 3) ≠ 0)
+  have hcr₅₅₁ : (G₅₅.trees 1).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6]} := by
+    rw [hb₅₅₁]
+    exact hcr₅₄₁
+  have htreeG₅₅ : ∀ t : Fin 3,
+      (G₅₅.trees t).region.tree =
+        ((bfsTripleInitial fund hfund).trees t).region.tree := by
+    intro t
+    rw [hG₅₅def, ThreeIterState.stepLeaf_region_tree]
+    exact htreeG₅₄ t
+  have hq00₅₅₁ : (G₅₅.trees 1).build.quota [0, 0] = 1 := by
+    rw [hb₅₅₁]
+    exact hq00₅₄₁
+  have hns00₅₅₁ : (G₅₅.trees 1).build.nextSlot [0, 0] = 7 := by
+    rw [hb₅₅₁]
+    exact hns00₅₄₁
+  -- Step 2: tree 1 at `[0, 0, 7]` (bound 55, value 56).
+  have hlab00_1 : (G₅₅.trees 1).region.labelAt [0, 0] = 1 := by
+    have hat : (G₅₅.trees 1).region.tree.atPath [0, 0] = some (e3TripleNodeZeroZero 1) := by
+      rw [htreeG₅₅ 1]
+      exact bfsTripleInitial_trees_atPath_zero_zero hfund 1
+    rw [Region.labelAt_of_atPath hat]
+    exact label_levelOne _
+  have hq_1 : 0 < (G₅₅.trees 1).build.quota [0, 0] := by
+    rw [hq00₅₅₁]
+    decide
+  have hdes_1 : (G₅₅.trees 1).build.IsBfsDesignated [0, 0, 7] := by
+    rw [hb₅₅₁, hb₅₄₁]
+    exact BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t1
+      ((1 : Fin 3).val + 2)
+      (7 - (1 : Fin 3).val)
+      (e3TripleNodeZeroZero 1).children.length
+      (e3TripleNodeZeroOne 1).children.length
+      (e3TripleNodeZeroTwo 1 (by decide)).children.length
+      (e3TripleNodeOneZero 1).children.length
+      (e3TripleNodeOneOne 1).children.length
+      (e3TripleNodeOneTwo 1).children.length
+      (e3TripleNodeOneThree 1).children.length
+      (e3TripleNodeOneFour 1).children.length
+      (e3TripleNodeOneFive 1 (by decide)).children.length
+      (by decide) (by decide) (by decide)
+      (bfsTripleInitial_trees_created hfund 1)
+      (bfsTripleInitial_trees_nextSlot hfund 1)
+      (bfsTripleInitial_trees_quota hfund 1)
+  have hat00_1 : (G₅₅.trees 1).region.tree.atPath [0, 0, 7] =
+      some (WTree.node 0 (some (3 * 18 + (1 : Fin 3).val + 1)) []) := by
+    rw [htreeG₅₅ 1]
+    exact bfsTripleInitial_trees_atPath_zero_zero_seven hfund 1
+  have hfresh_1 : G₅₅.bound < 3 * 18 + (1 : Fin 3).val + 1 := by
+    rw [hb₅₅]
+    decide
+  have hleaf₁ := bfsStepLeafAt_of_e3Tree_zero_zero_seven_t1
+    hG₅₅ 1 hcr₅₅₁ hns00₅₅₁ hq_1 hdes_1 hat00_1 hfresh_1
+  set G₅₆ := G₅₅.stepLeaf 1 [0, 0] (3 * 18 + (1 : Fin 3).val + 1)
+    (WTree.node 0 (some (3 * 18 + (1 : Fin 3).val + 1)) []) hG₅₅ hfresh_1 with hG₅₆def
+  have hG₅₆ : G₅₆.ThreeInv := ThreeIterState.bfsStepLeafAt_threeInv hleaf₁
+  have hb₅₆ : G₅₆.bound = 56 := by
+    have h := ThreeIterState.stepLeaf_bound G₅₅ 1 [0, 0] (3 * 18 + (1 : Fin 3).val + 1)
+      (WTree.node 0 (some (3 * 18 + (1 : Fin 3).val + 1)) []) hG₅₅ hfresh_1
+    rw [hb₅₅] at h
+    exact h
+  -- Tree 2 is untouched by steps 1 and 2, so its build facts carry over.
+  have hb₅₅₂ : (G₅₅.trees 2).build = (G₅₄.trees 2).build := by
+    rw [hG₅₅def]
+    exact ThreeIterState.stepLeaf_build_of_ne (by decide : (2 : Fin 3) ≠ 0)
+  have hb₅₆₂ : (G₅₆.trees 2).build = (G₅₅.trees 2).build := by
+    rw [hG₅₆def]
+    exact ThreeIterState.stepLeaf_build_of_ne (by decide : (2 : Fin 3) ≠ 1)
+  have hcr₅₆₂ : (G₅₆.trees 2).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6]} := by
+    rw [hb₅₆₂, hb₅₅₂]
+    exact hcr₅₄₂
+  have htreeG₅₆ : ∀ t : Fin 3,
+      (G₅₆.trees t).region.tree =
+        ((bfsTripleInitial fund hfund).trees t).region.tree := by
+    intro t
+    rw [hG₅₆def, ThreeIterState.stepLeaf_region_tree, hG₅₅def,
+      ThreeIterState.stepLeaf_region_tree]
+    exact htreeG₅₄ t
+  have hq00₅₆₂ : (G₅₆.trees 2).build.quota [0, 0] = 2 := by
+    rw [hb₅₆₂, hb₅₅₂]
+    exact hq00₅₄₂
+  have hns00₅₆₂ : (G₅₆.trees 2).build.nextSlot [0, 0] = 7 := by
+    rw [hb₅₆₂, hb₅₅₂]
+    exact hns00₅₄₂
+  -- Step 3: tree 2 at `[0, 0, 7]` (bound 56, value 57).
+  have hlab00_2 : (G₅₆.trees 2).region.labelAt [0, 0] = 1 := by
+    have hat : (G₅₆.trees 2).region.tree.atPath [0, 0] = some (e3TripleNodeZeroZero 2) := by
+      rw [htreeG₅₆ 2]
+      exact bfsTripleInitial_trees_atPath_zero_zero hfund 2
+    rw [Region.labelAt_of_atPath hat]
+    exact label_levelOne _
+  have hq_2 : 0 < (G₅₆.trees 2).build.quota [0, 0] := by
+    rw [hq00₅₆₂]
+    decide
+  have hdes_2 : (G₅₆.trees 2).build.IsBfsDesignated [0, 0, 7] := by
+    rw [hb₅₆₂, hb₅₅₂, hb₅₄₂]
+    exact BuildState.isBfsDesignated_zero_zero_seven_of_eighteen_creates_t2
+      ((2 : Fin 3).val + 2)
+      (7 - (2 : Fin 3).val)
+      (e3TripleNodeZeroZero 2).children.length
+      (e3TripleNodeZeroOne 2).children.length
+      (e3TripleNodeZeroTwo 2 (by decide)).children.length
+      (e3TripleNodeZeroThree 2 (by decide)).children.length
+      (e3TripleNodeOneZero 2).children.length
+      (e3TripleNodeOneOne 2).children.length
+      (e3TripleNodeOneTwo 2).children.length
+      (e3TripleNodeOneThree 2).children.length
+      (e3TripleNodeOneFour 2).children.length
+      (by decide) (by decide) (by decide)
+      (bfsTripleInitial_trees_created hfund 2)
+      (bfsTripleInitial_trees_nextSlot hfund 2)
+      (bfsTripleInitial_trees_quota hfund 2)
+  have hat00_2 : (G₅₆.trees 2).region.tree.atPath [0, 0, 7] =
+      some (WTree.node 0 (some (3 * 18 + (2 : Fin 3).val + 1)) []) := by
+    rw [htreeG₅₆ 2]
+    exact bfsTripleInitial_trees_atPath_zero_zero_seven hfund 2
+  have hfresh_2 : G₅₆.bound < 3 * 18 + (2 : Fin 3).val + 1 := by
+    rw [hb₅₆]
+    decide
+  have hleaf₂ := bfsStepLeafAt_of_e3Tree_zero_zero_seven_t2
+    hG₅₆ 2 hcr₅₆₂ hns00₅₆₂ hq_2 hdes_2 hat00_2 hfresh_2
+  set G₅₇ := G₅₆.stepLeaf 2 [0, 0] (3 * 18 + (2 : Fin 3).val + 1)
+    (WTree.node 0 (some (3 * 18 + (2 : Fin 3).val + 1)) []) hG₅₆ hfresh_2 with hG₅₇def
+  have hG₅₇ : G₅₇.ThreeInv := ThreeIterState.bfsStepLeafAt_threeInv hleaf₂
+  have hb₅₇ : G₅₇.bound = 57 := by
+    have h := ThreeIterState.stepLeaf_bound G₅₆ 2 [0, 0] (3 * 18 + (2 : Fin 3).val + 1)
+      (WTree.node 0 (some (3 * 18 + (2 : Fin 3).val + 1)) []) hG₅₆ hfresh_2
+    rw [hb₅₆] at h
+    exact h
+  -- Post-round-19 facts: entries (tree 0 untouched by steps 2 and 3),
+  -- non-completion, and the fund + region-tree block.
+  have hentries₅₇ : (G₅₇.trees 0).play.entries =
+      [(1, 11), (1, 15), (1, 19), (1, 20), (1, 24), (1, 28), (1, 29), (1, 33), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 2), (0, 0)] := by
+    rw [hG₅₇def, ThreeIterState.stepLeaf_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 2),
+      hG₅₆def, ThreeIterState.stepLeaf_play_entries_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    exact hent₅₅
+  have hunf₅₇ : ¬ G₅₇.Complete := by
+    intro hcomp
+    have hunf : (G₅₇.trees 0).play.Unfinished :=
+      ⟨(1, 2), by rw [hentries₅₇]; simp, by decide⟩
+    exact (PlayState.complete_iff_not_unfinished _).mp (hcomp 0) hunf
+  have hpost₅₇ : ∀ t : Fin 3,
+      (G₅₇.trees t).fund = fund ∧
+      (G₅₇.trees t).region.tree =
+        ((bfsTripleInitial fund hfund).trees t).region.tree := by
+    intro t
+    refine ⟨?_, ?_⟩
+    · rw [hG₅₇def, ThreeIterState.stepLeaf_fund, hG₅₆def,
+        ThreeIterState.stepLeaf_fund, hG₅₅def, ThreeIterState.stepLeaf_fund]
+      exact (hpost₅₄ t).1
+    · rw [hG₅₇def, ThreeIterState.stepLeaf_region_tree, hG₅₆def,
+        ThreeIterState.stepLeaf_region_tree, hG₅₅def,
+        ThreeIterState.stepLeaf_region_tree]
+      exact (hpost₅₄ t).2
+  -- Post-round-19 build facts, tree 0 (round-19 leaf create at `[0, 0, 7]`).
+  have hb₅₇₀ : (G₅₇.trees 0).build =
+      ((((((((((((((((((((bfsTripleInitial fund hfund).trees 0).build.create [] [0] ((0 : Fin 3).val + 2)).create [] [1] (7 - (0 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 0).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 0).children.length).create [1] [1, 0] (e3TripleNodeOneZero 0).children.length).create [1] [1, 1] (e3TripleNodeOneOne 0).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 0).children.length).create [1] [1, 3] (e3TripleNodeOneThree 0).children.length).create [1] [1, 4] (e3TripleNodeOneFour 0).children.length).create [1] [1, 5] (e3TripleNodeOneFive 0 (by decide)).children.length).create [1] [1, 6] (e3TripleNodeOneSix 0 (by decide)).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 := by
+    have h1 : (G₅₇.trees 0).build = (G₅₆.trees 0).build := by
+      rw [hG₅₇def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (0 : Fin 3) ≠ 2)]
+    have h2 : (G₅₆.trees 0).build = (G₅₅.trees 0).build := by
+      rw [hG₅₆def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (0 : Fin 3) ≠ 1)]
+    have h3 : (G₅₅.trees 0).build =
+        (G₅₄.trees 0).build.create [0, 0] [0, 0, 7] 0 := by
+      rw [hG₅₅def]
+      rw [ThreeIterState.stepLeaf_build_of_eq, IterState.leafStep_build,
+        hns00₅₄₀, List.cons_append, List.cons_append, List.nil_append]
+    rw [h1, h2, h3, hb₅₄₀]
+  have hcr₅₇₀ : (G₅₇.trees 0).build.created =
+      {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} := by
+    rw [hb₅₇₀]
+    ext x
+    simp only [BuildState.create_mem_created,
+      bfsTripleInitial_trees_created hfund 0, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hnsR₅₇₀ : (G₅₇.trees 0).build.nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 0).build []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₀]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 := by omega
+      rcases hm with rfl | rfl <;> simp [hcr₅₇₀]
+  have hqR₅₇₀ : (G₅₇.trees 0).build.quota [] = 0 := by
+    rw [hb₅₇₀, ← hb₅₄₀]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 0).build) (p := [0, 0]) (q := [0, 0, 7]) (x := []) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hqR₅₄₀
+  have hns0₅₇₀ : (G₅₇.trees 0).build.nextSlot [0] = 2 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 0).build [0]) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₀]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 := by omega
+      rcases hm with rfl | rfl <;> simp [hcr₅₇₀]
+  have hq0₅₇₀ : (G₅₇.trees 0).build.quota [0] = 0 := by
+    rw [hb₅₇₀, ← hb₅₄₀]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 0).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [0]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq0₅₄₀
+  have hns1₅₇₀ : (G₅₇.trees 0).build.nextSlot [1] = 7 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 0).build [1]) = 7
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₀]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₀]
+  have hq1₅₇₀ : (G₅₇.trees 0).build.quota [1] = 0 := by
+    rw [hb₅₇₀, ← hb₅₄₀]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 0).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [1]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq1₅₄₀
+  have hns00₅₇₀ : (G₅₇.trees 0).build.nextSlot [0, 0] = 8 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 0).build [0, 0]) = 8
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₀]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₀]
+  have hq00₅₇₀ : (G₅₇.trees 0).build.quota [0, 0] = 2 := by
+    rw [hb₅₇₀, ← hb₅₄₀]
+    have h1 := BuildState.create_quota_parent
+      (B := (G₅₄.trees 0).build) (p := [0, 0]) (q := [0, 0, 7]) (qq := 0)
+      (by decide)
+    rw [h1, hq00₅₄₀]
+  -- Post-round-19 build facts, tree 1 (round-19 leaf create at `[0, 0, 7]`).
+  have hb₅₇₁ : (G₅₇.trees 1).build =
+      ((((((((((((((((((((bfsTripleInitial fund hfund).trees 1).build.create [] [0] ((1 : Fin 3).val + 2)).create [] [1] (7 - (1 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 1).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 1).children.length).create [0] [0, 2] (e3TripleNodeZeroTwo 1 (by decide)).children.length).create [1] [1, 0] (e3TripleNodeOneZero 1).children.length).create [1] [1, 1] (e3TripleNodeOneOne 1).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 1).children.length).create [1] [1, 3] (e3TripleNodeOneThree 1).children.length).create [1] [1, 4] (e3TripleNodeOneFour 1).children.length).create [1] [1, 5] (e3TripleNodeOneFive 1 (by decide)).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 := by
+    have h1 : (G₅₇.trees 1).build = (G₅₆.trees 1).build := by
+      rw [hG₅₇def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (1 : Fin 3) ≠ 2)]
+    have h3 : (G₅₅.trees 1).build = (G₅₄.trees 1).build := by
+      rw [hG₅₅def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (1 : Fin 3) ≠ 0)]
+    have h2 : (G₅₆.trees 1).build =
+        (G₅₅.trees 1).build.create [0, 0] [0, 0, 7] 0 := by
+      rw [hG₅₆def]
+      rw [ThreeIterState.stepLeaf_build_of_eq, IterState.leafStep_build,
+        hns00₅₅₁, List.cons_append, List.cons_append, List.nil_append]
+    rw [h1, h2, h3, hb₅₄₁]
+  have hcr₅₇₁ : (G₅₇.trees 1).build.created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} := by
+    rw [hb₅₇₁]
+    ext x
+    simp only [BuildState.create_mem_created,
+      bfsTripleInitial_trees_created hfund 1, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hnsR₅₇₁ : (G₅₇.trees 1).build.nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 1).build []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₁]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 := by omega
+      rcases hm with rfl | rfl <;> simp [hcr₅₇₁]
+  have hqR₅₇₁ : (G₅₇.trees 1).build.quota [] = 0 := by
+    rw [hb₅₇₁, ← hb₅₄₁]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 1).build) (p := [0, 0]) (q := [0, 0, 7]) (x := []) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hqR₅₄₁
+  have hns0₅₇₁ : (G₅₇.trees 1).build.nextSlot [0] = 3 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 1).build [0]) = 3
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₁]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 := by omega
+      rcases hm with rfl | rfl | rfl <;> simp [hcr₅₇₁]
+  have hq0₅₇₁ : (G₅₇.trees 1).build.quota [0] = 0 := by
+    rw [hb₅₇₁, ← hb₅₄₁]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 1).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [0]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq0₅₄₁
+  have hns1₅₇₁ : (G₅₇.trees 1).build.nextSlot [1] = 6 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 1).build [1]) = 6
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₁]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₁]
+  have hq1₅₇₁ : (G₅₇.trees 1).build.quota [1] = 0 := by
+    rw [hb₅₇₁, ← hb₅₄₁]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 1).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [1]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq1₅₄₁
+  have hns00₅₇₁ : (G₅₇.trees 1).build.nextSlot [0, 0] = 8 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 1).build [0, 0]) = 8
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₁]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₁]
+  have hq00₅₇₁ : (G₅₇.trees 1).build.quota [0, 0] = 0 := by
+    rw [hb₅₇₁, ← hb₅₄₁]
+    have h1 := BuildState.create_quota_parent
+      (B := (G₅₄.trees 1).build) (p := [0, 0]) (q := [0, 0, 7]) (qq := 0)
+      (by decide)
+    rw [h1, hq00₅₄₁]
+  -- Post-round-19 build facts, tree 2 (round-19 leaf create at `[0, 0, 7]`).
+  have hb₅₇₂ : (G₅₇.trees 2).build =
+      ((((((((((((((((((((bfsTripleInitial fund hfund).trees 2).build.create [] [0] ((2 : Fin 3).val + 2)).create [] [1] (7 - (2 : Fin 3).val)).create [0] [0, 0] (e3TripleNodeZeroZero 2).children.length).create [0] [0, 1] (e3TripleNodeZeroOne 2).children.length).create [0] [0, 2] (e3TripleNodeZeroTwo 2 (by decide)).children.length).create [0] [0, 3] (e3TripleNodeZeroThree 2 (by decide)).children.length).create [1] [1, 0] (e3TripleNodeOneZero 2).children.length).create [1] [1, 1] (e3TripleNodeOneOne 2).children.length).create [1] [1, 2] (e3TripleNodeOneTwo 2).children.length).create [1] [1, 3] (e3TripleNodeOneThree 2).children.length).create [1] [1, 4] (e3TripleNodeOneFour 2).children.length).create [0, 0] [0, 0, 0] 0).create [0, 0] [0, 0, 1] 0).create [0, 0] [0, 0, 2] 0).create [0, 0] [0, 0, 3] 0).create [0, 0] [0, 0, 4] 0).create [0, 0] [0, 0, 5] 0).create [0, 0] [0, 0, 6] 0).create [0, 0] [0, 0, 7] 0 := by
+    have h2 : (G₅₆.trees 2).build = (G₅₅.trees 2).build := by
+      rw [hG₅₆def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (2 : Fin 3) ≠ 1)]
+    have h3 : (G₅₅.trees 2).build = (G₅₄.trees 2).build := by
+      rw [hG₅₅def]
+      rw [ThreeIterState.stepLeaf_build_of_ne (by decide : (2 : Fin 3) ≠ 0)]
+    have h1 : (G₅₇.trees 2).build =
+        (G₅₆.trees 2).build.create [0, 0] [0, 0, 7] 0 := by
+      rw [hG₅₇def]
+      rw [ThreeIterState.stepLeaf_build_of_eq, IterState.leafStep_build,
+        hns00₅₆₂, List.cons_append, List.cons_append, List.nil_append]
+    rw [h1, h2, h3, hb₅₄₂]
+  have hcr₅₇₂ : (G₅₇.trees 2).build.created =
+      {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7]} := by
+    rw [hb₅₇₂]
+    ext x
+    simp only [BuildState.create_mem_created,
+      bfsTripleInitial_trees_created hfund 2, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+    · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inr (Or.inr (Or.inl rfl))
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl rfl
+  have hnsR₅₇₂ : (G₅₇.trees 2).build.nextSlot [] = 2 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 2).build []) = 2
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₂]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 := by omega
+      rcases hm with rfl | rfl <;> simp [hcr₅₇₂]
+  have hqR₅₇₂ : (G₅₇.trees 2).build.quota [] = 0 := by
+    rw [hb₅₇₂, ← hb₅₄₂]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 2).build) (p := [0, 0]) (q := [0, 0, 7]) (x := []) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hqR₅₄₂
+  have hns0₅₇₂ : (G₅₇.trees 2).build.nextSlot [0] = 4 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 2).build [0]) = 4
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₂]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 := by omega
+      rcases hm with rfl | rfl | rfl | rfl <;> simp [hcr₅₇₂]
+  have hq0₅₇₂ : (G₅₇.trees 2).build.quota [0] = 0 := by
+    rw [hb₅₇₂, ← hb₅₄₂]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 2).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [0]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq0₅₄₂
+  have hns1₅₇₂ : (G₅₇.trees 2).build.nextSlot [1] = 5 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 2).build [1]) = 5
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₂]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₂]
+  have hq1₅₇₂ : (G₅₇.trees 2).build.quota [1] = 0 := by
+    rw [hb₅₇₂, ← hb₅₄₂]
+    have h2 := BuildState.create_quota_other
+      (B := (G₅₄.trees 2).build) (p := [0, 0]) (q := [0, 0, 7]) (x := [1]) (qq := 0)
+      (by decide) (by decide)
+    rw [h2]
+    exact hq1₅₄₂
+  have hns00₅₇₂ : (G₅₇.trees 2).build.nextSlot [0, 0] = 8 := by
+    show Nat.find (exists_missing_slot (G₅₇.trees 2).build [0, 0]) = 8
+    rw [Nat.find_eq_iff]
+    constructor
+    · rw [hcr₅₇₂]
+      decide
+    · intro m hm
+      have hm : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 := by omega
+      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hcr₅₇₂]
+  have hq00₅₇₂ : (G₅₇.trees 2).build.quota [0, 0] = 1 := by
+    rw [hb₅₇₂, ← hb₅₄₂]
+    have h1 := BuildState.create_quota_parent
+      (B := (G₅₄.trees 2).build) (p := [0, 0]) (q := [0, 0, 7]) (qq := 0)
+      (by decide)
+    rw [h1, hq00₅₄₂]
+  exact ⟨T₁, T₂, G₃, G₆, G₉, G₁₂, G₁₅, G₁₈, G₂₁, G₂₄, G₂₇, G₃₀, G₃₃, G₃₆, G₃₉, G₄₂, G₄₅, G₄₈, G₅₁, G₅₄, G₅₇,
+    hround₁, hround₂, hround₃, hround₄, hround₅, hround₆, hround₇, hround₈, hround₉, hround₁₀, hround₁₁, hround₁₂, hround₁₃, hround₁₄, hround₁₅, hround₁₆, hround₁₇, hround₁₈,
+    ⟨0, 1, 2, G₅₅, G₅₆, by decide, by decide, by decide, rfl, hleaf₀, hleaf₁, hleaf₂⟩,
+    hb₅₇, hentries₅₇, hunf₅₇,
+    hb₅₇₀, hcr₅₇₀, hnsR₅₇₀, hqR₅₇₀, hns0₅₇₀, hq0₅₇₀, hns1₅₇₀, hq1₅₇₀, hns00₅₇₀, hq00₅₇₀,
+    hb₅₇₁, hcr₅₇₁, hnsR₅₇₁, hqR₅₇₁, hns0₅₇₁, hq0₅₇₁, hns1₅₇₁, hq1₅₇₁, hns00₅₇₁, hq00₅₇₁,
+    hb₅₇₂, hcr₅₇₂, hnsR₅₇₂, hqR₅₇₂, hns0₅₇₂, hq0₅₇₂, hns1₅₇₂, hq1₅₇₂, hns00₅₇₂, hq00₅₇₂,
+    hpost₅₇⟩
+
 end E3NineteenthRound
 
 end Erdos592
