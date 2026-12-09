@@ -8338,4 +8338,71 @@ theorem bfsLeafRound_twenty
 
 end E3TwentiethRound
 
+section E3TwentyFirstRound
+
+/-- The leaf step at `[0, 0, 9]` on tree `0` after round 20: the tenth leaf step of the E3 family (round 21, `r = 20`), value `3 * 20 + 0 + 1 = 61`, parent `[0, 0]` created with positive quota and BFS-designated next slot `9`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_zero_nine_t0
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7], [0, 0, 8]})
+    (hns : (G.trees t).build.nextSlot [0, 0] = 9)
+    (hquota : 0 < (G.trees t).build.quota [0, 0])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 0, 9])
+    (hat : (G.trees t).region.tree.atPath [0, 0, 9] =
+      some (WTree.node 0 (some (3 * 20 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 20 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 0] (3 * 20 + t.val + 1)
+        (WTree.node 0 (some (3 * 20 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 0], 3 * 20 + t.val + 1,
+    WTree.node 0 (some (3 * 20 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 0], 3 * 20 + t.val + 1,
+      WTree.node 0 (some (3 * 20 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 1, 1]` on tree `1` after round 20: the tenth leaf step of the E3 family (round 21, `r = 20`), value `3 * 20 + 1 + 1 = 62`, parent `[0, 1]` created with positive quota and BFS-designated next slot `1`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_one_one_t1
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7], [0, 1, 0]})
+    (hns : (G.trees t).build.nextSlot [0, 1] = 1)
+    (hquota : 0 < (G.trees t).build.quota [0, 1])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 1, 1])
+    (hat : (G.trees t).region.tree.atPath [0, 1, 1] =
+      some (WTree.node 0 (some (3 * 20 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 20 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 1] (3 * 20 + t.val + 1)
+        (WTree.node 0 (some (3 * 20 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 1], 3 * 20 + t.val + 1,
+    WTree.node 0 (some (3 * 20 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 1], 3 * 20 + t.val + 1,
+      WTree.node 0 (some (3 * 20 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+/-- The leaf step at `[0, 1, 0]` on tree `2` after round 20: the tenth leaf step of the E3 family (round 21, `r = 20`), value `3 * 20 + 2 + 1 = 63`, parent `[0, 1]` created with positive quota and BFS-designated next slot `0`. -/
+theorem bfsStepLeafAt_of_e3Tree_zero_one_zero_t2
+    {G : ThreeIterState} (hG : G.ThreeInv) (t : Fin 3)
+    (hcreated : (G.trees t).build.created = {[], [0], [1], [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 4], [0, 0, 5], [0, 0, 6], [0, 0, 7], [0, 0, 8]})
+    (hns : (G.trees t).build.nextSlot [0, 1] = 0)
+    (hquota : 0 < (G.trees t).build.quota [0, 1])
+    (hdes : (G.trees t).build.IsBfsDesignated [0, 1, 0])
+    (hat : (G.trees t).region.tree.atPath [0, 1, 0] =
+      some (WTree.node 0 (some (3 * 20 + t.val + 1)) []))
+    (hfresh : G.bound < 3 * 20 + t.val + 1) :
+    ThreeIterState.BfsStepLeafAt G
+      (G.stepLeaf t [0, 1] (3 * 20 + t.val + 1)
+        (WTree.node 0 (some (3 * 20 + t.val + 1)) []) hG hfresh) t := by
+  exact ⟨[0, 1], 3 * 20 + t.val + 1,
+    WTree.node 0 (some (3 * 20 + t.val + 1)) [], hG, hfresh,
+    ⟨[0, 1], 3 * 20 + t.val + 1,
+      WTree.node 0 (some (3 * 20 + t.val + 1)) [],
+      by rw [hcreated]; simp, hquota, by rw [hns]; exact hdes,
+      by rw [hns]; exact hat, rfl, rfl⟩,
+    rfl⟩
+
+end E3TwentyFirstRound
+
 end Erdos592
