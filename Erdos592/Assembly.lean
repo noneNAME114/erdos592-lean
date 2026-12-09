@@ -3551,6 +3551,27 @@ theorem ThreeIterState.stepFocus_play_entries_of_ne {G : ThreeIterState} {t : Fi
   simp only [ThreeIterState.stepFocus, ThreeIterState.stepFocusTrees, hi, if_false,
     IterState.syncTwoRounds]
 
+/-- A leaf step of the three-tree iteration leaves the ledger of the
+stepping tree equal to the single-tree leaf step's ledger (the
+synchronisation keeps the entries). -/
+theorem ThreeIterState.stepLeaf_play_entries_of_eq {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} :
+    ((G.stepLeaf t p n nq hG hfresh).trees t).play.entries =
+      ((G.trees t).leafStep p n nq).play.entries := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees,
+    IterState.syncTwoRounds, if_true]
+
+/-- A leaf step of the three-tree iteration leaves the ledger of every
+non-stepping tree untouched. -/
+theorem ThreeIterState.stepLeaf_play_entries_of_ne {G : ThreeIterState} {t : Fin 3}
+    {p : List ℕ} {n : ℕ} {nq : WTree.{0}}
+    {hG : G.ThreeInv} {hfresh : G.bound < n} {i : Fin 3} (hi : i ≠ t) :
+    ((G.stepLeaf t p n nq hG hfresh).trees i).play.entries =
+      (G.trees i).play.entries := by
+  simp only [ThreeIterState.stepLeaf, ThreeIterState.stepLeafTrees, hi, if_false,
+    IterState.syncTwoRounds]
+
 /-- The build component of a single-tree focus step: the designated
 position joins the created set with the new node's successor count as
 its quota. -/
@@ -11929,6 +11950,54 @@ theorem bfsTripleInitial_trees_atPath_one_six {fund : Ordinal.{0} → ℕ → Or
   · exact absurd ht (by decide)
 
 end E3OneSixApi
+
+section E3LeafZeroZeroZeroApi
+
+/-- The leaf at `[0, 0, 0]` of any E3 tree carries the first leaf value
+`3 * 11 + k + 1` (round 12, `r = 11`: the focus phase is 11 steps, so
+the first leaf value is `34 + k`). -/
+theorem e3Tree_atPath_zero_zero_zero (k : ℕ) (hk : k < 3) :
+    (e3Tree k).atPath [0, 0, 0] =
+      some (WTree.node 0 (some (3 * 11 + k + 1)) []) := by
+  have hm : 0 < (e3Groups k).length := by
+    rw [e3Groups_length k hk]
+    decide
+  have hj : 0 < ((e3Groups k)[0]'hm).length := by
+    have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · show (0 : ℕ) < 2
+      decide
+    · show (0 : ℕ) < 3
+      decide
+    · show (0 : ℕ) < 4
+      decide
+  have hi : 0 < (((e3Groups k)[0]'hm)[0]'hj).length := by
+    have hk' : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases hk' with rfl | rfl | rfl
+    · show (0 : ℕ) < 10
+      decide
+    · show (0 : ℕ) < 8
+      decide
+    · show (0 : ℕ) < 9
+      decide
+  have hat := e3Tree_atPath_triple k (m := 0) (j := 0) (i := 0) hm hj hi
+  rw [hat]
+  congr 1
+  have hv := e3Tree_leaf_value k (m := 0) (j := 0) (i := 0) hm hj hi
+  rw [hv, e3F_eq k hk]
+  simp [leafOffset]
+
+/-- Every tree of the E3 initial state sits on its `[0, 0, 0]` leaf,
+with value `3 * 11 + t + 1`. -/
+theorem bfsTripleInitial_trees_atPath_zero_zero_zero
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) (t : Fin 3) :
+    ((bfsTripleInitial fund hfund).trees t).region.tree.atPath [0, 0, 0] =
+      some (WTree.node 0 (some (3 * 11 + t.val + 1)) []) := by
+  rcases fin_three_eq t with rfl | rfl | rfl <;>
+    exact e3Tree_atPath_zero_zero_zero _ (by decide)
+
+end E3LeafZeroZeroZeroApi
 
 section E3BfsOrder
 

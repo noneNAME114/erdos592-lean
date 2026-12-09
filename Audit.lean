@@ -2183,3 +2183,7 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsBalancedRound_eight
 #print axioms Erdos592.bfsBalancedRound_nine
 #print axioms Erdos592.bfsBalancedRound_ten
+#print axioms Erdos592.e3Tree_atPath_zero_zero_zero
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_zero_zero
+#print axioms Erdos592.ThreeIterState.stepLeaf_play_entries_of_eq
+#print axioms Erdos592.ThreeIterState.stepLeaf_play_entries_of_ne
