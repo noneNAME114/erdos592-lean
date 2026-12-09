@@ -2134,3 +2134,4 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_two_seven
 #print axioms Erdos592.bfsStepFocusTableAt_of_e3Tree_one_one_seven
 #print axioms Erdos592.bfsBalancedRound_seven
+#print axioms Erdos592.bfsBalancedRound_eight
