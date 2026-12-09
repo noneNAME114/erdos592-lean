@@ -2167,3 +2167,4 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsBalancedRound_seven
 #print axioms Erdos592.bfsBalancedRound_eight
 #print axioms Erdos592.bfsBalancedRound_nine
+#print axioms Erdos592.bfsBalancedRound_ten
