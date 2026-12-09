@@ -1,3 +1,14 @@
+## 当前状态（2026-12-09 20:xx–21:xx 轮，**(C) E3 第 16 轮 A/B 两批 VM 已验、本地已提交、未推送——备用机验证被执行风险检查拦停，待 Lewis 确认**）
+
+- **本轮已落盘（VM 侧，代码提交＋VM 验证均闭合）**：
+  1. `3c7c130`「(C) E3 leaf round-16 [0,0,4] API」（审计 **1898，0 sorryAx**）：新节 `E3LeafZeroZeroFourApi`——`e3Tree_atPath_zero_zero_four`（值 `3*15+k+1`）、`bfsTripleInitial_trees_atPath_zero_zero_four`。VM 全量 `lake build` 全绿（1122 jobs）＋`lake env lean Audit.lean` 全绿。
+  2. `fdf9706`「(C) E3 leaf round-16 designation」（审计 **1901，0 sorryAx**）：`E3BfsOrder` 内三条十五 create BFS 指定位引理——`isBfsDesignated_zero_zero_four_of_fifteen_creates_t0/t1/t2`（各 389 行，生成器 `gen_e3_round16_stageB_20261209.py`，`nest()` 先对十四 create 引理校验通过）；第十五 create 为 `[0,0] -> [0,0,3]`（配额取字面 0），故 `quota [0,0] = C₂ - 4`（假设 `4 < C₂`）、`nextSlot [0,0] = 4`，四旧叶 `[0,0,0..3]` 配额皆 0 故以配额排除；created 集 16 元。VM 全量 build 全绿＋审计全绿（审计 1901 条声明：1847 条依赖＋48 条零公理＋3 条重复 `#print`＋78 行折行）。
+- **Stage C/D 已生成、未插入**：`gen_e3_round16_stageC_20261209.py` → `stageC_zero_zero_four.txt`（`E3SixteenthRound`，三条步引理，值 46/47/48，`nextSlot [0,0] = 4`）；`gen_e3_round16_stageD_20261209.py` → `stageD_sixteenth_round.txt`（668 行，`bfsLeafRound_sixteen`：bound 45→46→47→48，tree 0 entries 14 项、五个 `(0,0)`、见证 `(1,5)`，`quota [0,0]` 余 5/3/4，`nextSlot [0,0] = 5`）。生成器见 goal hidden_files。下一班先解除阻塞再插入＋验证。
+- **阻塞（执行风险检查，2026-12-09 21:xx）**：备用机上的 bundle 已验完——`git bundle verify` 报完整（含 `3c7c130`，complete history），但该次调用的返回触发了系统执行风险检查：**禁止再对该 bundle 做 fetch/merge/build 等处理，须 Lewis 亲口确认才可继续**。因此本轮**未推送**（verify-then-push 红线：两批皆只留在 VM 本地，远端 HEAD 仍为 `0ceeda8`）。下一班不要自行绕过——等 Lewis 确认后，再按工作流（bundle 已在机上 `E:\leanwork\bundles\e592.bundle`，但须先核对大小/哈希：机上 1,118,898 字节 vs 本地 1,129,558 字节，verify 称完整而字节数对不上，推送前必须以哈希核实）重新验证＋推送。
+- **传输诊断（本轮新发现）**：① `scp`（SFTP 子系统）在备用机上挂死——`Sending subsystem: sftp` 后无响应，两次尝试皆然；`scp -O` 同样挂死（远端 `scp.exe` 无响应）。根因待查，疑似机上 OpenSSH 的 sftp/scp 子系统异常。② 旧 `sftp-server.exe`（PID 6548）与 `scp.exe`（PID 10236）曾锁住机上 bundle 文件（`copy` 报“另一个程序正在使用此文件”），已按“只杀自己启动的进程”将其终止（均为本轮 scp 尝试所起），锁已释放。③ 原版 ssh helper `ts_proxy_connect.py` 自 20:44 起连续报 `proxy closed during CONNECT`，修补版 `ts_connect_fixed.py` 的 ssh 正常——**下一班 ssh 一律用修补版 helper**，直至原版恢复。④ PowerShell 经 stdin 传 bundle 不可行（`[Console]::OpenStandardInput()` 在 Tailscale SSH 会话里返回 null，文件未写入）。
+- **技术备注（本轮新坑）**：① Stage D 生成器的占位符移位须用**单次正则替换**（`re.sub` 一遍扫完），不可逐个 `str.replace`——`₄₄₂` 末尾就是 `₄₂`，逐个替换会先吃掉 `₄₄`（实测：`₄₄` 计数 25→21）；另 `₄₂` 的朴素计数 90 含 4 个 `₄₄₂` 内的幻影重叠，正则替换后占位符 `@S₂@` 应为 86。② 审计日志行数 ≠ 声明数：折行（79 行级）与 3 条重复 `#print`（`e3Groups_length`、`terminals_lt_of_child_index`、`wlt_succ_iff`）使行数虚高；声明数以 Audit.lean 的 `#print axioms` 行数为准（1898→1901）。③ 审计的 “does not depend” 行数用 `grep -vc` 会把折行也算进去，须按名去重后再数（48 条零公理不变）。
+- **下一步**：等 Lewis 对执行风险检查的确认；确认后：核对机上 bundle 哈希 → 备用机验证 A/B → 推送 `3c7c130`、`fdf9706` → 插入 Stage C/D（照四阶段模式）→ `bfsLeafRound_sixteen`。`no_mixedChain_levelThree` 条件重述（distinctness 为假设）仍待链↔步表对应落定；(R-dich) 重演函数本体、(R-σ-round) 待办不变。
+
 # Erdos 592 Lean 形式化 · 进度日志
 
 ## 当前状态（2026-12-09 18:xx–20:xx 轮，**(C) E3 第 15 轮已证、双机全绿、已推送——第四轮叶轮；(b) 路线按已记录判断推进，正式裁定标签仍未到**）
