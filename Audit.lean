@@ -23,6 +23,7 @@ import Erdos592.AssemblyBfsOrderLeaf3
 import Erdos592.AssemblyBfsOrderLeaf4
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
+import Erdos592.AssemblyRounds2
 import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
@@ -2375,3 +2376,7 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_six_of_twenty_seven_creates_t0
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_eight_of_twenty_seven_creates_t1
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_seven_of_twenty_seven_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_six_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_eight_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_seven_t2
+#print axioms Erdos592.bfsLeafRound_twenty_eight
