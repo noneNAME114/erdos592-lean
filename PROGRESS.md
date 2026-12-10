@@ -1,3 +1,5 @@
+## 当前状态（2026-12-10 21:xx 轮续，**第 28 轮 Stage A 已落盘**：`9ebbc0a`「(C) E3 leaf round-28 [0,1,6]/[0,1,8]/[0,1,7] API」（审计 **2040，0 sorryAx**；`E3LeafZeroOneSixT0Api` 值 82、`E3LeafZeroOneEightApi` 值 83、`E3LeafZeroOneSevenT2Api` 值 84；Assembly 构建 1042 jobs 全绿）。下一班从 Stage B 接：第 28 轮二十七 create 指定位（t0 `[0,1,6]` hq01 `C₃ - 6`、t1 `[0,1,8]` `C₃ - 8`、t2 `[0,1,7]` `C₃ - 7`，28 元 created 集，`or_chain` 裸 `rfl` 深度 27，校验源 Leaf3 二十六 create 引理），再 C+D（bound 81→84，末态 `[0,1]` nextSlot/quota 7/4、9/3、8/5，entries `(0,0)×16,(1,4)`）。备用机仍不可达，远端仍 `887b99d`，VM 本地领先 28 个提交（至本条）。日志 `e592_build_stageA28_vm.txt`／`e592_audit_stageA28_vm.txt`，脚本 `derive_genA28_20261210.py` 等见 goal hidden_files。
+
 ## 当前状态（2026-12-10 19:xx–21:xx 轮，**(C) E3 第 27 轮全部完成、VM 全绿、本地已提交——第十六轮叶轮：三树皆在 [0,1] 取叶，[0,1] 配额 5/4/6；备用机不可达回落 VM，中继仍在主 Muse，远端仍为 887b99d**）
 
 - **本轮三批落盘（VM 侧，代码提交＋VM 验证均闭合）**：
