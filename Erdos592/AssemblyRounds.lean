@@ -16,6 +16,7 @@ import Erdos592.Assembly
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
+import Erdos592.AssemblyBfsOrderLeaf3
 import Erdos592.AssemblySteps
 
 open Ordinal Erdos592
