@@ -2361,3 +2361,7 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_five_of_twenty_six_creates_t0
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_seven_of_twenty_six_creates_t1
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_six_of_twenty_six_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_five_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_seven_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_six_t2
+#print axioms Erdos592.bfsLeafRound_twenty_seven
