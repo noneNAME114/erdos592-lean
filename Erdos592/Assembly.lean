@@ -13237,6 +13237,102 @@ theorem bfsTripleInitial_trees_atPath_zero_one_eight_t2
 
 end E3LeafZeroOneEightT2Api
 
+section E3LeafZeroOneEightT0Api
+
+/-- The leaf at `[0, 1, 8]` of tree `0` carries value `88` (round 30,
+`r = 29`: `leafOffset` is 10 -- the ten leaves of `[0, 0]` -- hence
+`3 * (11 + 10 + 8) + 0 + 1 = 88`). -/
+theorem e3Tree_atPath_zero_one_eight_t0 :
+    (e3Tree 0).atPath [0, 1, 8] =
+      some (WTree.node 0 (some 88) []) := by
+  have hm : 0 < (e3Groups 0).length := by
+    rw [e3Groups_length 0 (by decide)]
+    decide
+  have hj : 1 < ((e3Groups 0)[0]'hm).length := by
+    show (1 : ℕ) < 2
+    decide
+  have hi : 8 < (((e3Groups 0)[0]'hm)[1]'hj).length := by
+    show (8 : ℕ) < 11
+    decide
+  have hat := e3Tree_atPath_triple 0 (m := 0) (j := 1) (i := 8) hm hj hi
+  rw [hat]
+  congr 1
+
+/-- Tree `0` of the E3 initial state sits on its `[0, 1, 8]` leaf,
+with value `88`. -/
+theorem bfsTripleInitial_trees_atPath_zero_one_eight_t0
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ((bfsTripleInitial fund hfund).trees 0).region.tree.atPath [0, 1, 8] =
+      some (WTree.node 0 (some 88) []) :=
+  e3Tree_atPath_zero_one_eight_t0
+
+end E3LeafZeroOneEightT0Api
+
+section E3LeafZeroOneTenApi
+
+/-- The leaf at `[0, 1, 10]` of tree `1` carries value `89` (round 30,
+`r = 29`: `leafOffset` is 8 -- the eight leaves of `[0, 0]` -- hence
+`3 * (11 + 8 + 10) + 1 + 1 = 89`). -/
+theorem e3Tree_atPath_zero_one_ten :
+    (e3Tree 1).atPath [0, 1, 10] =
+      some (WTree.node 0 (some 89) []) := by
+  have hm : 0 < (e3Groups 1).length := by
+    rw [e3Groups_length 1 (by decide)]
+    decide
+  have hj : 1 < ((e3Groups 1)[0]'hm).length := by
+    show (1 : ℕ) < 3
+    decide
+  have hi : 10 < (((e3Groups 1)[0]'hm)[1]'hj).length := by
+    show (10 : ℕ) < 12
+    decide
+  have hat := e3Tree_atPath_triple 1 (m := 0) (j := 1) (i := 10) hm hj hi
+  rw [hat]
+  congr 1
+
+/-- Tree `1` of the E3 initial state sits on its `[0, 1, 10]` leaf,
+with value `89`. -/
+theorem bfsTripleInitial_trees_atPath_zero_one_ten
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ((bfsTripleInitial fund hfund).trees 1).region.tree.atPath [0, 1, 10] =
+      some (WTree.node 0 (some 89) []) :=
+  e3Tree_atPath_zero_one_ten
+
+end E3LeafZeroOneTenApi
+
+section E3LeafZeroOneNineT2Api
+
+/-- The leaf at `[0, 1, 9]` of tree `2` carries value `90` (round 30,
+`r = 29`: `leafOffset` is 9 -- the nine leaves of `[0, 0]` -- hence
+`3 * (11 + 9 + 9) + 2 + 1 = 90`). -/
+theorem e3Tree_atPath_zero_one_nine_t2 :
+    (e3Tree 2).atPath [0, 1, 9] =
+      some (WTree.node 0 (some 90) []) := by
+  have hm : 0 < (e3Groups 2).length := by
+    rw [e3Groups_length 2 (by decide)]
+    decide
+  have hj : 1 < ((e3Groups 2)[0]'hm).length := by
+    show (1 : ℕ) < 4
+    decide
+  have hi : 9 < (((e3Groups 2)[0]'hm)[1]'hj).length := by
+    show (9 : ℕ) < 13
+    decide
+  have hat := e3Tree_atPath_triple 2 (m := 0) (j := 1) (i := 9) hm hj hi
+  rw [hat]
+  congr 1
+
+/-- Tree `2` of the E3 initial state sits on its `[0, 1, 9]` leaf,
+with value `90`. -/
+theorem bfsTripleInitial_trees_atPath_zero_one_nine_t2
+    {fund : Ordinal.{0} → ℕ → Ordinal.{0}}
+    (hfund : IsFundSeq fund) :
+    ((bfsTripleInitial fund hfund).trees 2).region.tree.atPath [0, 1, 9] =
+      some (WTree.node 0 (some 90) []) :=
+  e3Tree_atPath_zero_one_nine_t2
+
+end E3LeafZeroOneNineT2Api
+
 section E3LeafZeroZeroOneApi
 
 /-- The leaf at `[0, 0, 1]` of any E3 tree carries the second leaf value
