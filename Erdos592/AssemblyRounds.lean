@@ -15,6 +15,7 @@ round theorems `bfsLeafRound_*`). Leaf-round stages C (step lemmas, the
 import Erdos592.Assembly
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
+import Erdos592.AssemblyBfsOrderLeaf2
 import Erdos592.AssemblySteps
 
 open Ordinal Erdos592

@@ -18,6 +18,7 @@ import Erdos592.Realize
 import Erdos592.Assembly
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
+import Erdos592.AssemblyBfsOrderLeaf2
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.Dichotomy
