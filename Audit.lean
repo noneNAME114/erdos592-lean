@@ -20,6 +20,7 @@ import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
 import Erdos592.AssemblyBfsOrderLeaf3
+import Erdos592.AssemblyBfsOrderLeaf4
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.Dichotomy
@@ -2371,3 +2372,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_eight
 #print axioms Erdos592.e3Tree_atPath_zero_one_seven_t2
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_seven_t2
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_six_of_twenty_seven_creates_t0
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_eight_of_twenty_seven_creates_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_seven_of_twenty_seven_creates_t2
