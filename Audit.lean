@@ -16,6 +16,8 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblyBfsOrder
+import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.Dichotomy
@@ -2289,3 +2291,6 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_two
 #print axioms Erdos592.e3Tree_atPath_zero_one_one_t2
 #print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_one_one_t2
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_zero_of_twenty_one_creates_t0
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_two_of_twenty_one_creates_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_one_one_of_twenty_one_creates_t2

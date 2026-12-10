@@ -13,6 +13,7 @@ the E3 API and BFS designation sections stay there).
 -/
 
 import Erdos592.Assembly
+import Erdos592.AssemblyBfsOrder
 
 open Ordinal Erdos592
 
