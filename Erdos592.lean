@@ -26,6 +26,7 @@ import Erdos592.AssemblyBfsOrderLeaf6
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
+import Erdos592.AssemblyRounds3
 import Erdos592.Dichotomy
 
 /-!
