@@ -24,6 +24,7 @@ import Erdos592.AssemblyBfsOrderLeaf4
 import Erdos592.AssemblyBfsOrderLeaf5
 import Erdos592.AssemblyBfsOrderLeaf6
 import Erdos592.AssemblyBfsOrderLeaf7
+import Erdos592.AssemblyBfsOrderLeaf8
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
