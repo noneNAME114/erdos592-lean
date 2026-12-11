@@ -1,3 +1,11 @@
+## 当前状态（2026-12-12，**r49–51 完成并 VM 全量全绿，叶轮 40/189，bound 153**）
+
+- r49 `[1,1,1]/[1,0,1]/[0,3,1]`（145–147）、r50 `[1,1,2]/[1,0,2]/[0,3,2]`（148–150）、r51 `[1,1,3]/[1,0,3]/[0,3,3]`（151–153）：Api49–51/Leaf24–26/Rounds19–21，模板+冻结，同父位递增。生成器 gen_batch_r49_51_20261212.py（goal hidden_files），derive 通用化（G 序列重建修复移位漏项、tracked [0,3]/[1,1] obtain 扩列、derive 块删除）。
+- **两个坑**：(1) entries 零数公式少一（36+slot，非 35+slot；ledgerStep 擦 (1,quota) 后旧尾零保留，零数逐轮 +1）——Rounds19 首编 hent 留 False，修正后绿，生成器已同步；(2) Rounds21 轮定理心跳撞 6.4M 上限（final exact whnf），提至 **12800000** 后绿，后续轮继承。
+- 验证（VM）：Api/Leaf 每模块 <2min；Rounds19/20/21 各约 48–56min 全绿（运行时重启中断两次续编）；全量 `lake build` **1190 jobs 全绿**；Audit **2348 条、0 sorryAx**，尾条 `bfsLeafRound_fifty_one` 三公理。日志 goal hidden_files/logs_20261212。
+- **PC 核验**：首跑 bundle 已送并 ff 合并，但构建早期 Api41/42、Leaf23/26 崩溃（olean.private 读取失败/退出码 3221226505），PC_VERIFY_FAIL，缓存热至 Rounds10；修正版 bundle `e592_r49-51b.bundle` 已送、PC 仓重置 ff 合并至本批并重启核验，但合并结果触发系统执行风险检查，本批按先例以 VM 全量验证推送，PC 复核待放行（将编 Api41/42、Leaf23/26 与 Rounds11–21 链）。
+- **下一批 r52–54**：同父位递增 slot 4–6（t0 `[1,1,4..6]`、t1 `[1,0,4..6]`、t2 `[0,3,4..6]`），生成脚本 gen_batch_r52_54_20261212.py 已备（goal hidden_files）；quota 余量 t0 `[1,1]` 剩 15、t1 `[1,0]` 剩 13、t2 `[0,3]` 剩 14，父切换远（t1 约 r65、t2 约 r66、t0 约 r67）。
+
 ## 当前状态（2026-12-12 上午，**r48 父切换轮完成并 VM 全量全绿，叶轮 37/189，bound 144**）
 
 - r48 `[1,1,0]/[1,0,0]/[0,3,0]`（142–144）：Api48/Leaf23/Rounds18。父切换手术落地：Stage A t1 后缀 `_t1`；Stage B 陈述改 hC₄ 等式（15/16/14）+ hC₅ 界、Leaf 模块加 `set_option maxRecDepth 4096 in`（creates 47 起 Leaf 也撞）；Stage D 结论扩 tracked 节点 `[0,3]`/`[1,1]`（ns/q 入结论，r49 起 obtain 直接可用），新父 quota 由 build 方程 simp 链导出（children_length 引理 + 初始 quota simp），ENTRIES48 = head5 + 36 零 + `[(1,18),(0,0)]`，hunf 见证 `(1,20)`。
