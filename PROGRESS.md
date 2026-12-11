@@ -1,3 +1,10 @@
+## 当前状态（2026-12-12 上午，**r48 父切换轮完成并 VM 全量全绿，叶轮 37/189，bound 144**）
+
+- r48 `[1,1,0]/[1,0,0]/[0,3,0]`（142–144）：Api48/Leaf23/Rounds18。父切换手术落地：Stage A t1 后缀 `_t1`；Stage B 陈述改 hC₄ 等式（15/16/14）+ hC₅ 界、Leaf 模块加 `set_option maxRecDepth 4096 in`（creates 47 起 Leaf 也撞）；Stage D 结论扩 tracked 节点 `[0,3]`/`[1,1]`（ns/q 入结论，r49 起 obtain 直接可用），新父 quota 由 build 方程 simp 链导出（children_length 引理 + 初始 quota simp），ENTRIES48 = head5 + 36 零 + `[(1,18),(0,0)]`，hunf 见证 `(1,20)`。
+- **下标移位坑再现**：derive 下标移位使 existential/obtain/final 的 G 列表漏 G₁₃₈、轮次行漏 G₁₃₅→G₁₃₈→G₁₄₁，已手工补齐并同步生成器（gen_batch_r48_20261212.py，goal hidden_files）；后续 derive 须核 G 列表连续性。
+- 验证（VM）：Api48/Leaf23 <2min，Rounds18 约 41min 全绿（运行时重启中断两次续编）；全量 `lake build` **1181 jobs 全绿**；Audit **2309 条、0 sorryAx**，尾条 `bfsLeafRound_forty_eight` 三公理。PC 核验仍被执行风险检查拦截（见上条），本批同按 VM 回落推送。
+- **下一批 r49–51**：同父位递增（t0 `[1,1,1..3]`、t1 `[1,0,1..3]`、t2 `[0,3,1..3]`），tracked 节点已齐，derive 模式恢复常规（注意 G 列表连续性 + entries 头部 `(1,18)` 递减、zeros 递增）；quota 余量 t0 `[1,1]` 剩 18、t1 `[1,0]` 剩 16、t2 `[0,3]` 剩 17，父切换远。
+
 ## 当前状态（2026-12-12 凌晨，**r43–47 完成并 VM 全量全绿，叶轮 36/189，bound 141**）
 
 - r43 `[1,0,10]/[0,2,11]/[0,2,9]`（127–129）至 r47 `[1,0,14]/[0,2,15]/[0,2,13]`（139–141）：Api43–47/Leaf18–22/Rounds13–17，模板+冻结。**订正上条预告**：BFS 模拟器（e3_design_check walk）核实 r47 仍同父位最后一槽，父切换在 r48（t0 `[1,1,0]`、t1 `[1,0,0]`、t2 `[0,3,0]`），上条 quota 余量少算一轮。
