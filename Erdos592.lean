@@ -19,6 +19,9 @@ import Erdos592.Assembly
 import Erdos592.AssemblyApi34
 import Erdos592.AssemblyApi35
 import Erdos592.AssemblyApi36
+import Erdos592.AssemblyApi37
+import Erdos592.AssemblyApi38
+import Erdos592.AssemblyApi39
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
@@ -32,6 +35,9 @@ import Erdos592.AssemblyBfsOrderTemplate
 import Erdos592.AssemblyBfsOrderLeaf9
 import Erdos592.AssemblyBfsOrderLeaf10
 import Erdos592.AssemblyBfsOrderLeaf11
+import Erdos592.AssemblyBfsOrderLeaf12
+import Erdos592.AssemblyBfsOrderLeaf13
+import Erdos592.AssemblyBfsOrderLeaf14
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
@@ -39,6 +45,9 @@ import Erdos592.AssemblyRounds3
 import Erdos592.AssemblyRounds4
 import Erdos592.AssemblyRounds5
 import Erdos592.AssemblyRounds6
+import Erdos592.AssemblyRounds7
+import Erdos592.AssemblyRounds8
+import Erdos592.AssemblyRounds9
 import Erdos592.Dichotomy
 
 /-!
