@@ -17,6 +17,7 @@ import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
 import Erdos592.AssemblyApi34
+import Erdos592.AssemblyApi35
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
@@ -28,11 +29,13 @@ import Erdos592.AssemblyBfsOrderLeaf7
 import Erdos592.AssemblyBfsOrderLeaf8
 import Erdos592.AssemblyBfsOrderTemplate
 import Erdos592.AssemblyBfsOrderLeaf9
+import Erdos592.AssemblyBfsOrderLeaf10
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
 import Erdos592.AssemblyRounds3
 import Erdos592.AssemblyRounds4
+import Erdos592.AssemblyRounds5
 import Erdos592.Dichotomy
 
 /-!
