@@ -16,6 +16,7 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblyApi34
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
@@ -25,10 +26,13 @@ import Erdos592.AssemblyBfsOrderLeaf5
 import Erdos592.AssemblyBfsOrderLeaf6
 import Erdos592.AssemblyBfsOrderLeaf7
 import Erdos592.AssemblyBfsOrderLeaf8
+import Erdos592.AssemblyBfsOrderTemplate
+import Erdos592.AssemblyBfsOrderLeaf9
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
 import Erdos592.AssemblyRounds3
+import Erdos592.AssemblyRounds4
 import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
@@ -2450,3 +2454,18 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_two_one_t1
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_twelve_t2
 #print axioms Erdos592.bfsLeafRound_thirty_three
+#print axioms BuildState.nextSlot_eq_of_subset
+#print axioms BuildState.isBfsDesignated_of_table
+#print axioms e3Tree_atPath_one_zero_one
+#print axioms bfsTripleInitial_trees_atPath_one_zero_one
+#print axioms e3Tree_atPath_zero_two_two
+#print axioms bfsTripleInitial_trees_atPath_zero_two_two
+#print axioms e3Tree_atPath_zero_two_zero_t2
+#print axioms bfsTripleInitial_trees_atPath_zero_two_zero_t2
+#print axioms BuildState.isBfsDesignated_one_zero_one_of_thirty_three_creates_t0
+#print axioms BuildState.isBfsDesignated_zero_two_two_of_thirty_three_creates_t1
+#print axioms BuildState.isBfsDesignated_zero_two_zero_of_thirty_three_creates_t2
+#print axioms bfsStepLeafAt_of_e3Tree_one_zero_one_t0
+#print axioms bfsStepLeafAt_of_e3Tree_zero_two_two_t1
+#print axioms bfsStepLeafAt_of_e3Tree_zero_two_zero_t2_t2
+#print axioms bfsLeafRound_thirty_four
