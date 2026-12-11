@@ -1,3 +1,7 @@
+## 验证记录（2026-12-11 12:xx，r31 PC 核验闭合）
+- Lewis 知情确认后，bundle `e592_r31.bundle`（HEAD `250ee6b`）送备用机 DESKTOP-1DGA1AT，PC 仓 `G:\leanwork\erdos592-lean` ff 合并至 `250ee6b`；`lake build` 全绿（1133 jobs，日志 `G:\leanwork\logs\r31_build.log`；Leaf4 2638s、AssemblyRounds 2647s、Rounds2 1139s、Rounds3 785s）；`lake env lean Audit.lean` 全绿 AUDIT_EXIT=0、0 sorryAx，尾条 `bfsLeafRound_thirty_one` 依赖 `[propext, Classical.choice, Quot.sound]`（日志 `r31_audit.log`）。
+- 已推送远端 `61d250d..250ee6b`，ls-remote 确认远端 main = `250ee6b`。r32 提交（`b60c32e`、`d22405e` 等）未随推，待其 PC 核验批次。
+
 ## 当前状态（2026-12-11 06:xx–09:xx 轮，**(C) E3 第 31 轮全部完成、VM 全量全绿、本地已提交——第二十轮叶轮：三树皆在 [0,1] 取叶，树 1 [0,1] 配额见底；切 Leaf6＋Rounds3 两新模块；r30 已 PC 核验绿并推送至 61d250d，r31 待 PC 核验后推送**）
 
 - **r30 中继闭合**：开班时 PC 核验进程已消失（`start /b`／bat 脱离启动失效，日志为空）；改用计划任务脱离启动（`schtasks /create /tn e592_r30_verify /tr G:\leanwork\logs\run_r30_verify.bat /sc once /st 23:59 /f` 后 `schtasks /run`，**此法可靠，后续 PC 核验一律用它**），PC 全量 build 1131 jobs 全绿、审计尾条 `bfsLeafRound_thirty` 三公理、0 sorryAx（`r30_done.txt` = PC_VERIFY_DONE）；已推送远端 `e5c7964..61d250d`。
