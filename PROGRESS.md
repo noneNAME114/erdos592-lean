@@ -1,3 +1,11 @@
+## 当前状态（2026-12-11 14:xx 轮，**(C) E3 第 33 轮四批已生成落盘、待验证——第 22 轮叶轮：树 0 转父位 [1,0]；切 Leaf8；r32 PC 核验进行中（14:43 启动），r33 VM 串行逐模块构建进行中**）
+
+- **r32 PC 核验**：开班时 PC 仓已 ff 合并至 `e191889`、bundle `e592_r32.bundle` 已在机上，但构建未启动；本班用计划任务法启动（`e592_r32_verify`，日志 `G:\\leanwork\\logs\\r32_build.log`）。全绿后推送 r32（至 `e191889`），再送 r33 bundle 复验后推送。
+- **第 33 轮参数**（模拟器核：totals 200/200/200、simulate ok）：t0 `[1,0,0]` 97（leafOffset 21=10+11，[0,1] 配额见底转父位）、t1 `[0,2,1]` 98、t2 `[0,1,12]` 99，bound 96→99。Stage A `e217dbe`（Assembly 三 API 节，VM 编译绿、审计 **2105**、0 sorryAx）。Stage B `7432059`（三条 32-create 指定位引理入新模块 `AssemblyBfsOrderLeaf8.lean` 4,536 行；生成器推广：leaves02、hq02 父步、hq10 列、ns02；nest 校验对 Leaf7 三十一条引理通过）。Stage C+D `930f00a`（`bfsLeafRound_thirty_three` 入 Rounds3；结论新增统一 [1,0] 列 t0 1/14、t1 0/17、t2 0/22，G96 值 0/15、0/17、0/22 由 hb96 链推导；entries 擦 (1,15) 追加 (1,14),(0,0)，见证 (1,19)）。审计预期 2105+3+4=**2112**。
+- **验证状态（诚实口径）**：Stage B/C/D **尚未编译通过**。VM 并行构建 Leaf8 时因 Assembly 改动触发下游全链重编、Leaf2 处 OOM（137）；改串行逐模块（Leaf→Leaf8→Steps→Rounds→Rounds2→Rounds3→Dichotomy）后台构建中，日志 goal hidden_files/logs_20261211/e592_build_r33_serial_vm.txt。生成器/派生脚本同目录（gen/insert/derive *_round33_*、derive_genB33/genD33）。
+- 叶轮进度 **21/189 已验**（r33 落盘待验，验过为 22/189；焦点 11/11）。
+- **第 34 轮预告**：t0 `[1,0,1]` 100、t1 `[0,2,2]` 101、t2 `[0,2,0]` 102（t2 转父位 [0,2]，[0,1] 配额 r33 见底），bound 99→102。Stage B 落 Leaf8（追加后 ~9,000 行须切 Leaf9）；Stage D 无新列（[0,2]/[1,0] 皆已有），entries 擦 (1,19) 追加 (1,18),(0,0)，见证 (1,20)。
+
 ## 当前状态（2026-12-11 10:xx–14:xx 轮，**(C) E3 第 32 轮全部完成、VM 全绿、本地已提交——第 21 轮叶轮：树 1 转父位 [0,2]；切 Leaf7 新模块；r31 已 PC 核验绿并推送 250ee6b，r32 待 PC 核验后推送**）
 
 - **第 32 轮四批落盘（VM 侧）**：Stage A `b60c32e`（t0 `[0,1,10]` 94、t1 `[0,2,0]` 95 leafOffset 8+12=20、t2 `[0,1,11]` 96；审计 2092）；Stage B `d22405e`（三条 31-create 指定位引理，32 元 created 集、or_chain 裸 rfl 深度 31；t1 换父位：hq02/hns02、hC₃=C₃=12、hC₄=0<C₄、[0,1] 最小性靠配额见底；心跳 800000 超时→**3200000**）；Stage C+D＋拆分 `22a0d97`（`bfsLeafRound_thirty_two`，r=31，bound 93→96，entries 7 非零＋(0,0)×21、见证 (1,15)；结论新增统一 [0,2] nextSlot/quota 列 t0 0/0、t1 1/15、t2 0/14，G93 值由 hb93 构建链一次性推导）。
