@@ -3,6 +3,7 @@
 - r43 `[1,0,10]/[0,2,11]/[0,2,9]`（127–129）至 r47 `[1,0,14]/[0,2,15]/[0,2,13]`（139–141）：Api43–47/Leaf18–22/Rounds13–17，模板+冻结。**订正上条预告**：BFS 模拟器（e3_design_check walk）核实 r47 仍同父位最后一槽，父切换在 r48（t0 `[1,1,0]`、t1 `[1,0,0]`、t2 `[0,3,0]`），上条 quota 余量少算一轮。
 - **两个新坑**：(1) Rounds15 起 `decide` 撞 maxRecDepth——Rounds15–17 轮定理加 `set_option maxRecDepth 4096 in`（生成器 gen_e3_round47_stageD 已同步）；(2) r47 quota 归零时 ledgerStep 不追加 `(1,0)`（r=0 分支为空），ENTRIES47 = head6 + 36 个 `(0,0)`，无 `(1,0)` 项（生成器已同步）。Audit.lean 有独立 import 表，新模块须同步补（本批漏补后已修）。
 - 验证（VM 串行逐模块 + 全量）：Api/Leaf 每模块 <2min，Rounds13–17 各 26–37min 全绿（运行时重启曾中断两次，续编完成）；全量 `lake build` **1178 jobs 全绿**；Audit **2296 条、0 sorryAx**，尾条 `bfsLeafRound_forty_seven` 三公理。日志 goal hidden_files/logs_20261212。
+- PC 核验：bundle `e592_r43-47.bundle` 已送 `G:\\leanwork\\bundles\\` 并 ff 合并至 `523a3e0`，但合并结果触发系统执行风险检查，本班未启动 PC 构建；按回落规则以 VM 全量验证（1178 jobs + Audit 2296）推送。PC 缓存待放行后补跑复核（将编 Rounds7–17 增量）。
 - **下一批 r48–50 父切换批**：Stage A 后缀冲突（t1 `[1,0,*]` 与 t0 旧名撞，须 `_t1` 后缀）、Stage B 的 hC 下标 C₄→C₅（旧父 quota 等式 C₄=15/16/14 须入陈述）、Stage D 结论须扩 tracked 节点（`[1,1]`/`[0,3]` 的 ns/q 入轮定理结论，entries 头部 `(1,19)…` 随新父 quota 更新）——生成器手术，单轮先行编译定位再批量。
 
 ## 当前状态（2026-12-11 深夜，**r40–42 完成并 VM 全量全绿，叶轮 31/189；本班三批 r34–42 全部推送**）
