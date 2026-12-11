@@ -1,3 +1,12 @@
+## 当前状态（2026-12-11 17:11–21:xx 班，**r34–36 模板化+冻结首批完成、VM 全量全绿；r33 entries 修正；PC 核验被执行风险检查拦截，VM 回落推送**）
+
+- **r33 PC 核验失败定位**：备用机 16:41 启动、18:44 `PC_VERIFY_FAIL`，`AssemblyRounds3.lean:2699` hent `simp [ledgerStep]` 留 False——entries33 少一个 `(0, 0)`（G96 有 21 个零，擦 (1,15) 追加 (1,14),(0,0) 后 (1,14) 前应 21 个零，生成器写 20）。修正提交 `ab30169` 同步修 r34–36 entries（零数 22/23/24），生成器 derive 脚本已同步。
+- **r34–36 落盘**：`c301acb`（r34：Template 通用引理入新模块 `AssemblyBfsOrderTemplate`——不入冻结的 AssemblyBfsOrder、Api34/Leaf9/Rounds4、ACCELERATION.md、CI cache key 加 github.sha）、`f78862a`（r35 Api35/Leaf10/Rounds5）、`e6184ac`（r36 Api36/Leaf11/Rounds6）。Stage B 模板生成器 `gen_e3_stageB_template_20261211.py`（goal hidden_files）：三条指定位 ~195 行/条，Leaf9 VM 编译 46s 全绿（旧式单条 >8min）。Stage A/C 通用生成器、Stage D derive34 + derive35_36 同目录。
+- **验证（VM，串行逐模块避 swap 抖动）**：Leaf4–8、Rounds2、Rounds3（entries 修正后绿，r33 完成）、Rounds4/5/6 逐个 EXIT=0（Rounds 单模块 3681s 为上游链一次性成本）；全量 `lake build` **1145 jobs 全绿**；`lake env lean Audit.lean` **2153 条、0 sorryAx**，尾条 `bfsLeafRound_thirty_six` 三公理。日志 goal hidden_files/logs_20261211（e592_build_*_vm.txt、e592_audit_r36b_vm.txt）。Audit 新行须 `Erdos592.` 前缀（首跑 unknownIdentifier 已修）。
+- **叶轮进度 25/189**（r36 末 bound 108；焦点 11/11）。r37 预告：t0 `[1,0,4]` 109、t1 `[0,2,5]` 110、t2 `[0,2,3]` 111（模拟器已核 r37–39 同型递增）。
+- **PC 状态**：bundle `e592_r33fix-36.bundle` 已送 `G:\\leanwork\\bundles\\` 并 ff 合并至 `ab30169`（+Audit 前缀修正待同步），但合并结果触发系统执行风险检查，本班未启动 PC 构建，等 Lewis/主 Muse 放行后跑 `lake build`+Audit 复核（缓存已热，应只编 Rounds3–6 与新模块）。本批按任务书回落规则以 VM 全量验证推送。
+- **下一班**：r37–39 批（模板+冻结，Api37/Leaf12/Rounds7 起）；Stage D derive 须注意 entries 零数逐轮 +1、existential/obtain/final G 列表插入点（derive35_36 已封装）；VM 构建逐模块串行、全量并行会 swap 抖动。
+
 ## 让行记录（2026-12-11 17:07 班，cron 首班只读核查）
 
 - 无 `.marathon.lock`；VM 仓有班外未提交改动（`ACCELERATION.md` 未跟踪、`.github/workflows/lean.yml` CI cache key 修法），按串行化规则 3 本班不 stash、不覆盖、不并发推送，让行到下一触发。
