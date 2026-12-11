@@ -23,6 +23,7 @@ import Erdos592.AssemblyBfsOrderLeaf3
 import Erdos592.AssemblyBfsOrderLeaf4
 import Erdos592.AssemblyBfsOrderLeaf5
 import Erdos592.AssemblyBfsOrderLeaf6
+import Erdos592.AssemblyBfsOrderLeaf7
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
@@ -2431,3 +2432,7 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_ten_of_thirty_one_creates_t0
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_two_zero_of_thirty_one_creates_t1
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_one_eleven_of_thirty_one_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_ten_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_two_zero_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_one_eleven_t2
+#print axioms Erdos592.bfsLeafRound_thirty_two
