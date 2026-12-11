@@ -1,3 +1,10 @@
+## 让行记录（2026-12-11 17:07 班，cron 首班只读核查）
+
+- 无 `.marathon.lock`；VM 仓有班外未提交改动（`ACCELERATION.md` 未跟踪、`.github/workflows/lean.yml` CI cache key 修法），按串行化规则 3 本班不 stash、不覆盖、不并发推送，让行到下一触发。
+- 远端 main 已至 `e191889`（r32 已推送）；PC 核验记录：`r32_done.txt`=PC_VERIFY_DONE（16:32），`r32_build.log` 1134 jobs 全绿，`r32_audit.log` 尾条 `bfsLeafRound_thirty_two` 三公理、0 sorryAx。
+- r33（本地 `46f135b`，4 提交领先远端）已在备用机 `G:\leanwork\erdos592-lean` ff 合并，`r33_build.log` 16:41 启动、lean 进程运行中（班外核验线）；VM 串行构建此前在 Leaf2 OOM（137），以 PC 结果为准。r33 diff sorry/native_decide 扫描干净（本班只读核查）。
+- 下一班：r33 PC 全绿后推送至 `46f135b`（含本记录提交），再按 ACCELERATION.md 采用组合开 r34–36 批（模板通用引理入仓、冻结模块、3 轮批量）；`ACCELERATION.md` 与 CI 修法随该批提交。
+
 ## 当前状态（2026-12-11 14:xx 轮，**(C) E3 第 33 轮四批已生成落盘、待验证——第 22 轮叶轮：树 0 转父位 [1,0]；切 Leaf8；r32 PC 核验进行中（14:43 启动），r33 VM 串行逐模块构建进行中**）
 
 - **r32 PC 核验**：开班时 PC 仓已 ff 合并至 `e191889`、bundle `e592_r32.bundle` 已在机上，但构建未启动；本班用计划任务法启动（`e592_r32_verify`，日志 `G:\\leanwork\\logs\\r32_build.log`）。全绿后推送 r32（至 `e191889`），再送 r33 bundle 复验后推送。
