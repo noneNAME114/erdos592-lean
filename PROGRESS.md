@@ -1,3 +1,11 @@
+## 当前状态（2026-12-11 10:xx–14:xx 轮，**(C) E3 第 32 轮全部完成、VM 全绿、本地已提交——第 21 轮叶轮：树 1 转父位 [0,2]；切 Leaf7 新模块；r31 已 PC 核验绿并推送 250ee6b，r32 待 PC 核验后推送**）
+
+- **第 32 轮四批落盘（VM 侧）**：Stage A `b60c32e`（t0 `[0,1,10]` 94、t1 `[0,2,0]` 95 leafOffset 8+12=20、t2 `[0,1,11]` 96；审计 2092）；Stage B `d22405e`（三条 31-create 指定位引理，32 元 created 集、or_chain 裸 rfl 深度 31；t1 换父位：hq02/hns02、hC₃=C₃=12、hC₄=0<C₄、[0,1] 最小性靠配额见底；心跳 800000 超时→**3200000**）；Stage C+D＋拆分 `22a0d97`（`bfsLeafRound_thirty_two`，r=31，bound 93→96，entries 7 非零＋(0,0)×21、见证 (1,15)；结论新增统一 [0,2] nextSlot/quota 列 t0 0/0、t1 1/15、t2 0/14，G93 值由 hb93 构建链一次性推导）。
+- **切 Leaf7**：Leaf6 追加 r32 至 8,046 行 VM 构建 swap 抖动（RSS 5.25 GB）未完，提前一轮拆分——Leaf6 回 3,875 行（r31），新 `AssemblyBfsOrderLeaf7.lean` 4,197 行（r32）；Erdos592.lean/Rounds3/Audit 已加 import。**后续 Stage B 心跳默认 3200000，Leaf 模块 ~4,200 行即拆**。
+- **验证（VM，串行逐模块；并行全量构建内存互抢 OOM、两次运行时重启打断）**：Assembly 1042 jobs、Leaf/Leaf2/Dichotomy/Leaf7（1049 jobs）/Rounds3（1054 jobs）全绿；`lake env lean Audit.lean` **2099 条、0 sorryAx**，尾条 `bfsLeafRound_thirty_two` 三公理。日志 goal hidden_files/logs_20261211（e592_build_leaf7b/rounds3_32d/audit32）。生成器同目录（gen/insert/derive/split *_round32_*）。
+- 叶轮进度 **21/189**（焦点 11/11）。本地领先远端（250ee6b）4 提交（b60c32e、d22405e、221c686、22a0d97），待 PC 核验后推送。
+- **第 33 轮预告**：树 0 转父位 `[1,0,0]`（97）、树 1 `[0,2,1]`（98）、树 2 `[0,1,12]`（99），bound 96→99。Stage A 须 [1,0,0] API；Stage B 落 Leaf7（追加后 ~8,400 行须切 Leaf8 或直接落 Leaf8）；Stage D 末态须加 [1,0] 列（同 [0,2] 一次性推导法），entries：t0 quota[0,1]=0 已见底、步在 [1,0] label 1 quota 前值待算。
+
 ## 验证记录（2026-12-11 12:xx，r31 PC 核验闭合）
 - Lewis 知情确认后，bundle `e592_r31.bundle`（HEAD `250ee6b`）送备用机 DESKTOP-1DGA1AT，PC 仓 `G:\leanwork\erdos592-lean` ff 合并至 `250ee6b`；`lake build` 全绿（1133 jobs，日志 `G:\leanwork\logs\r31_build.log`；Leaf4 2638s、AssemblyRounds 2647s、Rounds2 1139s、Rounds3 785s）；`lake env lean Audit.lean` 全绿 AUDIT_EXIT=0、0 sorryAx，尾条 `bfsLeafRound_thirty_one` 依赖 `[propext, Classical.choice, Quot.sound]`（日志 `r31_audit.log`）。
 - 已推送远端 `61d250d..250ee6b`，ls-remote 确认远端 main = `250ee6b`。r32 提交（`b60c32e`、`d22405e` 等）未随推，待其 PC 核验批次。
