@@ -40,6 +40,9 @@ import Erdos592.AssemblyApi54
 import Erdos592.AssemblyApi55
 import Erdos592.AssemblyApi56
 import Erdos592.AssemblyApi57
+import Erdos592.AssemblyApi58
+import Erdos592.AssemblyApi59
+import Erdos592.AssemblyApi60
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
@@ -74,6 +77,9 @@ import Erdos592.AssemblyBfsOrderLeaf29
 import Erdos592.AssemblyBfsOrderLeaf30
 import Erdos592.AssemblyBfsOrderLeaf31
 import Erdos592.AssemblyBfsOrderLeaf32
+import Erdos592.AssemblyBfsOrderLeaf33
+import Erdos592.AssemblyBfsOrderLeaf34
+import Erdos592.AssemblyBfsOrderLeaf35
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
@@ -102,6 +108,9 @@ import Erdos592.AssemblyRounds24
 import Erdos592.AssemblyRounds25
 import Erdos592.AssemblyRounds26
 import Erdos592.AssemblyRounds27
+import Erdos592.AssemblyRounds28
+import Erdos592.AssemblyRounds29
+import Erdos592.AssemblyRounds30
 import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
@@ -2837,3 +2846,42 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_three_nine_of_fifty_six_creates_t2
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_nine_t2
 #print axioms Erdos592.bfsLeafRound_fifty_seven
+#print axioms Erdos592.e3Tree_atPath_one_one_ten
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_ten
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_ten_of_fifty_seven_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_ten_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_ten_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_ten_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_ten_of_fifty_seven_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_ten_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_ten
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_ten
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_ten_of_fifty_seven_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_ten_t2
+#print axioms Erdos592.bfsLeafRound_fifty_eight
+#print axioms Erdos592.e3Tree_atPath_one_one_eleven
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_eleven
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_eleven_of_fifty_eight_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_eleven_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_eleven_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_eleven_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_eleven_of_fifty_eight_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_eleven_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_eleven
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_eleven
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_eleven_of_fifty_eight_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_eleven_t2
+#print axioms Erdos592.bfsLeafRound_fifty_nine
+#print axioms Erdos592.e3Tree_atPath_one_one_twelve
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_twelve
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_twelve_of_fifty_nine_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_twelve_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_twelve_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_twelve_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_twelve_of_fifty_nine_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_twelve_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_twelve
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_twelve
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_twelve_of_fifty_nine_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_twelve_t2
+#print axioms Erdos592.bfsLeafRound_sixty
