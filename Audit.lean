@@ -43,6 +43,9 @@ import Erdos592.AssemblyApi57
 import Erdos592.AssemblyApi58
 import Erdos592.AssemblyApi59
 import Erdos592.AssemblyApi60
+import Erdos592.AssemblyApi61
+import Erdos592.AssemblyApi62
+import Erdos592.AssemblyApi63
 import Erdos592.AssemblyBfsOrder
 import Erdos592.AssemblyBfsOrderLeaf
 import Erdos592.AssemblyBfsOrderLeaf2
@@ -80,6 +83,9 @@ import Erdos592.AssemblyBfsOrderLeaf32
 import Erdos592.AssemblyBfsOrderLeaf33
 import Erdos592.AssemblyBfsOrderLeaf34
 import Erdos592.AssemblyBfsOrderLeaf35
+import Erdos592.AssemblyBfsOrderLeaf36
+import Erdos592.AssemblyBfsOrderLeaf37
+import Erdos592.AssemblyBfsOrderLeaf38
 import Erdos592.AssemblySteps
 import Erdos592.AssemblyRounds
 import Erdos592.AssemblyRounds2
@@ -111,6 +117,9 @@ import Erdos592.AssemblyRounds27
 import Erdos592.AssemblyRounds28
 import Erdos592.AssemblyRounds29
 import Erdos592.AssemblyRounds30
+import Erdos592.AssemblyRounds31
+import Erdos592.AssemblyRounds32
+import Erdos592.AssemblyRounds33
 import Erdos592.Dichotomy
 
 -- Axiom audit for bricks 0 and 1: the equivalence of the two
@@ -2885,3 +2894,42 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_three_twelve_of_fifty_nine_creates_t2
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_twelve_t2
 #print axioms Erdos592.bfsLeafRound_sixty
+#print axioms Erdos592.e3Tree_atPath_one_one_thirteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_thirteen
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_thirteen_of_sixty_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_thirteen_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_thirteen_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_thirteen_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_thirteen_of_sixty_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_thirteen_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_thirteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_thirteen
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_thirteen_of_sixty_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_thirteen_t2
+#print axioms Erdos592.bfsLeafRound_sixty_one
+#print axioms Erdos592.e3Tree_atPath_one_one_fourteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_fourteen
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_fourteen_of_sixty_one_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_fourteen_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_fourteen_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_fourteen_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_fourteen_of_sixty_one_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_fourteen_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_fourteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_fourteen
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_fourteen_of_sixty_one_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_fourteen_t2
+#print axioms Erdos592.bfsLeafRound_sixty_two
+#print axioms Erdos592.e3Tree_atPath_one_one_fifteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_one_fifteen
+#print axioms Erdos592.BuildState.isBfsDesignated_one_one_fifteen_of_sixty_two_creates_t0
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_one_fifteen_t0
+#print axioms Erdos592.e3Tree_atPath_one_zero_fifteen_t1
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_one_zero_fifteen_t1
+#print axioms Erdos592.BuildState.isBfsDesignated_one_zero_fifteen_of_sixty_two_creates_t1
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_one_zero_fifteen_t1_t1
+#print axioms Erdos592.e3Tree_atPath_zero_three_fifteen
+#print axioms Erdos592.bfsTripleInitial_trees_atPath_zero_three_fifteen
+#print axioms Erdos592.BuildState.isBfsDesignated_zero_three_fifteen_of_sixty_two_creates_t2
+#print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_fifteen_t2
+#print axioms Erdos592.bfsLeafRound_sixty_three
