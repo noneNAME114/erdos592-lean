@@ -16,6 +16,7 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblyEM
 import Erdos592.AssemblyApi34
 import Erdos592.AssemblyApi35
 import Erdos592.AssemblyApi36

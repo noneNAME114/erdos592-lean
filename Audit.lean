@@ -16,6 +16,7 @@ import Erdos592.Completion
 import Erdos592.GameIter
 import Erdos592.Realize
 import Erdos592.Assembly
+import Erdos592.AssemblyEM
 import Erdos592.AssemblyApi34
 import Erdos592.AssemblyApi35
 import Erdos592.AssemblyApi36
@@ -2933,3 +2934,14 @@ import Erdos592.Dichotomy
 #print axioms Erdos592.BuildState.isBfsDesignated_zero_three_fifteen_of_sixty_two_creates_t2
 #print axioms Erdos592.bfsStepLeafAt_of_e3Tree_zero_three_fifteen_t2
 #print axioms Erdos592.bfsLeafRound_sixty_three
+
+-- Axiom audit for AssemblyEM (Erdős–Milner reduction, mod hSpecial)
+#print axioms Erdos592.EM.R1_proved
+#print axioms Erdos592.EM.classRefinement
+#print axioms Erdos592.EM.em_reduction
+#print axioms Erdos592.EM.emReductionTri_of_hSpecial
+#print axioms Erdos592.EM.emReductionNoTri_of_hSpecial
+#print axioms Erdos592.EM.not_emReduction_const_one
+#print axioms Erdos592.EM.gammaThree_of_treeAssemblyTri
+#print axioms Erdos592.EM.gammaThree_of_treeAssemblyNoTri
+#print axioms Erdos592.EM.erdos592GammaThree_of_conditionalTri

@@ -1,3 +1,8 @@
+## 当前状态（2026-12-14，**AssemblyEM 入仓：EM 约化 mod hSpecial 闭合，Audit 2513，叶轮仍 52/189**）
+
+- 新增 `Erdos592/AssemblyEM.lean`（2601 行、119 声明、窄 import，路线 A：Assembly.lean 零改动、Tri 版并行，不触发叶轮级联重编）：R1 自证 `R1_proved : R1Stmt`（`ordPart_mul_self` Erdős–Milner step-up，无外部前提）+ R2 尾部/R3 enum/R4 序列并集 ⇒ `classRefinement`（仅 hfund）、`em_reduction`（仅 hfund + hSpecial）；`EMReductionTri`/`EMReductionNoTri` 修复原两臂 `EMReduction`（常值 1 染色反例 `not_emReduction_const_one` 已形式化），入口 `erdos592GammaThree_of_conditionalTri`。**hSpecial 与树层主定理等价（dichotomy 侧 SameBlkZero 特殊情形），不得表述为「只剩小特殊情形」**；下游一律消费 Tri 入口，原地修复（路线 B）择机随下一次 Assembly 改动一并做。
+- 验证（VM，Lewis 2026-12-14 批准入仓）：`lake build Erdos592.AssemblyEM` 绿；全量 `lake build` **1241 jobs 全绿**；Audit **2513 条**（2504+9 EM 头条）、全部仅三标准公理子集、**0 sorryAx**。同一证明文本此前已在备用机（窄版）/Codespace（原样版）独立编译通过。叶轮生成仍暂停于 r63（52/189、bound 189），接口剩余义务见夜报 night_report_20261214。
+
 ## 当前状态（2026-12-13/14，**r61–63 完成并 VM 全量全绿，叶轮 52/189，bound 189**）
 
 - r61 `[1,1,13]/[1,0,13]/[0,3,13]`（181–183）、r62 `[1,1,14]/[1,0,14]/[0,3,14]`（184–186）、r63 `[1,1,15]/[1,0,15]/[0,3,15]`（187–189）：Api61–63/Leaf36–38/Rounds31–33，模板+冻结，同父位递增。
